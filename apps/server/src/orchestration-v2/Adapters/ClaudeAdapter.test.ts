@@ -801,6 +801,7 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     assert.deepEqual(servers(false)?.["mac-control"], {
       type: "stdio",
       command: "/Relay.app/relay-mac-control",
+      args: [],
     });
     assert.isUndefined(servers(true)?.["mac-control"]);
   });

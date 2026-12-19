@@ -3080,7 +3080,14 @@ export function claudeMcpQueryOverrides(input: {
       ...claudeUserMcpServers(tools.servers),
       ...(input.macControlPath === undefined || input.readOnlySandbox
         ? {}
-        : { [CLAUDE_MAC_CONTROL_SERVER]: { type: "stdio", command: input.macControlPath } }),
+        : {
+            [CLAUDE_MAC_CONTROL_SERVER]: {
+              type: "stdio",
+              command: input.macControlPath,
+              // Claude Code spreads this without a check, so a server without it never connects.
+              args: [],
+            },
+          }),
       [CLAUDE_T3_MCP_SERVER]: {
         type: "http",
         url: session.endpoint,
