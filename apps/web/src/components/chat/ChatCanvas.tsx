@@ -213,7 +213,7 @@ export function ChatCanvas({
   const htmlPreviewLane =
     layout.htmlPreview.width > layout.chat.width
       ? {
-          "--html-preview-lane-offset": `${layout.htmlPreview.left - layout.chat.left}px`,
+          "--html-preview-lane-offset": `calc(${layout.htmlPreview.left - layout.chat.left}px - var(--chat-conversation-inset))`,
           "--html-preview-lane-width": `${layout.htmlPreview.width}px`,
         }
       : null;

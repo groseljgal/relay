@@ -45,7 +45,12 @@ import {
   turnItemUpdatedEvent,
 } from "../../testkit/PersistenceFixtures.ts";
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
-import { limitRecoveryCommand } from "./usageLimitRecovery.ts";
+import {
+  limitRecoveryCommand,
+  limitReturnCommand,
+  limitSwitchCommand,
+  limitSwitchTargets,
+} from "./usageLimitRecovery.ts";
 
 it.effect("idle sweeps skip SQL until the next wake time or a relevant event", () =>
   Effect.gen(function* () {
@@ -193,6 +198,94 @@ const failedThread = (failedAgoMs: number, resetAgoMs: number) => {
   };
   return candidate;
 };
+
+describe("limitSwitchCommand", () => {
+  const claudeAgent = ProviderDriverKind.make("claudeAgent");
+  const codexDriver = ProviderDriverKind.make("codex");
+  const claude = { instanceId: ProviderInstanceId.make("claudeAgent"), model: "claude-test" };
+  const codex = { instanceId: ProviderInstanceId.make("codex"), model: "codex-test" };
+  const decide = (over: Partial<Parameters<typeof limitSwitchCommand>[0]> = {}) =>
+    limitSwitchCommand({
+      thread: failedThread(0, -HOUR_MS),
+      driver: claudeAgent,
+      targets: [
+        { driver: claudeAgent, modelSelection: claude },
+        { driver: codexDriver, modelSelection: codex },
+      ],
+      limitedUntil: new Map(),
+      nowMs,
+      ...over,
+    });
+
+  it("continues a limited thread on the other agent, in either direction", () => {
+    assert.equal(decide()?.type, "message.dispatch");
+    assert.deepEqual(decide()?.modelSelection, codex);
+    const onCodex = { ...failedThread(0, -HOUR_MS), providerInstanceId: codex.instanceId };
+    assert.deepEqual(decide({ thread: onCodex, driver: codexDriver })?.modelSelection, claude);
+  });
+
+  it("never moves to another account of the same agent", () => {
+    const work = {
+      ...failedThread(0, -HOUR_MS),
+      providerInstanceId: ProviderInstanceId.make("claude_work"),
+    };
+    const onlyClaude = [{ driver: claudeAgent, modelSelection: claude }];
+    assert.isNull(decide({ thread: work, targets: onlyClaude }));
+  });
+
+  it("stays put while the other agent is limited too, and moves once that limit ends", () => {
+    assert.isNull(decide({ limitedUntil: new Map([[codex.instanceId, nowMs + HOUR_MS]]) }));
+    const ended = new Map([[codex.instanceId, nowMs - 1]]);
+    assert.deepEqual(decide({ limitedUntil: ended })?.modelSelection, codex);
+  });
+
+  it("leaves a thread whose limit has reset, or that is archived or settled", () => {
+    const thread = failedThread(0, -HOUR_MS);
+    assert.isNull(decide({ thread: failedThread(HOUR_MS, 1) }));
+    assert.isNull(decide({ thread: { ...thread, archivedAt: DateTime.makeUnsafe(nowMs) } }));
+    assert.isNull(decide({ thread: { ...thread, settledOverride: "settled" } }));
+  });
+
+  it("offers only an agent that is signed in and allowed in the project", () => {
+    const projectId = ProjectId.make("project:limited");
+    const settings = {
+      providerInstances: {},
+      projectSettingsOverrides: {},
+      fallbackModelSelection: codex,
+      defaultModelSelection: claude,
+    };
+    const provider = (status: "authenticated" | "unauthenticated") => [
+      { instanceId: codex.instanceId, installed: true, auth: { status } },
+    ];
+    const offered = (...args: [typeof settings, ReturnType<typeof provider>]) =>
+      limitSwitchTargets(args[0], projectId, args[1]).map(({ driver }) => driver);
+    assert.deepEqual(offered(settings, provider("authenticated")), [claudeAgent, codexDriver]);
+    assert.deepEqual(offered(settings, provider("unauthenticated")), [claudeAgent]);
+    const codexOff = { [projectId]: { providerInstances: { codex: { enabled: false } } } };
+    assert.deepEqual(
+      offered({ ...settings, projectSettingsOverrides: codexOff }, provider("authenticated")),
+      [claudeAgent],
+    );
+  });
+
+  it("returns to its own agent after the reset only if the switched run failed", () => {
+    const from = { modelSelection: claude, resetMs: nowMs, movedAtMs: nowMs - HOUR_MS };
+    const moved = {
+      id: ThreadId.make("thread:limited"),
+      status: "failed" as const,
+      lastErrorClass: "unknown" as const,
+      archivedAt: null,
+      settledOverride: null,
+      pendingRuntimeRequest: null,
+      latestRunRequestedAt: DateTime.makeUnsafe(nowMs - HOUR_MS + 1_000),
+    };
+    assert.deepEqual(limitReturnCommand(moved, from)?.modelSelection, claude);
+    assert.isNull(limitReturnCommand({ ...moved, status: "idle" }, from));
+    assert.isNull(limitReturnCommand({ ...moved, lastErrorClass: "usage_limit" }, from));
+    const ownRun = DateTime.makeUnsafe(nowMs - HOUR_MS / 2);
+    assert.isNull(limitReturnCommand({ ...moved, latestRunRequestedAt: ownRun }, from));
+  });
+});
 
 describe("limitRecoveryCommand arming", () => {
   it("does not freshly arm a failure whose reset passed days ago", () => {

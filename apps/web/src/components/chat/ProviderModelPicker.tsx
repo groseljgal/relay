@@ -22,6 +22,7 @@ import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { ComposerModelMenu } from "./ComposerModelMenu";
 import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
 import { ChatGptSharingControl } from "./ChatGptSharingControl";
@@ -140,6 +141,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    */
   effortColumn?: ReactNode;
   footer?: ReactNode;
+  /** The composer's short menu: models, then these options of the chosen one. */
+  modelOptions?: ReactNode;
+  /** The chosen model's rarer options, folded away with the older models. */
+  modelExtras?: ReactNode;
 }) {
   const composerFloatingLayerProps = useComposerMenuProps();
   const [uncontrolledIsMenuOpen, setUncontrolledIsMenuOpen] = useState(false);
@@ -167,7 +172,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   // Touch opens on the popup itself so the on-screen keyboard stays down until the search is tapped.
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
   const size = props.size ?? "sm";
-  const docked = props.effortColumn !== undefined;
+  const docked = props.effortColumn !== undefined || props.modelOptions !== undefined;
 
   const activeEntry =
     props.instanceEntries.find((entry) => entry.instanceId === props.activeInstanceId) ?? null;
@@ -213,6 +218,13 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    * to the column's first enabled option. False when nothing took focus.
    */
   const focusEffort = (rows: "levels" | "any") => {
+    const slider = popupRef.current?.querySelector<HTMLElement>(
+      '[data-slot="step-slider"] input[type="range"]',
+    );
+    if (slider) {
+      slider.focus({ preventScroll: true });
+      return true;
+    }
     const column = popupRef.current?.querySelector("[data-model-picker-effort]");
     const level =
       column?.querySelector<HTMLElement>(
@@ -494,18 +506,58 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             unlock?.();
           };
         }}
-        initialFocus={isCoarsePointer ? popupRef : searchInputRef}
+        initialFocus={
+          isCoarsePointer
+            ? popupRef
+            : props.modelOptions === undefined
+              ? searchInputRef
+              : () =>
+                  popupRef.current?.querySelector<HTMLElement>(
+                    '[data-model-row][aria-checked="true"]',
+                  ) ?? true
+        }
         align={props.popupAlign ?? "start"}
         // Docked, the popup opens above the composer and slides over it when that space is short,
         // so a short window gets its full height (Floating UI sizes to the viewport) instead of a sliver.
-        {...(docked
-          ? { side: "top" as const, collisionAvoidance: { side: "shift", align: "shift" } as const }
-          : {})}
+        {...(props.modelOptions !== undefined
+          ? // It grows when "More" opens, so it keeps to the room above its button and scrolls there.
+            { side: "top" as const, collisionAvoidance: { side: "none", align: "shift" } as const }
+          : docked
+            ? {
+                side: "top" as const,
+                collisionAvoidance: { side: "shift", align: "shift" } as const,
+              }
+            : {})}
         className="before:hidden"
         padding="none"
         touchBackdrop
       >
-        {props.effortColumn ? (
+        {props.modelOptions !== undefined ? (
+          <ComposerModelMenu
+            entries={props.instanceEntries.filter(
+              (entry) => props.lockedProvider === null || entry.driverKind === props.lockedProvider,
+            )}
+            modelsByInstance={props.modelOptionsByInstance}
+            isSelected={(instanceId, slug) =>
+              props.selectedModels
+                ? props.selectedModels.some(
+                    (entry) => entry.instanceId === instanceId && entry.model === slug,
+                  )
+                : instanceId === activeInstanceId && slug === selectedModel?.slug
+            }
+            onPick={props.onInstanceModelChange}
+            onToggle={props.onToggleModel}
+            onSetUp={(instanceId) => {
+              setIsMenuOpen(false);
+              props.onOpenProviderSetup?.(instanceId);
+            }}
+            getDisabledReason={(instanceId, slug) =>
+              props.getModelDisabledReason?.(instanceId, slug) ?? null
+            }
+            options={props.modelOptions}
+            extras={props.modelExtras ?? null}
+          />
+        ) : props.effortColumn ? (
           <DockedPickerContext value={{ modelLabel: triggerTitle }}>
             <div className="flex max-h-(--available-height) flex-col">
               {/* One fixed height, so a model with more options never resizes the popup. Short

@@ -677,6 +677,7 @@ const openCodexHarness = Effect.fn("CodexAdapter.test.openCodexHarness")(functio
   const adapter = yield* CodexAdapter.makeCodexAdapter({
     instanceId: CODEX_DEFAULT_INSTANCE_ID,
     settings: DEFAULT_CODEX_SETTINGS,
+    codexHomePath: "/codex-home",
     environment: {},
     clientFactory: {
       open: () =>
@@ -1800,6 +1801,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
                       switched: { command: "node" },
                       remote: { url: "https://example.com/mcp" },
                       "dotted.name": { command: "node" },
+                      "computer-use": { command: "./Codex Computer Use.app/client", cwd: "." },
                     },
                   },
                   origins: {},
@@ -1828,6 +1830,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
         http_headers: {},
       });
       assert.equal(config["mcp_servers.remote.enabled"], false);
+      assert.equal(config["mcp_servers.computer-use.cwd"], "/codex-home/computer-use");
       assert.deepEqual(config["mcp_servers.linear"], {
         url: "https://mcp.linear.app/mcp",
         http_headers: { Authorization: "Bearer lin" },

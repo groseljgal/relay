@@ -35,6 +35,7 @@ import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as Config from "../config.ts";
+import { devServersFrom } from "./devServers.ts";
 import { macAgentUsage } from "./Model.ts";
 import * as NativeTelemetryClient from "./NativeTelemetryClient.ts";
 import { readWindowsFixedDrivesNative, type WindowsFixedDrive } from "./windowsFixedDrives.ts";
@@ -1288,6 +1289,7 @@ const make = Effect.fn("makeHostResources")(function* () {
       cpuUtilization = idle === null ? null : Math.min(1, Math.max(0, 1 - idle / capacity));
     }
 
+    let devServers: HostResourcesSnapshot["devServers"];
     let totalMemoryBytes = probes.totalmem();
     // On Windows libuv returns GlobalMemoryStatusEx.ullAvailPhys, including standby memory.
     let availableMemoryBytes = probes.freemem();
@@ -1303,6 +1305,18 @@ const make = Effect.fn("makeHostResources")(function* () {
           Effect.orElseSucceed(() => ""),
         );
       availableMemoryBytes = darwinAvailableMemory(output) ?? availableMemoryBytes;
+      const processes = yield* spawner
+        .string(
+          ChildProcess.make("/bin/ps", ["-axo", "pid=,ppid=,command="], {
+            stdin: "ignore",
+            stderr: "ignore",
+          }),
+        )
+        .pipe(
+          Effect.timeout("2 seconds"),
+          Effect.orElseSucceed(() => null),
+        );
+      if (processes !== null) devServers = devServersFrom(processes);
     }
     // Agents in a slice outside the server's cgroup use host memory, not the server's memory.max.
     const agents = cgroup ? yield* agentScope.controlGroups : undefined;
@@ -1337,6 +1351,7 @@ const make = Effect.fn("makeHostResources")(function* () {
       diskFreeBytes: disk?.free ?? null,
       diskTotalBytes: disk?.total ?? null,
       ...(disks.length > 0 ? { disks } : {}),
+      ...(devServers ? { devServers } : {}),
     };
   });
 

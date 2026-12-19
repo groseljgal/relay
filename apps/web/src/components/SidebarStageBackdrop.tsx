@@ -64,6 +64,17 @@ export function SidebarStageBackdrop({ variant }: { variant: SidebarStageBackdro
   );
 }
 
+/** A glow and a few stars in the window's corner. It fades out just past the sidebar's edge. */
+export function NightSky() {
+  return (
+    <div
+      aria-hidden
+      data-stage-art="night-sky"
+      className="night-sky pointer-events-none absolute top-0 left-0 z-0 size-76 select-none overflow-hidden"
+    />
+  );
+}
+
 function StageBackdropArt({ variant }: { variant: SidebarStageBackdropVariant }) {
   return variant === "nightly" ? <NightlySkyArt /> : <DevBlueprintArt />;
 }

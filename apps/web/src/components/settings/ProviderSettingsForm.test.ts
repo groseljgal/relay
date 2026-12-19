@@ -74,17 +74,17 @@ describe("ProviderSettingsForm helpers", () => {
   });
 
   it("preserves unknown config keys while omitting empty configurable fields", () => {
-    const opencode = providerClients.get(ProviderDriverKind.make("opencode"));
-    expect(opencode).toBeDefined();
+    const claude = providerClients.get(ProviderDriverKind.make("claudeAgent"));
+    expect(claude).toBeDefined();
 
-    const serverUrl = deriveProviderSettingsFields(opencode!).find(
-      (field) => field.key === "serverUrl",
+    const launchArgs = deriveProviderSettingsFields(claude!).find(
+      (field) => field.key === "launchArgs",
     );
-    expect(serverUrl).toBeDefined();
+    expect(launchArgs).toBeDefined();
 
     const next = nextProviderConfigWithFieldValue(
-      { forkOwned: 1, serverUrl: "http://127.0.0.1:4096" },
-      serverUrl!,
+      { forkOwned: 1, launchArgs: "--x" },
+      launchArgs!,
       "",
     );
 

@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, HostPressureLevel, HostResourcesSnapshot } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT, plural, part } from "gt-react";
+import { ServerIcon } from "lucide-react";
 import { use, useState, useSyncExternalStore } from "react";
 
 import { formatBytes } from "../../lib/formatBytes";
@@ -13,6 +14,7 @@ import {
   percentOf,
   summarizeHostStorage,
 } from "./ThreadDetailsMachineLoad.logic";
+import { UsageShelfContext } from "./ShelfStat";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { UsageRow, type UsageTone } from "./ThreadDetailsUsage";
 
@@ -105,18 +107,12 @@ function DiskTooltip({
             : gt`Running low on disk space`}
         </span>
       ) : null}
-      <div
-        className={
-          hasWarning
-            ? "mt-1.5 flex flex-col gap-0.5 border-t border-border/60 pt-1.5"
-            : "flex flex-col gap-0.5"
-        }
-      >
+      <div className={hasWarning ? "mt-1.5 flex flex-col gap-0.5 pt-1" : "flex flex-col gap-0.5"}>
         <span className="text-foreground">{summaryHeadline}</span>
         <span className="text-muted-foreground">{summaryDetail}</span>
       </div>
       {showDiskBreakdown ? (
-        <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-3 gap-y-0.5 border-t border-border/60 pt-1.5 tabular-nums">
+        <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-3 gap-y-0.5 pt-1 tabular-nums">
           {storage.disks.map((disk) => (
             <div key={disk.mount} className="col-span-3 grid grid-cols-subgrid items-baseline">
               <span className="flex min-w-0 items-baseline gap-1.5">
@@ -139,6 +135,39 @@ function DiskTooltip({
   );
 }
 
+function DevServersRow({
+  servers,
+}: {
+  readonly servers: NonNullable<HostResourcesSnapshot["devServers"]>;
+}) {
+  const gt = useGT();
+  const inShelf = use(UsageShelfContext);
+  return (
+    <UsageRow
+      mark={<ServerIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
+      label={
+        inShelf
+          ? gt({ context: "short for dev servers, before their number" })`Dev`
+          : gt({ context: "machine load row label" })`Dev servers`
+      }
+      fill={null}
+      tone={null}
+      value={String(servers.length)}
+      tooltip={
+        servers.length === 0 ? (
+          <span className="text-foreground">{gt`No dev servers running`}</span>
+        ) : (
+          servers.map(({ name, port }) => (
+            <span key={`${name}:${port}`} className="text-foreground tabular-nums">
+              {[name, port].filter((part) => part !== null).join(" · ")}
+            </span>
+          ))
+        )
+      }
+    />
+  );
+}
+
 /** CPU, memory and disk on the machine the thread runs on, colored by whether work there stalls. */
 export function ThreadDetailsMachineLoad({
   environmentId,
@@ -146,6 +175,7 @@ export function ThreadDetailsMachineLoad({
   readonly environmentId: EnvironmentId;
 }) {
   const gt = useGT();
+  const inShelf = use(UsageShelfContext);
   const hiddenThread = use(HiddenThreadContext);
   const documentVisible = useSyncExternalStore(
     subscribeDocumentVisibility,
@@ -177,6 +207,93 @@ export function ThreadDetailsMachineLoad({
   const cpuTone = toneOf(pressure?.cpu);
   const ioTone = toneOf(pressure?.io);
   const ioDetail = gt`Some tasks are waiting for disk reads or writes.`;
+  const rows = (
+    <>
+      <UsageRow
+        label={gt({ context: "machine load row label" })`CPU`}
+        fill={snapshot.cpuUtilization === null ? null : percentOf(snapshot.cpuUtilization)}
+        tone={cpuTone}
+        muted
+        value={
+          snapshot.cpuUtilization === null
+            ? gt`Unavailable`
+            : `${percentOf(snapshot.cpuUtilization)}%`
+        }
+        tooltip={
+          <span className="text-foreground">
+            {cpuTone === null
+              ? gt`${plural(
+                  { count: snapshot.cpuCount },
+                  {
+                    one: part`${{ count: snapshot.cpuCount }} CPU`,
+                    other: part`${{ count: snapshot.cpuCount }} CPUs`,
+                  },
+                )}`
+              : gt`Some tasks are waiting for a free CPU.`}
+          </span>
+        }
+      />
+      <UsageRow
+        label={gt({ context: "machine load row label" })`RAM`}
+        fill={
+          snapshot.totalMemoryBytes > 0 ? percentOf(usedMemory / snapshot.totalMemoryBytes) : null
+        }
+        tone={toneOf(pressure?.memory)}
+        muted
+        value={
+          snapshot.totalMemoryBytes > 0
+            ? `${percentOf(usedMemory / snapshot.totalMemoryBytes)}%`
+            : formatBytes(usedMemory)
+        }
+        tooltip={
+          <>
+            <span className="text-foreground">
+              {`${formatBytes(usedMemory)} / ${formatBytes(snapshot.totalMemoryBytes)}`}
+            </span>
+            <span className="text-muted-foreground">
+              {pressure?.memory === undefined || pressure.memory === "none"
+                ? gt`${{ available: formatBytes(snapshot.availableMemoryBytes) }} available`
+                : gt`Agents keep waiting while the system frees up memory.`}
+            </span>
+          </>
+        }
+      />
+      {snapshot.devServers ? <DevServersRow servers={snapshot.devServers} /> : null}
+      {/* Only worth a row once it can stop an agent. */}
+      {storage !== null && toneOf(pressure?.disk) !== null ? (
+        <UsageRow
+          label={gt({ context: "machine load row label" })`Disk`}
+          fill={storage.primary.usedPercent}
+          tone={toneOf(pressure?.disk)}
+          muted
+          value={`${formatBytes(storage.primary.usedBytes)} / ${formatBytes(storage.primary.totalBytes)}`}
+          ariaValue={gt`${{ used: formatBytes(storage.primary.usedBytes) }} of ${{ total: formatBytes(storage.primary.totalBytes) }} used, ${{ free: formatBytes(storage.primary.freeBytes) }} free`}
+          tooltip={
+            <DiskTooltip
+              storage={storage}
+              diskPressure={pressure?.disk}
+              pressureFreeBytes={pressure?.diskFreeBytes}
+            />
+          }
+        />
+      ) : null}
+      {ioTone !== null ? (
+        <UsageRow
+          label={gt({ context: "machine load row label" })`Disk I/O`}
+          fill={null}
+          tone={ioTone}
+          value={
+            ioTone === "error"
+              ? gt({ context: "disk I/O wait time" })`High wait time`
+              : gt({ context: "disk I/O wait time" })`Elevated wait time`
+          }
+          description={[ioDetail]}
+          tooltip={ioDetail}
+        />
+      ) : null}
+    </>
+  );
+  if (inShelf) return rows;
   return (
     <ThreadDetailsSection
       headingId="thread-details-machine-load-heading"
@@ -184,79 +301,7 @@ export function ThreadDetailsMachineLoad({
       showHeading={false}
       data-thread-details-compact-rows
     >
-      <div className="grid grid-cols-[auto_minmax(1.5rem,1fr)_auto] gap-x-3 text-xs">
-        <UsageRow
-          label={gt({ context: "machine load row label" })`CPU`}
-          fill={snapshot.cpuUtilization === null ? null : percentOf(snapshot.cpuUtilization)}
-          tone={cpuTone}
-          muted
-          value={
-            snapshot.cpuUtilization === null
-              ? gt`Unavailable`
-              : `${percentOf(snapshot.cpuUtilization)}%`
-          }
-          tooltip={
-            <span className="text-foreground">
-              {cpuTone === null
-                ? gt`${plural(
-                    { count: snapshot.cpuCount },
-                    {
-                      one: part`${{ count: snapshot.cpuCount }} CPU`,
-                      other: part`${{ count: snapshot.cpuCount }} CPUs`,
-                    },
-                  )}`
-                : gt`Some tasks are waiting for a free CPU.`}
-            </span>
-          }
-        />
-        <UsageRow
-          label={gt({ context: "machine load row label" })`Memory`}
-          fill={
-            snapshot.totalMemoryBytes > 0 ? percentOf(usedMemory / snapshot.totalMemoryBytes) : null
-          }
-          tone={toneOf(pressure?.memory)}
-          muted
-          value={`${formatBytes(usedMemory)} / ${formatBytes(snapshot.totalMemoryBytes)}`}
-          tooltip={
-            <span className="text-foreground">
-              {pressure?.memory === undefined || pressure.memory === "none"
-                ? gt`${{ available: formatBytes(snapshot.availableMemoryBytes) }} available`
-                : gt`Agents keep waiting while the system frees up memory.`}
-            </span>
-          }
-        />
-        {storage !== null ? (
-          <UsageRow
-            label={gt({ context: "machine load row label" })`Disk`}
-            fill={storage.primary.usedPercent}
-            tone={toneOf(pressure?.disk)}
-            muted
-            value={`${formatBytes(storage.primary.usedBytes)} / ${formatBytes(storage.primary.totalBytes)}`}
-            ariaValue={gt`${{ used: formatBytes(storage.primary.usedBytes) }} of ${{ total: formatBytes(storage.primary.totalBytes) }} used, ${{ free: formatBytes(storage.primary.freeBytes) }} free`}
-            tooltip={
-              <DiskTooltip
-                storage={storage}
-                diskPressure={pressure?.disk}
-                pressureFreeBytes={pressure?.diskFreeBytes}
-              />
-            }
-          />
-        ) : null}
-        {ioTone !== null ? (
-          <UsageRow
-            label={gt({ context: "machine load row label" })`Disk I/O`}
-            fill={null}
-            tone={ioTone}
-            value={
-              ioTone === "error"
-                ? gt({ context: "disk I/O wait time" })`High wait time`
-                : gt({ context: "disk I/O wait time" })`Elevated wait time`
-            }
-            description={[ioDetail]}
-            tooltip={ioDetail}
-          />
-        ) : null}
-      </div>
+      <div className="grid grid-cols-[auto_minmax(1.5rem,1fr)_auto] gap-x-3 text-xs">{rows}</div>
     </ThreadDetailsSection>
   );
 }

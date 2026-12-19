@@ -376,14 +376,6 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Color scheme"),
     to: "/settings/appearance",
     searchTerms: [msg("appearance light dark system mode")],
-    targetId: "appearance",
-  },
-  {
-    id: "theme",
-    title: msg("Themes"),
-    to: "/settings/appearance",
-    searchTerms: [msg("appearance colors palette custom import")],
-    targetId: "appearance",
   },
   {
     // Prefixed because the slider control already owns the `appearance-contrast` id.
@@ -391,13 +383,6 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Contrast"),
     to: "/settings/appearance",
     searchTerms: [msg("colors borders interface")],
-  },
-  {
-    // Prefixed because the slider control already owns the `glass-opacity` id.
-    id: "setting-glass-opacity",
-    title: msg("Glass opacity"),
-    to: "/settings/appearance",
-    searchTerms: [msg("transparent transparency solid menus dialogs composer")],
   },
   {
     id: "diff-color-scheme",
@@ -547,6 +532,12 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Snooze until limits reset"),
     to: "/settings/threads",
     searchTerms: [msg("usage quota rate limit reset wake recover continue")],
+  },
+  {
+    id: "switch-limited-threads",
+    title: msg("Switch agent at usage limits"),
+    to: "/settings/threads",
+    searchTerms: [msg("usage quota rate limit fallback claude codex swap continue")],
   },
   {
     id: "auto-resume-limited-threads",
@@ -1039,6 +1030,12 @@ const SETTINGS_SEARCH_ITEMS = [
       msg({ context: "settings section about creating worktrees" })`Creation`,
       msg("git submodule init recursive top-level none worktree t3.json"),
     ],
+  },
+  {
+    id: "workspace-pickers",
+    title: msg("Worktree and branch pickers"),
+    to: "/settings/worktrees",
+    searchTerms: [msg("composer checkout branch worktree project agent manage show hide")],
   },
   {
     id: "start-from-origin",

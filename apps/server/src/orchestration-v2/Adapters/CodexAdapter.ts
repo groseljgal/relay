@@ -1794,6 +1794,11 @@ interface CodexMcpServerNames {
    * to compact at that limit, so a background start above it would never run.
    */
   readonly defaultCompactLimit: boolean;
+  /**
+   * Codex writes its Computer Use server with a path relative to its own folder, which only the
+   * ChatGPT app resolves. Anywhere else it starts from the thread's folder and is not found.
+   */
+  readonly computerUseFolder?: string;
 }
 
 const NO_CODEX_MCP_SERVER_NAMES: CodexMcpServerNames = {
@@ -1803,10 +1808,13 @@ const NO_CODEX_MCP_SERVER_NAMES: CodexMcpServerNames = {
 };
 
 /** Names of the MCP servers in a `config/read` config. */
-function codexMcpServerNames(config: {
-  readonly mcp_servers?: unknown;
-  readonly model_auto_compact_token_limit?: number | null;
-}): CodexMcpServerNames {
+function codexMcpServerNames(
+  config: {
+    readonly mcp_servers?: unknown;
+    readonly model_auto_compact_token_limit?: number | null;
+  },
+  codexHomePath: string | undefined,
+): CodexMcpServerNames {
   const defaultCompactLimit = config.model_auto_compact_token_limit == null;
   const mcpServers = config.mcp_servers;
   if (mcpServers === null || typeof mcpServers !== "object")
@@ -1821,6 +1829,15 @@ function codexMcpServerNames(config: {
       .map(([name]) => name),
     all: entries.map(([name]) => name),
     defaultCompactLimit,
+    ...(codexHomePath !== undefined &&
+    entries.some(
+      ([name, server]) =>
+        name === "computer-use" &&
+        String(Reflect.get(server, "command")).startsWith("./") &&
+        [undefined, null, "."].includes(Reflect.get(server, "cwd")),
+    )
+      ? { computerUseFolder: `${codexHomePath}/computer-use` }
+      : {}),
   };
 }
 
@@ -1908,6 +1925,10 @@ function codexThreadRuntimeParams(input: {
                 ]),
             ),
           }),
+      ...(input.mcpServerNames?.computerUseFolder === undefined ||
+      Object.hasOwn(mcpServerConfig, "mcp_servers.computer-use")
+        ? {}
+        : { "mcp_servers.computer-use.cwd": input.mcpServerNames.computerUseFolder }),
       ...mcpServerConfig,
       // A partial entry for a server Codex has no definition of fails the thread, so only the
       // names its config defines are switched off.
@@ -2325,6 +2346,7 @@ export const createCodexAdapter = Effect.fn("CodexAdapter.createCodexAdapter")(f
   return yield* makeCodexAdapter({
     instanceId,
     settings,
+    codexHomePath: homeLayout.sharedHomePath,
     // Managed setup runs its private runtime, so only an existing Codex looks on the vendor PATH.
     environment:
       config.setupMode === "managed"
@@ -2348,6 +2370,8 @@ export interface CodexAdapterOptions {
   readonly viewedIdlePolicy?: () => ProviderAdapter.ViewedIdlePolicy;
   readonly instanceId: ProviderInstanceId;
   readonly settings: CodexSettings;
+  /** Where Codex keeps its own files, whichever login this instance uses. */
+  readonly codexHomePath?: string;
   readonly environment: NodeJS.ProcessEnv;
   readonly clientFactory: CodexAppServerClientFactoryShape;
   readonly onUsageLimits?: ManagedServerProvider["applyUsageLimits"];
@@ -2615,7 +2639,9 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 includeLayers: false,
               }),
             ),
-            Effect.map((response) => codexMcpServerNames(response.config)),
+            Effect.map((response) =>
+              codexMcpServerNames(response.config, adapterOptions.codexHomePath),
+            ),
             Effect.catch(() =>
               Effect.logDebug("Codex config read failed.").pipe(
                 Effect.as(NO_CODEX_MCP_SERVER_NAMES),
@@ -9035,7 +9061,10 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 withAppServerDeadline("config/read"),
               );
             const configuredReasoningSummary = config?.model_reasoning_summary ?? undefined;
-            const mcpServerNames = config === undefined ? undefined : codexMcpServerNames(config);
+            const mcpServerNames =
+              config === undefined
+                ? undefined
+                : codexMcpServerNames(config, adapterOptions.codexHomePath);
             const pinned = loadedConfig.get(threadId);
             const asyncCompaction = yield* backgroundCompactionEnabled;
             // Reloading without the server list would lose the user's disabled MCP overrides.

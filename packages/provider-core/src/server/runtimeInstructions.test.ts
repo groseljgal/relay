@@ -6,6 +6,12 @@ import {
 } from "./runtimeInstructions.ts";
 
 describe("buildRuntimeInstructions", () => {
+  it("leaves branches, worktrees and merging to the agent, within Codex's entry limit", () => {
+    const text = buildRuntimeInstructions({ harness: "Codex", agentFeedback: "auto" });
+    assert.include(text, "<project_work>");
+    assert.isBelow(new TextEncoder().encode(text).length, 4_000);
+  });
+
   it("lists a multi-folder thread's folders and leaves single-folder text unchanged", () => {
     const base = { runtimeMode: "full-access", interactionMode: "default" } as const;
     const single = buildRuntimeInstructions({ harness: "Codex" });

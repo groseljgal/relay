@@ -132,6 +132,13 @@ export const HostDiskSnapshot = Schema.Struct({
 });
 export type HostDiskSnapshot = typeof HostDiskSnapshot.Type;
 
+export const HostDevServer = Schema.Struct({
+  /** The folder it runs from, or its command when that is unknown. */
+  name: Schema.String,
+  port: Schema.NullOr(NonNegativeInt),
+});
+export type HostDevServer = typeof HostDevServer.Type;
+
 export const HostResourcesSnapshot = Schema.Struct({
   sampledAt: NonNegativeInt,
   cpuUtilization: Schema.NullOr(Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 1 }))),
@@ -143,6 +150,8 @@ export const HostResourcesSnapshot = Schema.Struct({
   diskTotalBytes: Schema.optionalKey(Schema.NullOr(NonNegativeInt)),
   /** Mounted local storage volumes on the host; absent from older servers or when unreadable. */
   disks: Schema.optionalKey(Schema.Array(HostDiskSnapshot)),
+  /** Every dev server on the machine, also those started outside T3 Code. macOS only. */
+  devServers: Schema.optionalKey(Schema.Array(HostDevServer)),
 });
 export type HostResourcesSnapshot = typeof HostResourcesSnapshot.Type;
 

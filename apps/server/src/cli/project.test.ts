@@ -137,6 +137,13 @@ it.effect(
       yield* runCli(["project", "rename", workspaceRoot, "Beta", "--base-dir", baseDir]);
       assert.equal((yield* readProjects(baseDir)).projects[0]?.title, "Beta");
 
+      const image = NodePath.join(NodeFS.realpathSync(workspaceRoot), "logo.png");
+      NodeFS.writeFileSync(image, "");
+      yield* runCli(["project", "icon", workspaceRoot, image, "--base-dir", baseDir]);
+      const withImage = (yield* readProjects(baseDir)).projects[0];
+      assert.equal(withImage?.faviconPath, image);
+      assert.equal(withImage?.title, "Beta");
+
       yield* runCli(["project", "remove", added?.id ?? "", "--base-dir", baseDir]);
       assert.deepEqual((yield* readProjects(baseDir)).projects, []);
 

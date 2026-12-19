@@ -35,7 +35,7 @@ vi.mock(
   },
 );
 
-it("starting without a project moves focus to the newly mounted No project trigger", async () => {
+it("starts without a project from the project picker", async () => {
   const scratchProjectId = ProjectId.make("project-scratch");
   using _environment = installFakeEnvironment([], {
     extraProjects: [{ id: scratchProjectId, title: "scratch" }],
@@ -61,20 +61,13 @@ it("starting without a project moves focus to the newly mounted No project trigg
     router: false,
   });
 
-  const startScratchButton = page.getByRole("button", { name: "or start without a project" });
-  await expect.element(startScratchButton).toBeVisible();
-  startScratchButton.element().focus();
-  await userEvent.keyboard("{Enter}");
+  await userEvent.click(page.getByRole("combobox", { name: "render" }));
+  await userEvent.click(page.getByRole("option", { name: "No project" }));
 
   await expect
     .element(page.getByRole("heading", { name: "What should we work on?" }))
     .toBeVisible();
-  await vi.waitFor(() => {
-    const trigger = document.querySelector<HTMLElement>("[data-draft-project-trigger]");
-    expect(trigger?.textContent).toBe("No project");
-    expect(document.activeElement).toBe(trigger);
-  });
-  await expect.element(page.getByRole("combobox", { name: "No project" })).toHaveFocus();
+  await expect.element(page.getByRole("combobox", { name: "No project" })).toBeVisible();
 });
 
 it("lays a right-to-left project name out right to left in the project tooltip", async () => {

@@ -4946,11 +4946,23 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           data-inline-resting-controls="true"
         >
           <div
-            ref={composerSurfaceRef}
+            ref={(node) => {
+              composerSurfaceRef.current = node;
+              setComposerMenuAnchor(node);
+              return () => {
+                composerSurfaceRef.current = null;
+                setComposerMenuAnchor(null);
+              };
+            }}
             data-chat-composer-surface="true"
             data-chat-composer-mobile-collapsed={isComposerCollapsedMobile ? "true" : "false"}
             className={cn(
-              "rounded-2xl transition-[background-color] duration-200",
+              "rounded-[inherit] transition-[background-color] duration-200",
+              // One line is a pill: add, text, send. Longer text grows it upward between the buttons.
+              "sm:grid sm:gap-x-2.5 sm:p-2",
+              composerAttachButton || speechInput.freezesEditor
+                ? "sm:grid-cols-[2.25rem_minmax(0,1fr)_auto]"
+                : "sm:grid-cols-[minmax(0,1fr)_auto] sm:ps-4.5",
               "in-data-[thread-context-over]:bg-accent/45 in-data-[thread-context-over]:ring-1 in-data-[thread-context-over]:ring-inset in-data-[thread-context-over]:ring-primary/70",
               isDragOverComposer ? "bg-accent/45 ring-1 ring-inset ring-primary/70" : null,
               projectSelectionRequired ? "opacity-75" : null,
@@ -5042,18 +5054,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             ) : null}
 
             <div
-              ref={(node) => {
-                setComposerMenuAnchor(node);
-                const stopObserving = observeWrappedPrompt(node);
-                return () => {
-                  setComposerMenuAnchor(null);
-                  stopObserving?.();
-                };
-              }}
+              ref={observeWrappedPrompt}
               data-chat-composer-body="true"
               className={cn(
-                "relative px-4 pb-2",
-                "pt-3.5 sm:pt-4",
+                "relative px-4 pt-3.5 pb-2",
+                "sm:-col-start-3 sm:-col-end-2 sm:row-start-1 sm:flex sm:min-h-9 sm:min-w-0 sm:flex-col sm:justify-center sm:px-0 sm:py-1.5",
                 isComposerCollapsedMobile && "hidden",
               )}
             >
@@ -5160,7 +5165,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     buildContextClipboardFragment={buildContextClipboardFragmentStable}
                     importContextFragment={importContextFragmentStable}
                     skills={selectedProviderSkills}
-                    className={cn(showMobilePendingAnswerActions && "max-sm:pb-12")}
+                    className={cn("sm:min-h-0", showMobilePendingAnswerActions && "max-sm:pb-12")}
+                    placeholderClassName="sm:truncate"
                     onChange={onPromptChangeStable}
                     onCommandKeyDown={onComposerCommandKeyStable}
                     onPageScrollKeyDown={onPageScrollKeyDown}
@@ -5253,7 +5259,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             </div>
 
             {keys.length > 0 ? (
-              <div className="px-3 pb-2">
+              <div className="px-3 pb-2 sm:col-span-full">
                 <PastedSecretChips
                   items={keys}
                   savedNames={savedNames}
@@ -5277,15 +5283,19 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               <div
                 data-chat-composer-footer="true"
                 className={cn(
-                  "flex min-w-0 flex-nowrap items-center overflow-visible px-2 pb-2",
+                  "flex min-w-0 flex-nowrap items-center overflow-visible px-2 pb-2 sm:contents",
                   pendingUserInputs.length > 0 && "pt-2",
                   showMobilePendingAnswerActions &&
                     keys.length === 0 &&
                     speechInput.state.phase === "idle" &&
-                    "hidden sm:flex",
+                    "max-sm:hidden",
                 )}
               >
-                {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                {composerAttachButton ? (
+                  <div className="me-2 flex sm:col-start-1 sm:row-start-1 sm:me-0 sm:self-end">
+                    {composerAttachButton}
+                  </div>
+                ) : null}
                 {keys.length > 0 ? (
                   <Button
                     type="button"
@@ -5304,7 +5314,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   data-chat-composer-primary-actions-compact={
                     isComposerPrimaryActionsCompact ? "true" : "false"
                   }
-                  className="relative flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-2"
+                  className="relative flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-2 sm:-col-start-2 sm:-col-end-1 sm:row-start-1 sm:min-h-9 sm:self-end"
                 >
                   <div
                     ref={attachExpandedComposerControls}

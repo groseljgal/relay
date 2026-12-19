@@ -1460,6 +1460,9 @@ importers:
       '@tiptap/starter-kit':
         specifier: ^3.31.3
         version: 3.31.3
+      allo-font:
+        specifier: 1.2.5
+        version: 1.2.5
       canvas-confetti:
         specifier: 1.9.4
         version: 1.9.4
@@ -9285,6 +9288,9 @@ packages:
 
   alien-signals@2.0.6:
     resolution: {integrity: sha512-P3TxJSe31bUHBiblg59oU1PpaWPtmxF9GhJ/cB7OkgJ0qN/ifFSKUI25/v8ZhsT+lIG6ac8DpTOplXxORX6F3Q==}
+
+  allo-font@1.2.5:
+    resolution: {integrity: sha512-hoSYcoFJorHiFsGQHN3puTRe6QFKairuTrdNZVggy188wk4CrisJQSzl6NzUqzaxfAFP23361kl/1WcA3kujug==}
 
   am-i-vibing@0.4.0:
     resolution: {integrity: sha512-MxT4XZL7pzLHpuvhDKdMaQHMGGkJDLluKBLsbstn+8wv9sWcFT6h+0ve9qkml95amVTZtZV83gQe2hY+ojgHLg==}
@@ -21003,6 +21009,8 @@ snapshots:
       - react-devtools-core
 
   alien-signals@2.0.6: {}
+
+  allo-font@1.2.5: {}
 
   am-i-vibing@0.4.0:
     dependencies:

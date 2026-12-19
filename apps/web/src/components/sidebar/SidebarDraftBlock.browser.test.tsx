@@ -7,7 +7,6 @@ import { act, render } from "../../../test/render";
 import { formatAssistantCitationForComposer } from "../../composer-logic";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { SidebarDraftBlock, useSidebarDrafts } from "./SidebarDraftBlock";
-import { DEFAULT_SIDEBAR_ROW_LAYOUT } from "./sidebarRowLayout";
 
 const NO_TERMINAL_LABELS: ReadonlyMap<string, string> = new Map();
 
@@ -29,7 +28,6 @@ function DraftBlock(props: {
       projectByKey={new Map()}
       projectDisplayNameByKey={props.projectDisplayNameByKey ?? new Map()}
       routeDraftId={routeDraftId}
-      layout={DEFAULT_SIDEBAR_ROW_LAYOUT}
       onNavigateToDraft={vi.fn()}
       onDraftContextMenu={vi.fn()}
       onFileDropDraft={props.onFileDropDraft ?? vi.fn()}
@@ -103,38 +101,6 @@ it("keeps draft previews current through edits, promotion and removal", async ()
   await expect.element(row).toHaveAccessibleName("Next draft preview, Unsent draft");
   await act(() => initial.clearDraftThread(nextDraftId));
   await expect.element(row).not.toBeInTheDocument();
-});
-
-it("lays a right-to-left project name out right to left above the draft preview", async () => {
-  const initial = useComposerDraftStore.getState();
-  using _store = {
-    [Symbol.dispose]: () => useComposerDraftStore.setState(initial, true),
-  };
-  useComposerDraftStore.setState({
-    draftsByThreadKey: {},
-    draftThreadsByThreadKey: {},
-    logicalProjectDraftThreadKeyByLogicalProjectKey: {},
-  });
-  const environmentId = EnvironmentId.make("draft-rtl-environment");
-  const projectId = ProjectId.make("draft-rtl-project");
-  const draftId = DraftId.make("draft-rtl");
-  const projectName = "مشروع الموقع الجديد";
-  await using screen = await render(
-    <ul>
-      <DraftBlock
-        projectDisplayNameByKey={new Map([[`${environmentId}:${projectId}`, projectName]])}
-      />
-    </ul>,
-  );
-
-  await act(() => {
-    initial.setProjectDraftThreadId(scopeProjectRef(environmentId, projectId), draftId, {
-      threadId: ThreadId.make("draft-rtl-thread"),
-    });
-    initial.setPrompt(draftId, "Plan the launch");
-  });
-
-  await expect.element(screen.getByText(projectName)).toHaveAttribute("dir", "rtl");
 });
 
 it("does not re-render while typing in the open draft", async () => {

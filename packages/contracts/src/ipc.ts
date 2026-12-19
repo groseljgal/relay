@@ -663,6 +663,12 @@ export interface DesktopPreviewOpenLinkEvent {
   background: boolean;
 }
 
+/** A right-click in the built-in browser that adds to the chat, or with no annotation starts a pick. */
+export interface DesktopPreviewAttachEvent {
+  readonly webContentsId: number;
+  readonly annotation: PreviewAnnotationPayload | null;
+}
+
 export interface DesktopPreviewFindResultEvent {
   tabId: string;
   activeMatchOrdinal: number;
@@ -1468,6 +1474,7 @@ export interface DesktopPreviewBridge {
   onStateChange: (listener: (tabId: string, state: DesktopPreviewTabState) => void) => () => void;
   onPointerEvent: (listener: (event: DesktopPreviewPointerEvent) => void) => () => void;
   onOpenLink: (listener: (event: DesktopPreviewOpenLinkEvent) => void) => () => void;
+  onAttach: (listener: (event: DesktopPreviewAttachEvent) => void) => () => void;
   onFindResult: (listener: (event: DesktopPreviewFindResultEvent) => void) => () => void;
 }
 

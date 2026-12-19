@@ -85,6 +85,7 @@
     "simlockDeviceHosts": { "value": [], "locked": true },
     "simlockDeviceHostsEnabled": { "value": false, "locked": true },
     "snoozeLimitedThreads": { "value": false, "locked": true },
+    "switchLimitedThreads": { "value": false, "locked": true },
     "snoozePresets": {
       "value": [
         { "kind": "after", "minutes": 60 },
@@ -136,6 +137,7 @@
     "threadTitleInstructions": { "value": "", "locked": true },
     "usageHistoryRetentionDays": { "value": 92, "locked": true },
     "usageLimitSources": { "value": {}, "locked": true },
+    "projectLinks": { "value": {}, "locked": true },
     "usageModelAliases": { "value": {}, "locked": true },
     "usageModelFilter": {
       "value": { "include": [{ "model": "gpt-6-luna" }] },

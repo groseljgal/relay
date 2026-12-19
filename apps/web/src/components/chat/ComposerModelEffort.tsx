@@ -22,6 +22,7 @@ import {
   MenuRadioItemIndicator,
   MenuTrigger,
 } from "../ui/menu";
+import { StepSlider } from "../ui/slider";
 import { Switch } from "../ui/switch";
 import type { ComposerControlSize } from "./ComposerControl";
 import { ComposerPermissionsSection, type RuntimeModeOption } from "./ComposerFooterControls";
@@ -377,15 +378,15 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
   );
 }
 
-const OPTION_ROW = cn(COLUMN_ROW, "h-auto py-1");
+const OPTION_ROW = cn(COLUMN_ROW, "rounded-lg transition-colors duration-quick");
 
-/** An option's name over its current value. */
+/** An option's name, then its current value. */
 function OptionRowText(props: { label: string; value: string }) {
   return (
-    <span className="flex min-w-0 flex-1 flex-col">
-      <span className="truncate text-muted-foreground text-xs">{props.label}</span>
-      <span className="truncate">{props.value}</span>
-    </span>
+    <>
+      <span className="min-w-0 flex-1 truncate">{props.label}</span>
+      <span className="min-w-0 truncate text-muted-foreground">{props.value}</span>
+    </>
   );
 }
 
@@ -541,6 +542,149 @@ function NoEffortRow() {
     <div className="flex h-8 items-center px-2 text-muted-foreground text-sm">
       <T>No effort levels</T>
     </div>
+  );
+}
+
+function MenuSwitchRow(props: {
+  label: string;
+  icon?: ReactNode;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm text-foreground transition-colors duration-quick hover:bg-foreground/[0.09] has-focus-visible:bg-foreground/[0.09]">
+      <span className="min-w-0 flex-1 truncate">{props.label}</span>
+      {props.icon}
+      <Switch
+        size="sm"
+        checked={props.checked}
+        onCheckedChange={props.onChange}
+        aria-label={props.label}
+      />
+    </label>
+  );
+}
+
+/** Under the composer's models: how hard the chosen one thinks, how fast it answers, and the rest. */
+export function ComposerModelOptions(props: { traits: TraitsSelectionInput }) {
+  const gt = useGT();
+  const messages = useMessages();
+  const traits = useTraitsSelection(props.traits);
+  if (traits.modelIsUnavailable) return null;
+  const { speedSelect, fastToggle } = splitSpeed(
+    traits.selectDescriptors,
+    traits.booleanDescriptors,
+  );
+  const { effort } = columnControls(traits.selectDescriptors, traits.booleanDescriptors);
+  const locked =
+    effort?.descriptor.id === traits.primarySelectDescriptor?.id && traits.ultrathinkInBodyText;
+  const levels =
+    effort?.kind === "select" ? selectableProviderOptionChoices(effort.descriptor) : [];
+  const level =
+    effort?.kind === "select"
+      ? levels.findIndex((option) => option.id === traits.selectValue(effort.descriptor))
+      : -1;
+  // Speed is nearly always a plain choice of two; anything else keeps its full set of steps.
+  const speeds = speedSelect ? selectableProviderOptionChoices(speedSelect) : [];
+  const fast = speeds.find((option) => serviceTierSpeed(option) !== null);
+  const standard = speeds.find((option) => serviceTierSpeed(option) === null);
+  return (
+    <>
+      {effort?.kind === "select" && levels.length > 1 ? (
+        <div className="px-2 pt-3 pb-1">
+          <div className="flex items-baseline justify-between text-sm">
+            <span className="text-muted-foreground">
+              {gt({ context: "heading for reasoning effort levels" })`Effort`}
+            </span>
+            <span className="font-medium text-foreground">{levels[level]?.label}</span>
+          </div>
+          <StepSlider
+            label={gt({ context: "heading for reasoning effort levels" })`Effort`}
+            steps={levels.map((option) => option.label)}
+            value={Math.max(0, level)}
+            disabled={locked}
+            onValueChange={(index) => {
+              const option = levels[index];
+              if (option && index !== level) traits.changeSelect(effort.descriptor, option.id);
+            }}
+          />
+          {locked ? (
+            <p className="pb-1 text-xs text-muted-foreground">
+              {messages(ULTRATHINK_IN_BODY_NOTE)}
+            </p>
+          ) : null}
+        </div>
+      ) : effort?.kind === "boolean" ? (
+        <MenuSwitchRow
+          label={effort.descriptor.label}
+          checked={effort.descriptor.currentValue === true}
+          onChange={(checked) => traits.changeBoolean(effort.descriptor.id, checked)}
+        />
+      ) : null}
+      {fastToggle ? (
+        <MenuSwitchRow
+          label={gt({ context: "response speed" })`Fast`}
+          icon={<FastBolt ultra={false} />}
+          checked={fastToggle.currentValue === true}
+          onChange={(checked) => traits.changeBoolean(fastToggle.id, checked)}
+        />
+      ) : speedSelect && fast && standard && speeds.length === 2 ? (
+        <MenuSwitchRow
+          label={gt({ context: "response speed" })`Fast`}
+          icon={<FastBolt ultra={false} />}
+          checked={traits.selectValue(speedSelect) === fast.id}
+          onChange={(checked) => traits.changeSelect(speedSelect, checked ? fast.id : standard.id)}
+        />
+      ) : speedSelect ? (
+        <OptionMenuRow descriptor={speedSelect} traits={traits} tabStop />
+      ) : null}
+    </>
+  );
+}
+
+/** Whether the chosen model has options beyond effort and speed. */
+export function hasComposerModelExtras(traits: TraitsSelectionInput, resolve: MessageResolver) {
+  const visibility = getTraitsSectionVisibility({ ...traits, resolve });
+  if (visibility.modelIsUnavailable) return false;
+  const { selectDescriptors, booleanDescriptors } = visibility;
+  return (
+    splitSpeed(selectDescriptors, booleanDescriptors).ultracodeToggle !== null ||
+    columnControls(selectDescriptors, booleanDescriptors).others.length > 0
+  );
+}
+
+/** The chosen model's rarer options, for the fold at the end of the composer's model menu. */
+export function ComposerModelExtras(props: { traits: TraitsSelectionInput }) {
+  const traits = useTraitsSelection(props.traits);
+  const { ultracodeToggle } = splitSpeed(traits.selectDescriptors, traits.booleanDescriptors);
+  const { others } = columnControls(traits.selectDescriptors, traits.booleanDescriptors);
+  return (
+    <>
+      {ultracodeToggle ? (
+        <MenuSwitchRow
+          label={ultracodeToggle.label}
+          checked={ultracodeToggle.currentValue === true}
+          onChange={(checked) => traits.changeBoolean(ultracodeToggle.id, checked)}
+        />
+      ) : null}
+      {others.map((control) =>
+        control.kind === "boolean" ? (
+          <MenuSwitchRow
+            key={control.descriptor.id}
+            label={control.descriptor.label}
+            checked={control.descriptor.currentValue === true}
+            onChange={(checked) => traits.changeBoolean(control.descriptor.id, checked)}
+          />
+        ) : (
+          <OptionMenuRow
+            key={control.descriptor.id}
+            descriptor={control.descriptor}
+            traits={traits}
+            tabStop
+          />
+        ),
+      )}
+    </>
   );
 }
 

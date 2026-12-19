@@ -33,6 +33,9 @@ function DynamicProjectIconFallback() {
 
 const DEFERRED_FAVICON_SETTLE_MS = 50;
 
+// The shadow follows the picture's own shape, so a white one still shows on a light sidebar.
+const PROJECT_IMAGE = "size-3.5 shrink-0 rounded-[25%] object-contain not-dark:drop-shadow-edge";
+
 export type ProjectFaviconProject = Pick<
   EnvironmentProject,
   "environmentId" | "workspaceRoot" | "title" | "faviconPath" | "projectIcon"
@@ -100,13 +103,7 @@ function previewProjectIcon(input: ProjectFaviconProps): ReactNode {
       faviconPath: candidate.faviconPath,
     });
     if (cached && !isProjectFaviconFallbackUrl(cached)) {
-      return (
-        <img
-          src={cached}
-          alt=""
-          className={cn("size-3.5 shrink-0 rounded-[25%] object-contain", input.className)}
-        />
-      );
+      return <img src={cached} alt="" className={cn(PROJECT_IMAGE, input.className)} />;
     }
   }
   return (
@@ -292,7 +289,7 @@ function ProjectFaviconImage({
         <img
           src={displayedSrc}
           alt=""
-          className={cn("size-3.5 shrink-0 rounded-[25%] object-contain", className)}
+          className={cn(PROJECT_IMAGE, className)}
           onError={() => handleLoadError(displayedSrc)}
         />
       ) : null}

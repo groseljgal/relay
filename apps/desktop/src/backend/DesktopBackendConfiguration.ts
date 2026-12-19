@@ -572,6 +572,22 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
         T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING: "1",
         T3CODE_CLI_PATH: Option.getOrUndefined(input.cliPath),
         [DESKTOP_HOST_SCOPE_ENV]: input.hostScope,
+        ...(environment.platform === "darwin"
+          ? {
+              RELAY_MAC_CONTROL_PATH: environment.isPackaged
+                ? environment.path.join(
+                    environment.resourcesPath,
+                    "mac-control",
+                    "relay-mac-control",
+                  )
+                : environment.path.join(
+                    environment.rootDir,
+                    "native/mac-control/build",
+                    environment.processArch,
+                    "relay-mac-control",
+                  ),
+            }
+          : {}),
       },
       extendEnv: true,
       bootstrap,

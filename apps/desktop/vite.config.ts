@@ -7,6 +7,7 @@ import { Rolldown } from "vite-plus/pack";
 
 import { isDesktopRuntimeExternalDependency } from "../../scripts/lib/desktop-external-packages.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
+import { relayNamePlugin } from "../../scripts/lib/relay-brand.ts";
 
 const repoEnv = loadRepoEnv();
 const domTests = ["src/preview/PickPreload.test.ts"];
@@ -61,7 +62,7 @@ export default defineConfig({
     tasks: {
       build: {
         command:
-          "node scripts/build-browser-secret.mjs && node scripts/build-apple-speech.mjs && node scripts/build-preview-annotation-css.mjs && vp pack",
+          "node scripts/build-browser-secret.mjs && node scripts/build-apple-speech.mjs && node scripts/build-mac-control.mjs && node scripts/build-preview-annotation-css.mjs && vp pack",
         dependsOn: ["t3#build"],
         cache: false,
       },
@@ -73,13 +74,13 @@ export default defineConfig({
       },
       dev: {
         command:
-          "node scripts/build-browser-secret.mjs && node scripts/build-apple-speech.mjs && node scripts/build-preview-annotation-css.mjs && cross-env T3CODE_DESKTOP_DEV=1 vp pack --watch",
+          "node scripts/build-browser-secret.mjs && node scripts/build-apple-speech.mjs && node scripts/build-mac-control.mjs && node scripts/build-preview-annotation-css.mjs && cross-env T3CODE_DESKTOP_DEV=1 vp pack --watch",
         dependsOn: ["t3#build"],
         cache: false,
       },
       "dev:bundle": {
         command:
-          "node scripts/build-browser-secret.mjs && node scripts/build-apple-speech.mjs && node scripts/build-preview-annotation-css.mjs && vp pack --watch",
+          "node scripts/build-browser-secret.mjs && node scripts/build-apple-speech.mjs && node scripts/build-mac-control.mjs && node scripts/build-preview-annotation-css.mjs && vp pack --watch",
         cache: false,
       },
       "dev:electron": {
@@ -92,6 +93,7 @@ export default defineConfig({
   pack: [
     {
       format: "cjs",
+      plugins: [relayNamePlugin()],
       outDir: "dist-electron",
       dts: false,
       sourcemap: true,
@@ -121,6 +123,7 @@ export default defineConfig({
     },
     {
       format: "cjs",
+      plugins: [relayNamePlugin()],
       outDir: "dist-electron",
       dts: false,
       sourcemap: true,
@@ -143,6 +146,7 @@ export default defineConfig({
     {
       // boot.cjs requires the other two at runtime, so all three stay separate files.
       format: "cjs",
+      plugins: [relayNamePlugin()],
       outDir: "dist-electron",
       dts: false,
       sourcemap: true,
@@ -155,6 +159,7 @@ export default defineConfig({
     },
     {
       format: "cjs",
+      plugins: [relayNamePlugin()],
       outDir: "dist-electron",
       dts: false,
       sourcemap: true,
@@ -173,13 +178,14 @@ export default defineConfig({
       sourcemap: true,
       outExtensions: () => ({ js: ".cjs" }),
       entry: ["src/preview-pick-preload.ts"],
-      plugins: [pageWorldFunction()],
+      plugins: [relayNamePlugin(), pageWorldFunction()],
       deps: {
         alwaysBundle: (id) => id === "@t3tools/shared/keybindingMatching",
       },
     },
     {
       format: "cjs",
+      plugins: [relayNamePlugin()],
       outDir: "dist-electron",
       dts: false,
       sourcemap: true,
@@ -189,6 +195,7 @@ export default defineConfig({
     {
       // Sandboxed preloads must be self-contained, without shared runtime chunks.
       format: "cjs",
+      plugins: [relayNamePlugin()],
       outDir: "dist-electron",
       dts: false,
       sourcemap: true,

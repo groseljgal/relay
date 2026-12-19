@@ -20,14 +20,18 @@ import {
   type ServerProvider,
 } from "@t3tools/contracts";
 import type { EffortDisplay } from "@t3tools/contracts/settings";
+import { use } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "~/lib/utils";
+import { ComposerModelSlotContext } from "./composerModelSlot";
 import { resolveComposerTraitsInput } from "./composerProviderState";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import {
-  ComposerEffortColumn,
-  ComposerPickerFooter,
+  ComposerModelExtras,
+  ComposerModelOptions,
   describeComposerEffort,
+  hasComposerModelExtras,
 } from "./ComposerModelEffort";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
 import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
@@ -148,6 +152,8 @@ export function ComposerControlsBar(props: {
     measuredHiddenBlockCount,
   });
   const controlSize = composerControlsCollapsed ? "xs" : "sm";
+  const modelSlot = use(ComposerModelSlotContext);
+  const pickerSize = modelSlot ? "xs" : controlSize;
   const gt = useGT();
   const m = useMessages();
   const applyThreadModelPick = useApplyThreadModelPick();
@@ -166,7 +172,7 @@ export function ComposerControlsBar(props: {
     promptUltrathink,
     onPromptEdit,
   });
-  const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
+  const effort = describeComposerEffort(traitsInput, props.effortDisplay, pickerSize, m);
   const restingBlockDefs = showModeBlock
     ? [
         {
@@ -193,7 +199,7 @@ export function ComposerControlsBar(props: {
       compact={false}
       isComposerOwned
       // The trigger grows away from this edge when its model or effort label changes.
-      popupAlign={composerControlsCollapsed ? "start" : "end"}
+      popupAlign={composerControlsCollapsed && !modelSlot ? "start" : "end"}
       disabled={providerCatalogPending || isSendBusy}
       multipleModelsEnabled={multipleModelsEnabled}
       multipleModelSelections={multipleModelSelections}
@@ -215,25 +221,22 @@ export function ComposerControlsBar(props: {
       instanceEntries={providerInstanceEntries}
       keybindings={keybindings}
       modelOptionsByInstance={modelOptionsByInstance}
-      size={controlSize}
+      size={pickerSize}
       triggerClassName={cn(
         "group/model-trigger",
         MODEL_TRIGGER_STATES,
-        composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
+        pickerSize === "xs" ? "min-w-13 shrink text-sm! sm:text-xs!" : "min-w-13",
       )}
       triggerSuffix={effort.suffix}
       triggerDetail={effort.detail}
       triggerShortcuts={
         pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"
       }
-      effortColumn={<ComposerEffortColumn traits={traitsInput} />}
-      footer={
-        <ComposerPickerFooter
-          traits={traitsInput}
-          runtimeMode={compatibleRuntimeMode}
-          runtimeModeOptions={compatibleRuntimeModeOptions}
-          onRuntimeModeChange={handleRuntimeModeChange}
-        />
+      modelOptions={traitsInput ? <ComposerModelOptions traits={traitsInput} /> : null}
+      modelExtras={
+        traitsInput && hasComposerModelExtras(traitsInput, m) ? (
+          <ComposerModelExtras traits={traitsInput} />
+        ) : null
       }
       terminalOpen={terminalOpen}
       open={modelPickerOpen}
@@ -268,7 +271,7 @@ export function ComposerControlsBar(props: {
     </ComposerControl>
   ) : (
     <>
-      {composerModelPicker}
+      {modelSlot ? createPortal(composerModelPicker, modelSlot) : composerModelPicker}
 
       <>
         {restingBlockDefs.map((def, index) => {

@@ -15,6 +15,11 @@ Link each PR you create, take over, or push to: link_pull_request, or link_pull_
 If available, call link_issue for each issue you take on or file, even via CLI; skip issues you only read.
 </pull_request_linking>`;
 
+/** The user picks a project, never a checkout, so the agent owns branches, worktrees and merging. */
+const PROJECT_WORK_INSTRUCTIONS = `<project_work>
+The user works by project and does not manage branches or worktrees. Handle them yourself and do not ask about them. This thread may run in its own worktree: commit finished work on its branch. When the user accepts the work or wants it in the project, merge it into the branch it was cut from, which is the repository's default branch unless this thread started elsewhere. Merge in the checkout that holds that branch (\`git worktree list\`), resolve conflicts, and run the project's checks. If that checkout has uncommitted changes the merge would touch, say so and stop. Never push unless asked. The repository's own branch rules win over this. In replies, name the project and what changed, not the worktree.
+</project_work>`;
+
 /** Omit model and effort when the harness manages them dynamically. */
 export function buildRuntimeInstructions(runtime: {
   readonly harness: string;
@@ -40,10 +45,9 @@ export function buildRuntimeInstructions(runtime: {
   const feedback = feedbackLine ? `\n${feedbackLine}` : "";
   const workspace =
     runtime.runtimePolicy === undefined ? "" : buildWorkspaceInstructions(runtime.runtimePolicy);
+  const base = `${runtimeInfo}\n\n${PROJECT_WORK_INSTRUCTIONS}`;
   const linked =
-    runtime.pullRequestLinking === false
-      ? runtimeInfo
-      : `${runtimeInfo}\n\n${PULL_REQUEST_LINKING_INSTRUCTIONS}`;
+    runtime.pullRequestLinking === false ? base : `${base}\n\n${PULL_REQUEST_LINKING_INSTRUCTIONS}`;
   return [linked + feedback, ...(workspace === "" ? [] : [workspace])].join("\n\n");
 }
 

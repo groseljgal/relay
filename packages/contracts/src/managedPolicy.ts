@@ -249,13 +249,16 @@ export function allowsPreviewTunnel(config: {
   );
 }
 
+/** The agents Relay runs. Clients offer no other, the ACP Registry included. */
+const RELAY_DRIVERS: ReadonlyArray<string> = ["claudeAgent", "codex"];
+
 /** Whether the policy lets `driver` run; clients name it with their own provider label. */
 export function isManagedDriverAllowed(
   summary: ManagedPolicySummary | undefined,
   driver: ProviderDriverKind,
 ): boolean {
   const allowed = summary?.limits?.providers?.allowedDrivers;
-  return allowed === undefined || allowed.includes(driver);
+  return RELAY_DRIVERS.includes(driver) && (allowed === undefined || allowed.includes(driver));
 }
 
 /** Why updates are unavailable on an environment with `summary`, or undefined when allowed. */

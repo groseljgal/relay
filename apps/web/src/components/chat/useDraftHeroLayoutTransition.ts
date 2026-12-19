@@ -22,14 +22,15 @@ export function useDraftHeroLayoutTransition(
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the committed composer rect and starts a FLIP Web Animation before paint
   useLayoutEffect(() => {
     const transitionGroup = transitionGroupRef.current;
+    // First, or the running slide counts toward where the composer now rests.
+    animationRef.current?.cancel();
+    animationRef.current = null;
     const nextComposerRect = composerAnchorRef.current?.getBoundingClientRect() ?? null;
     const stateChanged = previousStateRef.current !== isDraftHeroState;
     const mobileComposerTransitionActive =
       typeof document !== "undefined" &&
       document.documentElement.dataset.mobileComposerRouteTransition === "true";
 
-    animationRef.current?.cancel();
-    animationRef.current = null;
     const previousComposerRect = previousComposerRectRef.current;
     if (
       stateChanged &&

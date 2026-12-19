@@ -128,9 +128,34 @@ export function useProjectPin() {
       pinned ? m(msg("Failed to pin project")) : m(msg("Failed to unpin project")),
     );
   };
+  /** Archiving is what takes a project out of the sidebar; nothing is deleted, so it offers Undo. */
+  const removeProjectGroupFromSidebar = async (
+    group: PinnableGroup & { readonly displayName: string },
+  ) => {
+    const setArchived = (archived: boolean) =>
+      updateProjectGroup(
+        group.memberProjects,
+        { archived },
+        archived ? m(msg("Failed to remove project")) : m(msg("Failed to bring project back")),
+      );
+    if ((await setArchived(true))._tag === "Failure") return;
+    const toastId = toastManager.add({
+      type: "success",
+      title: m(msg`${{ project: group.displayName }} removed from the sidebar`),
+      description: m(msg("Its threads and files are kept. Add the folder again to bring it back.")),
+      actionProps: {
+        children: m(msg("Undo")),
+        onClick: () => {
+          toastManager.close(toastId);
+          void setArchived(false);
+        },
+      },
+    });
+  };
   return {
     canPinProjectGroup,
     setProjectGroupPinned,
+    removeProjectGroupFromSidebar,
     toggleProjectGroupPin: (group: PinnableGroup) => setProjectGroupPinned(group, !group.pinned),
   };
 }

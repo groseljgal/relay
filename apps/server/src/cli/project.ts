@@ -690,7 +690,52 @@ const projectRenameCommand = Command.make("rename", {
   ),
 );
 
+const projectIconCommand = Command.make("icon", {
+  ...projectLocationFlags,
+  project: Argument.String("project").pipe(
+    Argument.withDescription("Project id or workspace root."),
+  ),
+  image: Argument.String("image").pipe(
+    Argument.withDescription("Image file to show for the project."),
+  ),
+}).pipe(
+  Command.withDescription("Set a project's picture."),
+  Command.withHandler((flags) =>
+    runProjectMutation(
+      flags,
+      Effect.fn("projectIconMutation")(function* ({
+        snapshot,
+        dispatch,
+      }: {
+        readonly snapshot: ProjectSnapshot;
+        readonly dispatch: (
+          command: ProjectCliDispatchCommand,
+        ) => Effect.Effect<void, Error, FileSystem.FileSystem | HttpClient.HttpClient | Path.Path>;
+      }) {
+        const path = yield* Path.Path;
+        const fs = yield* FileSystem.FileSystem;
+        const project = yield* findActiveProjectTarget({ snapshot, identifier: flags.project });
+        const home = yield* HostProcess.HomeDirectory;
+        const faviconPath = yield* fs.realPath(path.resolve(expandHomePath(flags.image, home)));
+        yield* dispatch({
+          type: "project.update",
+          commandId: CommandId.make(yield* projectCommandUuid),
+          projectId: project.id,
+          faviconPath,
+          projectIcon: null,
+        });
+        return `Set the picture of project ${project.id} (${project.title}) to ${faviconPath}.`;
+      }),
+    ),
+  ),
+);
+
 export const projectCommand = Command.make("project").pipe(
   Command.withDescription("Manage projects."),
-  Command.withSubcommands([projectAddCommand, projectRemoveCommand, projectRenameCommand]),
+  Command.withSubcommands([
+    projectAddCommand,
+    projectRemoveCommand,
+    projectRenameCommand,
+    projectIconCommand,
+  ]),
 );

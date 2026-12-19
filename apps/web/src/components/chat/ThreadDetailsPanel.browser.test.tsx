@@ -2,6 +2,7 @@ import { RegistryContext } from "@effect/atom-react";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   AuthSourceControlWriteScope,
+  DEFAULT_CLIENT_SETTINGS,
   EnvironmentId,
   ProjectId,
   ThreadId,
@@ -189,6 +190,7 @@ vi.mock(import("~/state/vcs"), async (importOriginal) => {
 });
 
 import { render } from "../../../test/render";
+import { writeBrowserClientSettings } from "../../clientPersistenceStorage";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { useRightPanelStore } from "../../rightPanelStore";
@@ -401,6 +403,8 @@ it("updates the draft base branch instead of checking out a previous worktree wh
     worktreePath,
     envMode: "worktree",
   });
+
+  writeBrowserClientSettings({ ...DEFAULT_CLIENT_SETTINGS, workspacePickersVisible: true });
 
   await using _screen = await render(
     <Panel

@@ -173,6 +173,8 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       : {}),
   };
 
+  const pickersVisible = useClientSettings((settings) => settings.workspacePickersVisible);
+
   return (
     <ThreadDetailsCard
       threadRef={{ environmentId: props.environmentId, threadId: props.threadId }}
@@ -204,12 +206,12 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
         // Section flags follow the rows that will render, so no empty section steals the divider rule.
         const show = {
           environment: density === "full" && visible.environment,
-          workspace: density === "full" && visible.workspace,
+          workspace: density === "full" && visible.workspace && pickersVisible,
           openIn: density !== "essential" && visible.openIn && props.showOpenInPicker,
           scripts: visible.scripts && props.activeProjectScripts !== undefined,
-          branch: offersGit && folderIsRepo && visible.branch,
+          branch: offersGit && folderIsRepo && visible.branch && pickersVisible,
           // Without a branch selector, linked pull requests and issues still need somewhere to show.
-          pullRequests: !(offersGit && folderIsRepo) && visible.branch,
+          pullRequests: !(offersGit && folderIsRepo && pickersVisible) && visible.branch,
           // A plain folder that tracks repositories is not asked to become one itself.
           git:
             offersGit &&
@@ -234,7 +236,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
             <BranchToolbar
               {...runContextProps}
               panelSection="machine"
-              badgeWorkspaceMode={!show.workspace}
+              badgeWorkspaceMode={!show.workspace && pickersVisible}
             />
           ) : null,
           workspace: show.workspace ? (

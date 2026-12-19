@@ -18,6 +18,7 @@ import {
   resolveThreadDetailsCardDensity,
 } from "./threadDetailsCardLayout";
 import { observeResize } from "../../lib/observeResize";
+import { usePanelPresence } from "../../panelAnimations";
 import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 
@@ -51,6 +52,10 @@ export function ThreadDetailsCard({
   const popoverOpen = useRightPanelStore((state) =>
     selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, threadRef, "popover"),
   );
+  // Stays for its way out, on this thread only.
+  const threadKey = `${threadRef.environmentId}:${threadRef.threadId}`;
+  const { present } = usePanelPresence(inlineOpen, null, true, threadKey, 150);
+  const inlineLeaving = present && !inlineOpen;
   const measurementKey = `${threadRef.environmentId}:${threadRef.threadId}:${preferredPlacement?.width ?? "popup"}:${contentKey}`;
   const [measurements, setMeasurements] = useState({
     key: measurementKey,
@@ -164,14 +169,17 @@ export function ThreadDetailsCard({
         useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", open);
       }}
     >
-      {placement && inlineOpen ? (
+      {placement && (inlineOpen || inlineLeaving) ? (
         <aside
+          inert={!inlineOpen}
+          data-side="bottom"
+          data-ending-style={inlineOpen ? undefined : ""}
           {...detailsArea}
           data-workspace-focus-key={`details:${threadRef.environmentId}:${threadRef.threadId}`}
           // Skip the return transition to avoid overlapping the rising preview.
           className={cn(
-            "absolute z-20",
-            topInset > 0 && "transition-[top] duration-150 ease-out motion-reduce:transition-none",
+            "popup-motion absolute z-20 starting:-translate-y-1 starting:opacity-0",
+            topInset > 0 && "transition-[top,opacity,translate]",
           )}
           style={{
             right: placement.right,

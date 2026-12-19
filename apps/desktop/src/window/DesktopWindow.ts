@@ -15,6 +15,7 @@ import { msg } from "gt-i18n";
 import {
   type DatabaseMigrationProgress,
   type DesktopSnapShotEvent,
+  type PreviewAnnotationPayload,
   DEFAULT_CLIENT_SETTINGS,
 } from "@t3tools/contracts";
 
@@ -38,6 +39,7 @@ import {
   TRACKPAD_SCROLL_BEGIN_CHANNEL,
   TRACKPAD_SCROLL_END_CHANNEL,
   WINDOW_FULLSCREEN_STATE_CHANNEL,
+  PREVIEW_ATTACH_CHANNEL,
 } from "../ipc/channels.ts";
 import {
   PASSKEY_BRIDGE_ARGUMENT,
@@ -53,6 +55,7 @@ import { m } from "../i18n/messages.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
 import { makeAltMenuTap } from "./AltMenuTap.ts";
 import { makeQuitShortcutHandler } from "./QuitHold.ts";
+import { captureContext } from "./AttachContext.ts";
 import { copyContextMenuImage } from "./ContextMenuImage.ts";
 import { installMainWindowRemoteRequestHeaderPolicy } from "./RemoteRequestHeaders.ts";
 import { resolveSpellCheckerLanguages } from "./SpellCheckerLanguages.ts";
@@ -184,7 +187,7 @@ function getIconOption(
 }
 
 function getInitialWindowBackgroundColor(shouldUseDarkColors: boolean): string {
-  return shouldUseDarkColors ? "#000000" : "#ffffff";
+  return shouldUseDarkColors ? "#141414" : "#ffffff";
 }
 
 type DisplayBounds = Pick<Electron.Rectangle, "x" | "y" | "width" | "height">;
@@ -699,6 +702,62 @@ export const make = Effect.gen(function* () {
     ): void => {
       if (contextMenuContents.has(contents)) return;
       contextMenuContents.add(contents);
+      const attach = (annotation: Promise<PreviewAnnotationPayload> | null) =>
+        void Promise.resolve(annotation).then(
+          (payload) => {
+            if (ownerWindow.isDestroyed() || contents.isDestroyed()) return;
+            ownerWindow.webContents.send(PREVIEW_ATTACH_CHANNEL, {
+              webContentsId: contents.id,
+              annotation: payload,
+            });
+          },
+          () => void runPromise(logWindowWarning("failed to attach page context")),
+        );
+      const attachItems = (click: {
+        readonly x: number;
+        readonly y: number;
+        readonly selectionText: string;
+        readonly frame: Electron.WebFrameMain | null | undefined;
+      }): Electron.MenuItemConstructorOptions[] => [
+        {
+          label: m(msg("Attach as Context")),
+          click: () => attach(captureContext(contents, { ...click, wholePage: false })),
+        },
+        {
+          label: m(msg("Attach Page Screenshot")),
+          click: () => attach(captureContext(contents, { ...click, wholePage: true })),
+        },
+        { label: m(msg("Pick and Comment…")), click: () => attach(null) },
+        { type: "separator" },
+      ];
+      // For a page inside the window, `context-menu` gives the place in the window, and only the
+      // press before it gives the place in the page.
+      let pressed = { x: 0, y: 0 };
+      if (isBrowserContents) {
+        contents.on("before-mouse-event", (event, mouse) => {
+          if (mouse.type === "mouseDown") {
+            const zoom = contents.getZoomFactor();
+            pressed = { x: mouse.x / zoom, y: mouse.y / zoom };
+          }
+          // Sites such as Figma draw their own menu and swallow the event below. Option always gets this one.
+          if (mouse.button !== "right" || !mouse.modifiers?.includes("alt")) return;
+          event.preventDefault();
+          if (mouse.type !== "mouseDown" || contents.isDestroyed() || ownerWindow.isDestroyed()) {
+            return;
+          }
+          void runPromise(
+            electronMenu.popupTemplate({
+              window: ownerWindow,
+              template: attachItems({
+                ...pressed,
+                selectionText: "",
+                frame: contents.mainFrame,
+              }).slice(0, -1),
+              source: Option.some("mouse"),
+            }),
+          );
+        });
+      }
       contents.on("context-menu", (event, params) => {
         event.preventDefault();
         if (contents.isDestroyed() || ownerWindow.isDestroyed()) return;
@@ -709,6 +768,11 @@ export const make = Effect.gen(function* () {
 
         if (isBrowserContents) {
           menuTemplate.push(
+            ...attachItems({
+              ...pressed,
+              selectionText: params.selectionText,
+              frame: params.frame,
+            }),
             {
               label: m(msg("Reload")),
               click: () => {

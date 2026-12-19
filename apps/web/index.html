@@ -6,14 +6,14 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#141414" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <script>
       (() => {
         const LIGHT_BACKGROUND = "#ffffff";
-        const DARK_BACKGROUND = "#000000";
+        const DARK_BACKGROUND = "#141414";
         const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
         const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
         const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
@@ -23,12 +23,12 @@
           light: {
             background: "#ffffff",
             foreground: "#262626",
-            accent: "#4f46e5",
+            accent: "#2d67f2",
           },
           dark: {
-            background: "#000000",
+            background: "#141414",
             foreground: "#f5f5f5",
-            accent: "#818cf8",
+            accent: "#6098f5",
           },
         };
         // These are the runtime defaults used to complete a custom palette
@@ -409,7 +409,7 @@
       }
 
       html.dark body {
-        background: #000000;
+        background: #141414;
         color: #f5f5f5;
       }
 
@@ -435,19 +435,19 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 96px;
-        height: 96px;
+        width: 64px;
+        height: 68px;
       }
 
       #boot-shell-logo {
         width: 64px;
-        height: 64px;
-        object-fit: contain;
+        height: 68px;
+        fill: currentColor;
       }
 
       #boot-shell-progress {
         position: absolute;
-        top: calc(100% + 8px);
+        top: calc(100% + 24px);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -522,7 +522,7 @@
 
       html.dark #boot-error {
         --boot-error-fg: #f5f5f5;
-        --boot-error-bg: #000000;
+        --boot-error-bg: #141414;
       }
 
       html[data-theme-selected="true"] #boot-error {
@@ -741,7 +741,11 @@
     <div id="root">
       <div id="boot-shell">
         <div id="boot-shell-card" aria-label="T3 Code splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="T3 Code" />
+          <svg id="boot-shell-logo" viewBox="0 0 377 400" aria-hidden="true">
+            <path
+              d="M234.175 0.233516C254.31 -0.820984 281.432 1.66052 300.435 8.39902C328.737 18.476 351.925 39.3018 364.972 66.361C378.325 94.8375 379.762 127.465 368.965 157.005C365.52 166.591 358.217 180.316 352.977 189.386C323.575 240.299 279.597 282.752 230.39 314.494C218.937 321.884 205.005 329.929 192.685 335.749C200.222 335.424 206.792 335.487 214.345 334.322C259.935 327.277 300.57 298.864 333.24 267.607C339.815 261.314 351.78 248.994 357.16 241.664C357.927 246.832 356.397 260.629 355.527 266.132C349.097 306.847 326.85 343.752 293.892 368.284C272.012 384.654 246.262 395.069 219.152 398.509C211.397 399.452 204.575 399.317 196.916 399.634C174.021 400.577 149.776 396.132 135.12 376.627C128.304 367.557 124.573 354.634 126.424 343.069C129.197 326.282 138.612 311.314 152.546 301.549C158.909 297.072 166.087 293.369 172.561 288.654C195.559 273.839 231.417 243.184 246.147 219.924C249.972 213.885 252.88 207.313 254.775 200.421C264.025 166.873 245.617 136.942 212.235 127.976C204.467 125.89 197.59 125.509 189.639 125.33C166.465 124.806 143.822 131.421 123.862 143.05C83.4221 167.048 53.9113 205.844 41.5798 251.222C28.4218 301.349 39.3953 353.972 65.2316 398.142C56.4013 388.882 48.3578 378.899 41.1841 368.304C-23.3467 274.234 -9.7449 165.754 65.9088 82.8318C111.092 33.3083 166.738 3.42027 234.175 0.233516Z"
+            />
+          </svg>
           <div id="boot-shell-progress" hidden>
             <p id="boot-shell-progress-title">Finishing update</p>
             <div id="boot-shell-progress-track" aria-hidden="true">

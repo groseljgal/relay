@@ -327,24 +327,20 @@ const codexDeviceCode: Partial<ProviderAuthState> = {
   },
 };
 
-it("starts with three closed rows, then installs every agent at once and opens the first", async () => {
-  setup([
-    agent("antigravity", "Antigravity", notInstalled),
-    agent("codex", "Codex", notInstalled),
-    agent("claudeAgent", "Claude Code", notInstalled),
-  ]);
+it("starts with two closed rows, then installs every agent at once and opens the first", async () => {
+  setup([agent("codex", "Codex", notInstalled), agent("claudeAgent", "Claude Code", notInstalled)]);
   await using _screen = await mountWelcome();
 
   expect(pageText()).toContain("Set up your agents. Install, sign in, paste a code.");
   const names = [...document.querySelectorAll("span.font-medium")].map((node) => node.textContent);
-  expect(names.slice(0, 3)).toEqual(["Claude Code", "Codex", "Antigravity"]);
+  expect(names.slice(0, 2)).toEqual(["Claude Code", "Codex"]);
   // Projects wait for an agent.
   expect(pageText()).toContain("Projects · after your first agent is ready");
   expect(pageText()).not.toContain("Bring in your projects");
   expect(state.startProviderInstall).not.toHaveBeenCalled();
 
   await click("Set up all");
-  await vi.waitFor(() => expect(state.startProviderInstall).toHaveBeenCalledTimes(3));
+  await vi.waitFor(() => expect(state.startProviderInstall).toHaveBeenCalledTimes(2));
   expect(pageText()).toContain("Install Claude Code");
   expect(pageText()).toContain("Step 1 of 2");
   await act(async () => {
@@ -600,31 +596,6 @@ it("shows why an install could not start, and never treats or stops another inst
   await click("Cancel setup: Codex");
   await act(async () => {});
   expect(state.cancelProviderInstall).not.toHaveBeenCalled();
-});
-
-it("leaves the install step when Antigravity's install stream goes back to its managed runtime", async () => {
-  setup([agent("antigravity", "Antigravity", notInstalled), agent("claudeAgent", "Claude Code")]);
-  signInsStartWith({});
-  await using _screen = await mountWelcome();
-
-  await click("Set up Antigravity");
-  await vi.waitFor(() => expect(state.startProviderInstall).toHaveBeenCalled());
-  state.refreshProviders.mockClear();
-  // The operation's own end never reaches the page: the stream shows the managed runtime again.
-  await act(async () => setInstall("antigravity", install({ operationId: null, phase: "idle" })));
-  await vi.waitFor(() => expect(state.refreshProviders).toHaveBeenCalled());
-  expect(pageText()).not.toContain("Installing");
-  expect(state.startProviderAuth).not.toHaveBeenCalled();
-  await act(async () =>
-    setProviders([
-      agent("antigravity", "Antigravity", signedOut),
-      agent("claudeAgent", "Claude Code"),
-    ]),
-  );
-  // The sign-in step is current: it starts by itself.
-  await vi.waitFor(() =>
-    expect(state.startProviderAuth.mock.calls[0]?.[0].input.instanceId).toBe("antigravity"),
-  );
 });
 
 it("keeps a sign-in handed to a terminal from starting again by itself", async () => {

@@ -12,6 +12,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "./settingsLayout";
+import { Switch } from "../ui/switch";
 import { useSearchableSetting } from "./settingsSearch";
 import { WorktreeCleanupSection, WorktreesDirectoryRow } from "./StorageSettings";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
@@ -54,6 +55,29 @@ function StartFromRemoteRow() {
   );
 }
 
+function WorkspacePickersRow() {
+  const gt = useGT();
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  return (
+    <SettingsRow
+      devicePreference
+      {...searchableSetting("workspace-pickers")}
+      description={gt`Choose a worktree and branch under the composer. Off, the agent manages both.`}
+      control={
+        <Switch
+          checked={settings.workspacePickersVisible}
+          onCheckedChange={(checked) =>
+            updateSettings({ workspacePickersVisible: Boolean(checked) })
+          }
+          aria-label={gt`Worktree and branch pickers`}
+        />
+      }
+    />
+  );
+}
+
 export function WorktreesSettingsPanel() {
   const gt = useGT();
   const searchableSetting = useSearchableSetting();
@@ -66,6 +90,7 @@ export function WorktreesSettingsPanel() {
         id="worktree-creation"
         title={gt({ context: "settings section about creating worktrees" })`Creation`}
       >
+        {!isProjectScope && <WorkspacePickersRow />}
         {!isProjectScope && <WorktreesDirectoryRow />}
         <StartFromRemoteRow />
         <AdvancedSettings targetIds={[searchableSetting("worktree-submodules").id]}>

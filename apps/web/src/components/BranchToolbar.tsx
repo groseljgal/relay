@@ -142,6 +142,8 @@ interface BranchToolbarProps {
   /** The machine row is hidden, so the workspace row shows even for a folder with no worktrees. */
   machineRowHidden?: boolean;
   forceNewWorktree?: boolean;
+  /** Draws no worktree or branch picker, but still gives a new worktree its starting branch. */
+  pickersHidden?: boolean;
   ref?: Ref<BranchToolbarHandle>;
   environmentId: EnvironmentId;
   threadId: ThreadId;
@@ -166,6 +168,8 @@ interface BranchToolbarProps {
   onCheckoutPullRequestRequest?: (reference: string) => void;
   onComposerFocusRequest?: () => void;
   composerTarget?: ComposerThreadTarget | undefined;
+  /** Drawn first in the strip. */
+  leading?: ReactNode;
   /** Shown at the end of the composer strip, such as the new thread's permissions. */
   trailing?: ReactNode;
   availableEnvironments?: readonly EnvironmentOption[];
@@ -743,6 +747,7 @@ export const BranchToolbar = memo(function BranchToolbar({
   isServerThread,
   showGitControls,
   showBranchControls = showGitControls,
+  pickersHidden = false,
   draftId,
   onEnvModeChange,
   envMode,
@@ -759,6 +764,7 @@ export const BranchToolbar = memo(function BranchToolbar({
   composerTarget,
   availableEnvironments,
   onEnvironmentChange,
+  leading,
   trailing,
 }: BranchToolbarProps) {
   const m = useMessages();
@@ -796,7 +802,9 @@ export const BranchToolbar = memo(function BranchToolbar({
   useImperativeHandle(
     ref,
     () => ({
-      openBranchPicker: () => branchSelectorRef.current?.open(),
+      openBranchPicker: () => {
+        if (!pickersHidden) branchSelectorRef.current?.open();
+      },
       usePreviousWorktree: () => {
         if (!showGitControls || !canUsePreviousWorktree || !previousWorktreeSeed) return;
         onUsePreviousWorktree();
@@ -807,6 +815,7 @@ export const BranchToolbar = memo(function BranchToolbar({
       canUsePreviousWorktree,
       onComposerFocusRequest,
       onUsePreviousWorktree,
+      pickersHidden,
       previousWorktreeSeed,
       showGitControls,
     ],
@@ -910,22 +919,25 @@ export const BranchToolbar = memo(function BranchToolbar({
     );
   }
 
+  const showPickers = showGitControls && !pickersHidden;
+
   return (
     <ComposerSurface.ContextStrip
       ref={attachStrip}
       data-compact={labelsOverflow ? "" : undefined}
       className={cn("gap-1 text-xs font-normal text-foreground/70 dark:text-muted-foreground")}
     >
-      {showGitControls ? (
+      {leading}
+      {showPickers ? (
         <div className="contents @xl/composer-surface:hidden">
           <RunContextSelector {...runContextProps} />
         </div>
       ) : null}
-      {showGitControls || showEnvironmentIndicator ? (
+      {showPickers || showEnvironmentIndicator ? (
         <div
           className={cn(
             "min-h-7 min-w-10 items-center gap-1 sm:min-h-6",
-            showGitControls ? "hidden @xl/composer-surface:flex" : "flex",
+            showPickers ? "hidden @xl/composer-surface:flex" : "flex",
             "flex-1",
           )}
         >
@@ -940,7 +952,7 @@ export const BranchToolbar = memo(function BranchToolbar({
                 {...(showEnvironmentPicker ? { onEnvironmentChange } : {})}
                 {...(addTargets.length > 0 ? { onAddToMachine: () => onAddToMachine(null) } : {})}
               />
-              {showGitControls ? (
+              {showPickers ? (
                 <Separator
                   orientation="vertical"
                   className="mx-0.5 h-3.5!"
@@ -949,7 +961,7 @@ export const BranchToolbar = memo(function BranchToolbar({
               ) : null}
             </>
           )}
-          {showGitControls ? (
+          {showPickers ? (
             <BranchToolbarEnvModeSelector
               forceNewWorktree={forceNewWorktree}
               envLocked={envModeLocked}
@@ -964,7 +976,7 @@ export const BranchToolbar = memo(function BranchToolbar({
         </div>
       ) : null}
 
-      {offersRepositoryChoice ? (
+      {offersRepositoryChoice && !pickersHidden ? (
         <WorktreeRepositoriesControl
           project={activeProject}
           draftTarget={draftId ?? threadRef}
@@ -972,7 +984,7 @@ export const BranchToolbar = memo(function BranchToolbar({
         />
       ) : null}
       {!showGitControls ? null : !showBranchControls ? (
-        startsNewWorktree ? (
+        startsNewWorktree && !pickersHidden ? (
           <span
             className="min-w-0 flex-initial truncate px-1.75 @xl/composer-surface:ml-auto"
             data-composer-context-control
@@ -984,23 +996,25 @@ export const BranchToolbar = memo(function BranchToolbar({
                 )}
           </span>
         ) : null
-      ) : (
-        <BranchToolbarBranchSelector
-          forceNewWorktree={forceNewWorktree}
-          ref={branchSelectorRef}
-          className="min-w-0 flex-initial justify-end @xl/composer-surface:ml-auto"
-          environmentId={environmentId}
-          threadId={threadId}
-          {...(draftId ? { draftId } : {})}
-          envLocked={envLocked}
-          effectiveEnvModeOverride={effectiveEnvMode}
-          {...(activeThreadBranchOverride !== undefined ? { activeThreadBranchOverride } : {})}
-          {...(onActiveThreadBranchOverrideChange ? { onActiveThreadBranchOverrideChange } : {})}
-          startFromOrigin={startFromOrigin}
-          onStartFromOriginChange={onStartFromOriginChange}
-          {...(onCheckoutPullRequestRequest ? { onCheckoutPullRequestRequest } : {})}
-          {...(onComposerFocusRequest ? { onComposerFocusRequest } : {})}
-        />
+      ) : pickersHidden && isServerThread ? null : (
+        <div hidden={pickersHidden} className={pickersHidden ? undefined : "contents"}>
+          <BranchToolbarBranchSelector
+            forceNewWorktree={forceNewWorktree}
+            ref={branchSelectorRef}
+            className="min-w-0 flex-initial justify-end @xl/composer-surface:ml-auto"
+            environmentId={environmentId}
+            threadId={threadId}
+            {...(draftId ? { draftId } : {})}
+            envLocked={envLocked}
+            effectiveEnvModeOverride={effectiveEnvMode}
+            {...(activeThreadBranchOverride !== undefined ? { activeThreadBranchOverride } : {})}
+            {...(onActiveThreadBranchOverrideChange ? { onActiveThreadBranchOverrideChange } : {})}
+            startFromOrigin={startFromOrigin}
+            onStartFromOriginChange={onStartFromOriginChange}
+            {...(onCheckoutPullRequestRequest ? { onCheckoutPullRequestRequest } : {})}
+            {...(onComposerFocusRequest ? { onComposerFocusRequest } : {})}
+          />
+        </div>
       )}
       {trailing}
     </ComposerSurface.ContextStrip>

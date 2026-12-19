@@ -4,6 +4,7 @@ import { mSource, msg, useGT, useMessages } from "gt-react";
 import { MicIcon, XIcon } from "lucide-react";
 import { useEffect, useEffectEvent, type PointerEvent } from "react";
 
+import { composerRoundButtonClassName } from "./ComposerSurface";
 import { VoiceInputErrorPill } from "./VoiceInputErrorPill";
 import { VoiceLevelLine } from "./VoiceLevelLine";
 import { VOICE_LEVEL_PILL_METER, VOICE_LEVEL_PILL_SURFACE, VoiceInputPill } from "./VoiceInputPill";
@@ -133,24 +134,35 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
     if (recording) props.onStop();
     else if (idle && !props.disabled) props.onStart();
   };
+  const buttonProps = {
+    "aria-label": label,
+    "aria-busy": !idle && !recording ? true : undefined,
+    "aria-disabled": !idle && !recording ? true : undefined,
+    disabled: idle && props.disabled,
+    onPointerDown: keepFocus,
+    onPointerEnter: idle ? props.onPrewarm : undefined,
+    onFocus: idle ? props.onPrewarm : undefined,
+    onClick,
+  };
 
   return (
     <SharedTooltipTrigger
       render={
-        <Button
-          type="button"
-          size={props.size === "compact" ? "icon-xs" : "icon-sm"}
-          variant="ghost"
-          aria-label={label}
-          aria-busy={!idle && !recording ? true : undefined}
-          aria-disabled={!idle && !recording ? true : undefined}
-          disabled={idle && props.disabled}
-          onPointerDown={keepFocus}
-          onPointerEnter={idle ? props.onPrewarm : undefined}
-          onFocus={idle ? props.onPrewarm : undefined}
-          onClick={onClick}
-          className="shrink-0"
-        />
+        props.floatingStatus ? (
+          <button
+            type="button"
+            className={composerRoundButtonClassName("outline")}
+            {...buttonProps}
+          />
+        ) : (
+          <Button
+            type="button"
+            size={props.size === "compact" ? "icon-xs" : "icon-sm"}
+            variant="ghost"
+            className="shrink-0"
+            {...buttonProps}
+          />
+        )
       }
       label={
         <>

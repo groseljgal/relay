@@ -791,6 +791,20 @@ describe("ClaudeAdapter query policy, launch args, MCP config & redaction", () =
     );
   });
 
+  it("offers this Mac's apps only where a thread may act", () => {
+    const servers = (readOnlySandbox: boolean) =>
+      ClaudeAdapter.claudeMcpQueryOverrides({
+        mcpSession: makeMcpSession(ThreadId.make("thread-claude-mac-control")),
+        readOnlySandbox,
+        macControlPath: "/Relay.app/relay-mac-control",
+      }).mcpServers;
+    assert.deepEqual(servers(false)?.["mac-control"], {
+      type: "stdio",
+      command: "/Relay.app/relay-mac-control",
+    });
+    assert.isUndefined(servers(true)?.["mac-control"]);
+  });
+
   it("invalidates live-query reuse when MCP credentials rotate or tracked folders change", () => {
     const threadId = ThreadId.make("thread-claude-mcp-credential-rotation");
     const mcpSession = makeMcpSession(threadId);

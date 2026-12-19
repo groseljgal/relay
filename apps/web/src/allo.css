@@ -1,0 +1,15 @@
+/* Allo (OFL 1.1). Only the upright variable font: the package's italics are rounded, and this app
+   sets its type sharp, so italics are slanted from the same file. */
+@font-face {
+  font-family: "Allo";
+  src: url("../node_modules/allo-font/fonts/webfonts/AlloVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  font-synthesis: style;
+  font-optical-sizing: auto;
+  font-variation-settings: "ROND" 0;
+}

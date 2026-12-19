@@ -22,7 +22,7 @@ import { groupBy } from "effect/Array";
 import * as Schema from "effect/Schema";
 import { msg, part, plural, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, TrendingUpIcon } from "lucide-react";
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { use, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
@@ -44,6 +44,7 @@ import { AccountChip, accountInitials } from "../usage/UsageLimitsPooled";
 import { readUsagePagePreferences, saveUsagePagePreferences } from "../usage/usagePagePreferences";
 import { formatContextWindowCompactionMessage } from "./compaction.logic";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
+import { ShelfStat, shelfStatClassName, StatRing, UsageShelfContext } from "./ShelfStat";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { THREAD_DETAILS_PANEL_CHEVRON_CLASS } from "./threadDetailsPanelStyles";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
@@ -76,13 +77,13 @@ export interface ThreadDetailsUsageInput {
 
 export type UsageTone = "error" | "warning" | null;
 
-function limitTone(left: number, ahead: boolean): UsageTone {
+export function limitTone(left: number, ahead: boolean): UsageTone {
   if (left <= 10) return "error";
   if (left <= 20 || ahead) return "warning";
   return null;
 }
 
-function openUsageLimits() {
+export function openUsageLimits() {
   saveUsagePagePreferences({ ...readUsagePagePreferences(), metric: "limits" });
 }
 
@@ -298,7 +299,7 @@ export function ThreadDetailsUsage({
 }
 
 /** Limits that need T3 to read the agent's sign-in, which the user has not allowed yet. */
-function UsageAccessRow({
+export function UsageAccessRow({
   environmentId,
   instanceId,
   providers,
@@ -359,9 +360,59 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
       ? (threshold / maxTokens) * 100
       : null;
   const gt = useGT();
+  const inShelf = use(UsageShelfContext);
   const m = useMessages();
   const locale = useFormattingLocale();
   const usedTokens = formatContextWindowTokens(usage.usedTokens, locale);
+  const row = (
+    <UsageRow
+      label={gt({ context: "context window row label" })`Context`}
+      fill={used}
+      tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
+      tick={tick}
+      muted={!inShelf}
+      value={
+        used !== null
+          ? `${used}%`
+          : maxTokens !== null
+            ? `${usedTokens} / ${formatContextWindowTokens(maxTokens, locale)}`
+            : usedTokens
+      }
+      ariaValue={used !== null ? gt`${{ used }}% used` : gt`${{ usedTokens }} tokens used`}
+      tooltip={
+        <>
+          <span className="text-foreground">
+            {used !== null
+              ? gt`Context: ${{ used }}% used`
+              : gt`Context: ${{ usedTokens }} tokens used`}
+          </span>
+          {maxTokens !== null ? (
+            <span className="text-muted-foreground">
+              {gt`${{ used: usage.usedTokens.toLocaleString(locale) }} of ${{ max: maxTokens.toLocaleString(locale) }} tokens`}
+            </span>
+          ) : null}
+          {inputTokens !== null ? (
+            <span className="text-muted-foreground">
+              {cachedInputTokens !== null && cachedInputTokens > 0
+                ? gt`Input: ${{ tokens: inputTokens.toLocaleString(locale) }}, ${{ cached: cachedInputTokens.toLocaleString(locale) }} cached`
+                : gt`Input: ${{ tokens: inputTokens.toLocaleString(locale) }}`}
+            </span>
+          ) : null}
+          {outputTokens !== null ? (
+            <span className="text-muted-foreground">
+              {gt`Output: ${{ tokens: outputTokens.toLocaleString(locale) }}`}
+            </span>
+          ) : null}
+          {threshold !== null && threshold > 0 ? (
+            <span className="text-muted-foreground">
+              {formatContextWindowCompactionMessage(threshold, m, locale)}
+            </span>
+          ) : null}
+        </>
+      }
+    />
+  );
+  if (inShelf) return row;
   return (
     <ThreadDetailsSection
       headingId="thread-details-context-heading"
@@ -369,52 +420,7 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
       showHeading={false}
       data-thread-details-compact-rows
     >
-      <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
-        <UsageRow
-          label={gt({ context: "context window row label" })`Context`}
-          fill={used}
-          tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
-          tick={tick}
-          muted
-          value={
-            maxTokens !== null
-              ? `${usedTokens} / ${formatContextWindowTokens(maxTokens, locale)}`
-              : usedTokens
-          }
-          ariaValue={used !== null ? gt`${{ used }}% used` : gt`${{ usedTokens }} tokens used`}
-          tooltip={
-            <>
-              <span className="text-foreground">
-                {used !== null
-                  ? gt`Context: ${{ used }}% used`
-                  : gt`Context: ${{ usedTokens }} tokens used`}
-              </span>
-              {maxTokens !== null ? (
-                <span className="text-muted-foreground">
-                  {gt`${{ used: usage.usedTokens.toLocaleString(locale) }} of ${{ max: maxTokens.toLocaleString(locale) }} tokens`}
-                </span>
-              ) : null}
-              {inputTokens !== null ? (
-                <span className="text-muted-foreground">
-                  {cachedInputTokens !== null && cachedInputTokens > 0
-                    ? gt`Input: ${{ tokens: inputTokens.toLocaleString(locale) }}, ${{ cached: cachedInputTokens.toLocaleString(locale) }} cached`
-                    : gt`Input: ${{ tokens: inputTokens.toLocaleString(locale) }}`}
-                </span>
-              ) : null}
-              {outputTokens !== null ? (
-                <span className="text-muted-foreground">
-                  {gt`Output: ${{ tokens: outputTokens.toLocaleString(locale) }}`}
-                </span>
-              ) : null}
-              {threshold !== null && threshold > 0 ? (
-                <span className="text-muted-foreground">
-                  {formatContextWindowCompactionMessage(threshold, m, locale)}
-                </span>
-              ) : null}
-            </>
-          }
-        />
-      </div>
+      <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">{row}</div>
     </ThreadDetailsSection>
   );
 }
@@ -600,6 +606,7 @@ export function UsageRow({
   tooltip,
   muted = false,
   opensUsage = false,
+  mark,
 }: {
   readonly label: string;
   /** Bar fill from 0 to 100. Null hides the bar. */
@@ -614,8 +621,11 @@ export function UsageRow({
   readonly tooltip: ReactNode;
   readonly muted?: boolean;
   readonly opensUsage?: boolean;
+  /** Stands in for the ring in the shelf above the composer. */
+  readonly mark?: ReactNode;
 }) {
   const gt = useGT();
+  const inShelf = use(UsageShelfContext);
   // A description is only read on focus, so NVDA browse mode would skip these details.
   const rowProps = {
     "aria-label": [gt`${{ label }}: ${{ value: ariaValue }}`, ...description].join(". "),
@@ -626,6 +636,30 @@ export function UsageRow({
         : "cursor-default",
     ),
   };
+  if (inShelf)
+    return (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <div
+              tabIndex={0}
+              aria-label={rowProps["aria-label"]}
+              className={cn(shelfStatClassName, "cursor-default")}
+            />
+          }
+        >
+          <ShelfStat
+            mark={mark ?? <StatRing percent={fill} tone={tone} muted={muted} />}
+            label={label}
+            value={value}
+            tone={tone}
+          />
+        </TooltipTrigger>
+        <TooltipPopup side="top" align="start">
+          <div className="flex flex-col gap-0.5">{tooltip}</div>
+        </TooltipPopup>
+      </Tooltip>
+    );
   return (
     <Tooltip>
       <TooltipTrigger

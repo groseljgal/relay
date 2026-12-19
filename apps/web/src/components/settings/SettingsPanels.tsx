@@ -519,7 +519,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Environment identification`]
       : []),
     ...(settings.language !== DEFAULT_UNIFIED_SETTINGS.language ? [gt`Language`] : []),
-    ...(settings.usageLimitsShowUsed ? [gt`Show usage consumed`] : []),
+    ...(settings.usageLimitsShowUsed !== DEFAULT_UNIFIED_SETTINGS.usageLimitsShowUsed
+      ? [gt`Show usage consumed`]
+      : []),
     ...(settings.timestampFormat !== DEFAULT_UNIFIED_SETTINGS.timestampFormat
       ? [gt`Time format`]
       : []),
@@ -547,6 +549,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...(settings.sidebarAutoSettleOnMerge !== DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleOnMerge
       ? [gt`Auto-settle merged threads`]
+      : []),
+    ...(settings.switchLimitedThreads !== DEFAULT_UNIFIED_SETTINGS.switchLimitedThreads
+      ? [gt`Switch agent at usage limits`]
       : []),
     ...(settings.autoResumeLimitedThreads !== DEFAULT_UNIFIED_SETTINGS.autoResumeLimitedThreads
       ? [gt`Resume after usage limits`]
@@ -751,6 +756,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       sidebarAutoSettleAfterDays: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleAfterDays,
       sidebarAutoSettleKeepPullRequests: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleKeepPullRequests,
       sidebarAutoSettleOnMerge: DEFAULT_UNIFIED_SETTINGS.sidebarAutoSettleOnMerge,
+      switchLimitedThreads: DEFAULT_UNIFIED_SETTINGS.switchLimitedThreads,
       autoResumeLimitedThreads: DEFAULT_UNIFIED_SETTINGS.autoResumeLimitedThreads,
       snoozeLimitedThreads: DEFAULT_UNIFIED_SETTINGS.snoozeLimitedThreads,
       snoozePresets: DEFAULT_UNIFIED_SETTINGS.snoozePresets,
@@ -2170,6 +2176,22 @@ export function ThreadsSettingsPanel() {
       <SettingsSection id="usage-limits" title={gt`Usage limits`}>
         <SettingsRow
           serverScoped
+          {...setting("switch-limited-threads")}
+          description={gt`When Claude reaches its limit, continue the thread on Codex, and the other way round.`}
+          settingKeys={["switchLimitedThreads"]}
+          control={
+            <ScopedSwitch
+              settingKeys={["switchLimitedThreads"]}
+              checked={settings.switchLimitedThreads}
+              onCheckedChange={(checked) =>
+                updateSettings({ switchLimitedThreads: Boolean(checked) })
+              }
+              aria-label={gt`Switch agent at usage limits`}
+            />
+          }
+        />
+        <SettingsRow
+          serverScoped
           {...setting("auto-resume-limited-threads")}
           description={gt`Automatically resume threads when their usage limits reset. You can cancel auto-resume in each thread.`}
           settingKeys={["autoResumeLimitedThreads"]}
@@ -2679,7 +2701,7 @@ export function AboutSettingsPanel() {
           {...setting("privacy-policy")}
           description={
             telemetryOff === undefined
-              ? gt`How we handle your data, including the pseudonymous product usage data T3 Code collects.`
+              ? gt`Usage reporting is off in this build. The policy covers T3's online services.`
               : gt`How we handle your data. ${{ telemetryOff }}`
           }
           control={
