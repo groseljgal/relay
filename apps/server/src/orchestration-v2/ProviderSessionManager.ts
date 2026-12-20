@@ -1,6 +1,6 @@
 import { AgentScope } from "@t3tools/shared/AgentScope";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
-import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import { leadsProject, resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import {
   CommandId,
   isOrchestrationV2WorkActive,
@@ -587,13 +587,17 @@ export const layerWithOptions = (
             Effect.map((settings) => settings.backgroundCompactionEnabled),
             Effect.orElseSucceed(() => false),
           );
-      // Read per turn, so the feedback instruction follows the setting without a restart.
-      const agentFeedbackMode = Option.isNone(serverSettings)
-        ? Effect.succeed("off" as const)
-        : serverSettings.value.getSettings.pipe(
-            Effect.map((settings) => settings.agentFeedback.mode),
-            Effect.orElseSucceed(() => "off" as const),
-          );
+      // Read per turn, so these instructions follow the settings without a restart.
+      const turnInstructions = (threadId: ThreadId) =>
+        Option.isNone(serverSettings)
+          ? Effect.succeed({ agentFeedback: "off" as const, leadsProject: false })
+          : serverSettings.value.getSettings.pipe(
+              Effect.map((settings) => ({
+                agentFeedback: settings.agentFeedback.mode,
+                leadsProject: leadsProject(settings, threadId),
+              })),
+              Effect.orElseSucceed(() => ({ agentFeedback: "off" as const, leadsProject: false })),
+            );
       const agentAccessSettings = Effect.fn("ProviderSessionManagerV2.agentAccessSettings")(
         function* (threadId: ThreadId) {
           if (Option.isNone(serverSettings))
@@ -3050,8 +3054,8 @@ export const layerWithOptions = (
           startTurn: (input) =>
             busyTurn(input, () =>
               prepareTextCache(input.message.attachments).pipe(
-                Effect.andThen(agentFeedbackMode),
-                Effect.flatMap((agentFeedback) => runtime.startTurn({ ...input, agentFeedback })),
+                Effect.andThen(turnInstructions(input.threadId)),
+                Effect.flatMap((instructions) => runtime.startTurn({ ...input, ...instructions })),
                 turnMetrics("send", input.modelSelection.model),
               ),
             ),

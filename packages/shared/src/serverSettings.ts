@@ -435,6 +435,7 @@ export function applyServerSettingsPatch(
     sourceControlHosts: sourceControlHostsPatch,
     usagePriceOverrides: usagePriceOverridesPatch,
     usageModelAliases: usageModelAliasesPatch,
+    projectMasters: projectMastersPatch,
     mcpServers: mcpServersPatch,
     removeProjectMcpServer,
     rememberCodexMcpToolApproval,
@@ -712,6 +713,9 @@ export function applyServerSettingsPatch(
             usageModelAliasesPatch,
           ),
         }
+      : {}),
+    ...(projectMastersPatch !== undefined
+      ? { projectMasters: mergeSettingsEntries(current.projectMasters, projectMastersPatch) }
       : {}),
     // Each server is replaced whole: deepMerge would mix a stdio and an http
     // transport, or keep a variable the client removed.

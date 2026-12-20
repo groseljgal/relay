@@ -44,5 +44,7 @@ Take T3 Code's side for behavior and Relay's side for the points below. A point 
 - **End of an answer.** The message stands at the top while its answer grows. When it ends, the view stays where the reader is (`releaseSettledAnchor` in `useTimelineFollow.ts`); T3 Code jumps to the bottom.
 - **Right-click in the browser** adds a page, element or selection to the chat (`AttachContext.ts`). The place in the page comes from `before-mouse-event`; `context-menu` gives the place in the window.
 - **Limits.** A thread whose agent runs out of its limit continues on the other one.
+- **Agents look at their own edits.** T3 Code forbids it unless asked, in the browser tools and in `orchestrationInstructions.ts`; Relay asks for it after a visible change to a running page.
+- **Lead thread.** `projectMasters` in the settings names one thread per project, by the key of `projectLinks`. Its instructions (`PROJECT_LEAD_SECTION`) say to hand work to other threads, and the settlement sweep leaves it open.
 - **Mac apps.** Claude uses `native/mac-control`, Codex its own Computer Use. Both ask before each app.
 - **Data** lives in `~/.relay`; analytics is off.

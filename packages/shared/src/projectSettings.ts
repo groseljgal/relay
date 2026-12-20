@@ -17,6 +17,7 @@ import {
   type ServerSettings,
   type T3ProjectFile,
   type ThreadEnvMode,
+  type ThreadId,
   type WorktreeCleanupRules,
 } from "@t3tools/contracts";
 import { readCustomModelEntries } from "./model.ts";
@@ -321,3 +322,9 @@ export function resolveWorktreeCleanup(
     worktreeUnchanged,
   };
 }
+
+/** Whether a thread leads its project: it hands work to other threads and stays open. */
+export const leadsProject = (
+  settings: Pick<ServerSettings, "projectMasters">,
+  threadId: ThreadId,
+): boolean => Object.values(settings.projectMasters).includes(threadId);

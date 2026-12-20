@@ -1770,6 +1770,13 @@ export const ServerSettings = Schema.Struct({
   projectLinks: Schema.Record(TrimmedNonEmptyString, Schema.Array(ProjectLink)).pipe(
     Schema.withDecodingDefault(Effect.succeed({})),
   ),
+  /**
+   * The thread that leads each project, by the same key as `projectLinks`. It is set while the
+   * thread is still a draft, so an id no thread has yet is normal and stays.
+   */
+  projectMasters: Schema.Record(TrimmedNonEmptyString, ThreadId).pipe(
+    Schema.withDecodingDefault(Effect.succeed({})),
+  ),
 
   usageModelAliases: Schema.Record(TrimmedNonEmptyString, TrimmedNonEmptyString).pipe(
     Schema.withDecodingDefault(Effect.succeed({})),
@@ -2495,6 +2502,8 @@ export const ServerSettingsPatch = Schema.Struct({
   ),
 
   projectLinks: Schema.optionalKey(Schema.Record(TrimmedNonEmptyString, Schema.Array(ProjectLink))),
+  /** `null` removes a project's entry; projects left out keep theirs. */
+  projectMasters: Schema.optionalKey(Schema.Record(TrimmedNonEmptyString, Schema.NullOr(ThreadId))),
   usageModelAliases: Schema.optionalKey(
     Schema.Record(TrimmedNonEmptyString, Schema.NullOr(TrimmedNonEmptyString)),
   ),

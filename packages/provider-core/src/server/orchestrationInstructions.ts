@@ -11,15 +11,31 @@ const THEME_ROUTING = `- A user who asks by name to restyle T3 Code itself means
 const WIDGET_ROUTING = `- A widget for the user's own phone Home Screen: \`t3_widget_set\`, never widget code. Code only for a widget their project's app ships.
 `;
 
+// The thread its user made the project's lead. It replaces the rule that only a request for a new
+// thread starts one.
+const PROJECT_LEAD_SECTION = `### You lead this project
+
+The user steers the project from this thread. Their request for work is your go-ahead to start threads.
+
+- Work that stands on its own: \`t3_thread_launch\`, with a \`worktree\` strategy when it changes files in parallel. In \`message\`, say what done looks like. Set \`notifyOnCompletion\`, then end your turn.
+- When it ends, read the result. Tell the user what is done and what waits, naming each thread by its \`link\`.
+- Do small questions and single edits yourself.
+- Never start threads for work nobody asked for.`;
+
 export interface T3CodeOrchestrationOptions {
   readonly themeRouting?: boolean;
   readonly widgetRouting?: boolean;
+  readonly leadsProject?: boolean;
 }
 
 // Codex truncates entries over 4,000 bytes; keep each section self-contained and below that limit.
 export const t3CodeOrchestrationSections = (
   nativeSubagents = true,
-  { themeRouting = false, widgetRouting = false }: T3CodeOrchestrationOptions = {},
+  {
+    themeRouting = false,
+    widgetRouting = false,
+    leadsProject = false,
+  }: T3CodeOrchestrationOptions = {},
 ): ReadonlyArray<string> => [
   `## T3 Code orchestration
 
@@ -55,6 +71,7 @@ ${widgetRouting ? WIDGET_ROUTING : ""}${themeRouting ? THEME_ROUTING : ""}- ${
 
 - Answer data with a trend or comparison with a chart and show any visual asked for here: pass an HTML file or inline HTML to \`html_preview\`, then \`html_render\`. A screenshot file or text reply doesn't show it. Never start a server for it. Local images: absolute paths, unresized. Page tools write only on user request. Never use them to show results. An image to post, send or use elsewhere: a \`.png\` file path, never \`html_render\`.
 - Use \`preview_*\` when the current request asks for browser work, including recording edits, or names a page or tab. Checking your own edit: only as the T3 Code browser section says. Don't repeat preview calls from an earlier turn. Public pages: web fetch or search unless browser work was asked; then preview tools only, no web fetch. Close a tab you opened before you reply, unless the user asked for it or uses it.`,
+  ...(leadsProject ? [PROJECT_LEAD_SECTION] : []),
 ];
 
 export const t3CodeOrchestrationInstructions = (options: T3CodeOrchestrationOptions = {}) => `
