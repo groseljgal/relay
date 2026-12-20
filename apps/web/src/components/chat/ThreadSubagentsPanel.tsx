@@ -285,6 +285,7 @@ function SubagentRowLayout(props: {
   return (
     <div
       data-subagent-panel-row={props.rowId}
+      data-glide-row=""
       className={ROW_CLASS}
       style={{ paddingLeft: `${0.5 + clampedDepth * 1.25}rem` }}
     >
@@ -984,7 +985,7 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
       >
         <div data-testid="thread-subagents-panel" className="flex h-full min-h-0 flex-col">
           <ScrollArea scrollFade className="min-h-0 flex-1">
-            <div className="flex flex-col p-1.5">
+            <div data-glide="" className="flex flex-col p-1.5">
               <ul aria-label={gt`Subagents`} className="m-0 flex list-none flex-col p-0">
                 {overview.rows.map((row) => (
                   <SubagentRowItem key={row.key} row={row} />

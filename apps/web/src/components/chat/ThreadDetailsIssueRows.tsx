@@ -193,6 +193,7 @@ function LinkedIssueRow({
   ) : (
     <a
       {...anchorProps}
+      data-glide-row=""
       className={cn(
         PULL_REQUEST_ROW_CLASS,
         "px-2 hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",

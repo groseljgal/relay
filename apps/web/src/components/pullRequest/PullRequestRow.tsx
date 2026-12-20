@@ -215,6 +215,8 @@ function PullRequestRowImpl({
       ref={statsRef}
       data-pull-request-stats-key={statsKey}
       data-pull-request-key={statsKey}
+      data-glide-row=""
+      data-active={selected}
       className={cn(
         "flex items-center rounded-md [content-visibility:auto] [contain-intrinsic-block-size:56.5px]",
         selected

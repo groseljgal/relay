@@ -247,7 +247,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
               />
             )}
             {request.kind === "add" && groups.length > 0 ? (
-              <div className="mt-3 flex flex-col">
+              <div data-glide="" className="mt-3 flex flex-col">
                 {groups
                   .filter(
                     (g) =>
@@ -258,6 +258,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
                     <button
                       key={g.id}
                       type="button"
+                      data-glide-row=""
                       disabled={busy}
                       onClick={() => void apply(g)}
                       className="flex h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-accent"

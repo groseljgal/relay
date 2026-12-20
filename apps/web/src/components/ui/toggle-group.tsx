@@ -39,6 +39,7 @@ function ToggleGroup({
         className,
       )}
       data-size={size}
+      data-glide=""
       data-slot="toggle-group"
       data-variant={variant}
       orientation={orientation}

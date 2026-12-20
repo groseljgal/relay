@@ -569,11 +569,13 @@ function RightPanelEmptyState(props: {
         <h3 className="mb-3 text-center font-medium text-foreground text-sm">
           <T>Open a surface</T>
         </h3>
-        <div className="flex flex-col gap-0.5">
+        <div data-glide="" className="flex flex-col gap-0.5">
           {actions.map((action) =>
             action.available ? (
               <div
                 key={action.label}
+                data-glide-row=""
+                data-highlighted={isHighlighted(action) || undefined}
                 className="group relative"
                 onMouseEnter={() => setHighlight(availableActions.indexOf(action))}
                 onMouseLeave={() =>
@@ -588,9 +590,9 @@ function RightPanelEmptyState(props: {
                   onFocus={"onPreload" in action ? action.onPreload : undefined}
                   onClick={action.onClick}
                   className={cn(
-                    "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm transition-colors group-hover:bg-accent/60",
+                    "flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm",
                     isHighlighted(action) &&
-                      "bg-accent/60 forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2",
+                      "forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2",
                   )}
                 >
                   {actionIcon(action, "size-4")}
@@ -1255,6 +1257,7 @@ function RightPanelTab(
   return (
     <div
       data-active-tab={props.active}
+      data-glide-row=""
       data-selected-tab={props.selected || undefined}
       onClick={(event) => {
         if (event.target === event.currentTarget) onActivate(surface, event.shiftKey);
@@ -1770,7 +1773,10 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
               clearSelection();
             }}
           >
-            <div className="flex h-full w-max min-w-full items-center gap-1 in-data-dragging-selection:overflow-x-clip">
+            <div
+              data-glide=""
+              className="flex h-full w-max min-w-full items-center gap-1 in-data-dragging-selection:overflow-x-clip"
+            >
               <SortableTabList
                 key={props.selectionScope}
                 surfaces={props.surfaces}

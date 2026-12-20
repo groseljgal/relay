@@ -1191,6 +1191,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                 return (
                   <div
                     key={`${index}:${check.name}:${check.url ?? ""}`}
+                    data-glide-row=""
                     className="group flex items-center gap-2 rounded-md pr-1 hover:bg-accent/60"
                   >
                     <button

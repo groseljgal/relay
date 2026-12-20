@@ -76,6 +76,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
 
   const button = (
     <Toolbar.Button
+      data-glide-row=""
       className={cn(
         RAIL_BUTTON_CLASS_NAME,
         isDisabled && "opacity-50 cursor-not-allowed hover:bg-transparent",
@@ -195,7 +196,11 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
       }}
     >
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div ref={sidebarContentRef} className="relative flex min-h-full flex-col gap-1 p-1">
+        <div
+          ref={sidebarContentRef}
+          data-glide=""
+          className="relative flex min-h-full flex-col gap-1 p-1"
+        >
           {selectedIndicatorTop !== null ? (
             <div
               data-model-picker-selected-indicator="true"
@@ -210,6 +215,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
                   <TooltipTrigger
                     render={
                       <Toolbar.Button
+                        data-glide-row=""
                         className={RAIL_BUTTON_CLASS_NAME}
                         onClick={() => props.onSelectInstance("favorites")}
                         type="button"
@@ -257,6 +263,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
             <TooltipTrigger
               render={
                 <Toolbar.Button
+                  data-glide-row=""
                   className={cn(
                     RAIL_BUTTON_CLASS_NAME,
                     "text-muted-foreground hover:text-foreground focus-visible:text-foreground",

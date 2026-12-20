@@ -278,6 +278,7 @@ import { isSidebarUtilityPage, useNavigateToMainApp } from "./sidebar/mainAppLoc
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarOrchestrator } from "./sidebar/SidebarOrchestrator";
+import { useProjectLead } from "./sidebar/projectLead";
 import { SidebarGroupLabel, SidebarServices } from "./sidebar/SidebarServices";
 import { useSitesPageStore } from "../sitesPageStore";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
@@ -3429,6 +3430,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   );
 
+  const projectLead = useProjectLead();
   const handleThreadContextMenu = useStableCallback(
     (
       threadRef: ScopedThreadRef,
@@ -3501,6 +3503,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   readCanMoveThreads(threadRef.environmentId),
                 canTurnIntoProject: canTurnThreadIntoProject(threadRef),
                 canRename: !fromSearch,
+                leads: projectLead.leads(thread),
                 // With Labs off, an open window still offers its way back.
                 canPopout: threadPopoutsSupported && (threadPopoutWindowsEnabled || wasPoppedOut),
                 isPoppedOut: wasPoppedOut,
@@ -3544,6 +3547,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           return;
         }
         switch (clicked.value) {
+          case "lead":
+            projectLead.toggleLead(thread);
+            return;
           case "group":
             openThreadGroupDialog({ kind: "add", threads: [thread] });
             return;
@@ -3992,9 +3998,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 {shownProject === null ? null : (
                   <>
                     <SidebarServices project={shownProject} />
-                    <div className="mt-2">
-                      <SidebarOrchestrator project={shownProject} openThread={openThreadRef} />
-                    </div>
+                    <SidebarOrchestrator project={shownProject} openThread={openThreadRef} />
                   </>
                 )}
               </SidebarGroup>
@@ -4533,7 +4537,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               items.push(
                                 shownProject !== null ? (
                                   folder.threads.length === 0 ? null : (
-                                    <li key="project-threads" className="mt-2 list-none">
+                                    <li key="project-threads" className="list-none">
                                       <SidebarGroupLabel>
                                         <T>Threads</T>
                                       </SidebarGroupLabel>
@@ -4658,7 +4662,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 <SidebarSectionHeader
                                   key="snoozed-shelf-header"
                                   marker="snoozed-header"
-                                  className={cn(workingThreads.length === 0 && "mt-auto h-11 pt-3")}
+                                  className={cn(
+                                    workingThreads.length === 0 && "mt-auto h-8.5 pt-3",
+                                  )}
                                   label={gt({ context: "sidebar section" })`Snoozed`}
                                   count={snoozedThreads.length}
                                   toggle={{
@@ -4675,7 +4681,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                   marker="settled-header"
                                   className={cn(
                                     workingThreads.length + snoozedThreads.length === 0 &&
-                                      "mt-auto h-11 pt-3",
+                                      "mt-auto h-8.5 pt-3",
                                   )}
                                   label={gt({ context: "sidebar section" })`Settled`}
                                   count={settledCount}

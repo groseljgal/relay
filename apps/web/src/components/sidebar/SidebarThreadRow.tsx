@@ -773,7 +773,7 @@ export function resolveThreadStatusPresentation(
           ? {
               label: gt({ context: "thread status: needs user input" })`Input`,
               icon: "input" as const,
-              className: "text-indigo-600 dark:text-indigo-300",
+              className: "text-warning-foreground",
             }
           : input.status === "action"
             ? {
@@ -782,7 +782,7 @@ export function resolveThreadStatusPresentation(
                     "thread status: the agent waits until the user does something outside the thread",
                 })`Needs you`,
                 icon: "action" as const,
-                className: "text-indigo-600 dark:text-indigo-300",
+                className: "text-warning-foreground",
               }
             : input.status === "request"
               ? {
@@ -1323,6 +1323,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ? "text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
             : "bg-transparent text-sidebar-foreground hover:bg-sidebar-row-hover",
     shouldRecede &&
+      variant !== "folder-multiline" &&
       (status === "preparing" || status === "working") &&
       "opacity-70 transition-opacity hover:opacity-100 focus-within:opacity-100 motion-reduce:transition-none",
     isFileDragOver && "ring-1 ring-inset ring-primary/70",
@@ -1853,22 +1854,48 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const topTokens = tokensFor("top").filter((token) => token !== slotTime);
   // The pin sits after a leading project icon, where it sat before the line could be arranged.
   const leadingTopTokens = topTokens[0]?.id === "projectIcon" ? 1 : 0;
-  const metaLine = bottomFolds ? null : (
-    <div
-      className={cn(
-        // A kept line holds its height with nothing on it.
-        "flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip text-secondary-label text-xs",
-        variant === "folder-multiline" ? "mt-1" : "mt-0.5",
-        // Clipped across only: the line can be shorter than the badge's reach below the icon.
-        LINE_BADGE_ROOM_CLASS_NAME,
-        titleLine === "bottom" &&
-          !inFolderVariant &&
-          (titleWraps ? (titleGrows ? "min-h-5 items-start" : "h-10 items-start") : "h-5"),
-      )}
-    >
-      {renderLine("bottom", tokensFor("bottom"))}
+  // In a project every row says the same three things under its title, in the same places: who
+  // works on it, what comes with it, and its state in a word. The branch is in the details.
+  const projectLine = (
+    <div className="mt-1 flex min-h-4 min-w-0 items-center gap-1.5 text-xs text-secondary-label">
+      {providerIcon}
+      <span className="min-w-0 truncate">{modelLabel}</span>
+      <span className="ms-auto flex shrink-0 items-center gap-1.5">
+        {runningTerminalIds.length > 0 ? terminalStatusIcon : null}
+        {subagentsBadge}
+        {prBadge}
+        {issueBadge}
+        {pendingSync ? (
+          <PendingSyncLabel />
+        ) : topStatus ? (
+          <span className={cn("font-medium", topStatus.className)}>{topStatus.label}</span>
+        ) : hasUnsentDraft ? (
+          <span data-testid={`sidebar-draft-indicator-${thread.id}`}>
+            <T context="state of a thread: written but not sent">Draft</T>
+          </span>
+        ) : null}
+      </span>
     </div>
   );
+  const metaLine =
+    variant === "folder-multiline" ? (
+      projectLine
+    ) : bottomFolds ? null : (
+      <div
+        className={cn(
+          // A kept line holds its height with nothing on it.
+          "flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip text-secondary-label text-xs",
+          "mt-0.5",
+          // Clipped across only: the line can be shorter than the badge's reach below the icon.
+          LINE_BADGE_ROOM_CLASS_NAME,
+          titleLine === "bottom" &&
+            !inFolderVariant &&
+            (titleWraps ? (titleGrows ? "min-h-5 items-start" : "h-10 items-start") : "h-5"),
+        )}
+      >
+        {renderLine("bottom", tokensFor("bottom"))}
+      </div>
+    );
   const titleLineItems = renderLine("middle", tokensFor("middle"));
   // Matches the rendered height so content-visibility reserves the right space before a row paints.
   // A growing title is hinted at one line: a card that has not painted yet can be one line short.
@@ -2015,15 +2042,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               </span>
             )}
             {outline ? projectFavicon : null}
-            {draftIndicator}
+            {variant === "folder-multiline" ? null : draftIndicator}
             {title}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
               <span className="flex max-w-[40%] min-w-0 items-center gap-1.5">
                 {titleLineItems}
               </span>
-            ) : multiline ? (
-              titleLineItems
             ) : null}
             {pinIndicator}
             {hostPressureIcon}
@@ -2058,7 +2083,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                     snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
                   )}
                 >
-                  {pendingSync ? (
+                  {pendingSync && variant !== "folder-multiline" ? (
                     <span className="text-xs">
                       <PendingSyncLabel />
                     </span>
@@ -2068,7 +2093,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       <AlarmClockIcon aria-hidden className="size-3" />
                       <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
                     </span>
-                  ) : (inFolder || isWokeStatus) && topStatus ? (
+                  ) : variant !== "folder-multiline" && (inFolder || isWokeStatus) && topStatus ? (
                     // Folder rows have no status line, so the status takes the time slot.
                     // Outline rows keep the room for the title and show the icon alone.
                     <span

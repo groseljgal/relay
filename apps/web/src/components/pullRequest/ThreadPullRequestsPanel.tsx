@@ -194,6 +194,7 @@ function LinkRowImpl({
     actionEntry !== null && pullRequestQuickActions(actionEntry, linkHostActions).length > 0;
   return (
     <div
+      data-glide-row=""
       className={cn(PULL_REQUEST_ROW_CLASS, "relative hover:bg-accent/60")}
       onPointerEnter={() => {
         preloadPullRequestDetailPanel();

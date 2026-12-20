@@ -400,6 +400,7 @@ export function DevicePanel(props: {
                           {group.devices.map((device) => (
                             <div
                               key={deviceKey(device)}
+                              data-glide-row=""
                               className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-accent/60"
                             >
                               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent">

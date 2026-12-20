@@ -212,6 +212,7 @@ function CommandList({ className, ...props }: React.ComponentProps<typeof Autoco
   return (
     <AutocompleteList
       className={cn("not-empty:scroll-py-2 not-empty:p-2", className)}
+      data-glide=""
       data-slot="command-list"
       {...props}
     />

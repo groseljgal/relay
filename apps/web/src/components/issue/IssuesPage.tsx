@@ -655,7 +655,11 @@ export function IssuesPage() {
         const presentation = issueTrackerPresentation(group.tracker.tracker);
         const showScope = new Set(group.rows.map((row) => row.scope.toLowerCase())).size > 1;
         return (
-          <section key={issueTrackerKey(group.tracker)} className="flex flex-col gap-1">
+          <section
+            key={issueTrackerKey(group.tracker)}
+            data-glide=""
+            className="flex flex-col gap-1"
+          >
             <h2 className="flex min-w-0 items-center gap-1.5 whitespace-nowrap px-3 text-xs font-medium text-muted-foreground">
               <presentation.Icon aria-hidden className="size-3.5 shrink-0" />
               <span className="shrink-0">{presentation.providerName}</span>

@@ -139,6 +139,7 @@ export default function PullRequestArtifactsTab({
     <div
       key={page}
       tabIndex={-1}
+      data-glide=""
       data-workspace-focus-default
       className="min-h-0 overflow-y-auto px-4 pb-20 outline-none"
     >
@@ -175,6 +176,7 @@ export default function PullRequestArtifactsTab({
             {expandable ? (
               <button
                 type="button"
+                data-glide-row=""
                 className={row}
                 aria-expanded={open}
                 onClick={() => setExpanded(open ? null : item.number)}

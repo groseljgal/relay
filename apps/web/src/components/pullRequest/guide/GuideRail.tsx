@@ -54,7 +54,9 @@ export function GuideRail({
         )}`}
       </p>
       <div className="flex flex-col gap-4">
-        <ol className="flex flex-col gap-0.5">{stops.map(renderStop)}</ol>
+        <ol data-glide="" className="flex flex-col gap-0.5">
+          {stops.map(renderStop)}
+        </ol>
       </div>
     </nav>
   );
@@ -77,6 +79,7 @@ function RailRow({
     <button
       type="button"
       aria-current={active ? "step" : undefined}
+      data-glide-row=""
       onClick={onClick}
       className={cn(
         "flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",

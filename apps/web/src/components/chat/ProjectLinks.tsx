@@ -41,7 +41,8 @@ export function useProjectServices(environmentId: EnvironmentId, project: Servic
   });
   // Every thread without a project has its own folder; they share one set of addresses.
   const key = project.isScratch ? "no-project" : projectLinksKey(project);
-  const saved = settings?.projectLinks[key];
+  // Saved under the folder until it got a remote, and then the key became the repository.
+  const saved = settings?.projectLinks[key] ?? settings?.projectLinks[project.workspaceRoot];
   return {
     key,
     services: resolveProjectServices(project.repositoryIdentity, saved),

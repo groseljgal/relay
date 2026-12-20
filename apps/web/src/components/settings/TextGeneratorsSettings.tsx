@@ -736,7 +736,7 @@ function TextGeneratorModelList({
             <T>No models match.</T>
           </p>
         ) : (
-          <ul role={onSelect ? "listbox" : "list"} aria-label={gt`Models`}>
+          <ul data-glide="flat" role={onSelect ? "listbox" : "list"} aria-label={gt`Models`}>
             {shown.map((model) => {
               const isSelected = model.id === selected;
               const label = (
@@ -761,6 +761,7 @@ function TextGeneratorModelList({
                   {onSelect ? (
                     <button
                       type="button"
+                      data-glide-row=""
                       className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                       onClick={() => onSelect(model.id)}
                     >

@@ -35,6 +35,7 @@ const MENU_ICONS: Readonly<Record<string, string>> = {
   group: "list-tree",
   "hand-off": "arrow-right-left",
   "keep-open": "pin",
+  lead: "waypoints",
   "link-to-thread": "link",
   main: "app-window",
   "mark-unread": "circle-dot",

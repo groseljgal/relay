@@ -505,6 +505,10 @@ export default function ProjectScriptsControl({
               className={isPanel ? undefined : "w-7 sm:w-6 @3xl/header-actions:w-auto!"}
               aria-label={isPanel ? gt`Add project script` : gt`Add action`}
               data-toolbar-control=""
+              // A file that declares actions may be newer than the last read; with one, this
+              // button becomes the menu that offers them.
+              onPointerEnter={onActionsMenuOpen}
+              onFocus={onActionsMenuOpen}
               onClick={openAddDialog}
             />
           }

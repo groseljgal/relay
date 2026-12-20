@@ -63,6 +63,7 @@ export function composerRoundButtonClassName(variant: "filled" | "outline") {
 function ContextStrip({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
+      data-glide=""
       data-slot="composer-context-strip"
       className={cn(
         "group/composer-context relative flex w-full items-center gap-2 overflow-x-clip px-2 pt-2.5 text-muted-foreground",

@@ -49,6 +49,8 @@ function IssueRowImpl({
   const tracker = issueTrackerPresentation(entry.tracker);
   return (
     <div
+      data-glide-row=""
+      data-active={selected}
       className={cn(
         "flex items-center rounded-md [content-visibility:auto] [contain-intrinsic-block-size:56.5px]",
         // The browser anchors scrolling on the selected row; a write that moves it to the top

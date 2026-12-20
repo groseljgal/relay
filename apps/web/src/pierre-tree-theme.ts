@@ -15,6 +15,29 @@ export const PIERRE_TREE_UNSAFE_CSS = `
   [data-truncate-marker] { display: none; }
   button[data-type='item'], button[data-type='item']::before { border-radius: var(--control-radius); }
   svg[data-icon-name='t3-tree-icon-loading'] { opacity: 0.6; }
+  /* The highlight glides between rows, as in every other list: see data-glide in relay-skin.css. */
+  [data-file-tree-virtualized-list='true'] { isolation: isolate; anchor-scope: --tree-row; }
+  @media (hover: hover) {
+    button[data-type='item']:hover { anchor-name: --tree-row; }
+    button[data-type='item']:hover:not([data-item-selected='true']) { background-color: transparent; }
+    [data-file-tree-virtualized-list='true']:has(button[data-type='item']:hover)::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      top: anchor(--tree-row top);
+      left: anchor(--tree-row left);
+      width: anchor-size(--tree-row width);
+      height: anchor-size(--tree-row height);
+      border-radius: var(--control-radius);
+      background: var(--skin-fill);
+      pointer-events: none;
+      transition: top 180ms var(--skin-ease), opacity 120ms ease;
+      @starting-style { opacity: 0; }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-file-tree-virtualized-list='true']::before { transition: none !important; }
+  }
   @media (forced-colors: active) {
     :host {
       --trees-selected-bg-override: Highlight;

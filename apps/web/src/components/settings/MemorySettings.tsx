@@ -14,6 +14,8 @@ import { T, useGT } from "gt-react";
 import { useState } from "react";
 
 import { formatBytes } from "../../lib/formatBytes";
+import { cn } from "../../lib/utils";
+import { ensureLocalApi } from "../../localApi";
 import { useEnvironmentQuery } from "../../state/query";
 import { projectEnvironment } from "../../state/projects";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -35,6 +37,14 @@ import { useSettingsScope } from "./SettingsScopeContext";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 
 const isWriteError = Schema.is(ProjectWriteFileError);
+
+const FIELD = "[&_textarea]:h-[min(60vh,36rem)] [&_textarea]:resize-none";
+const FIELD_NAME = "text-xs font-medium text-muted-foreground";
+
+const asTyped = (text: string) => text.replaceAll("\r\n", "\n");
+/** A file kept with Windows line ends stays that way. */
+const withLineEndsOf = (base: string, text: string) =>
+  base.includes("\r\n") ? text.replaceAll("\n", "\r\n") : text;
 
 interface Place {
   readonly environmentId: EnvironmentId;
@@ -153,18 +163,33 @@ function InstructionFileDialog({
   const mayWrite = useAtomValue(
     projectEnvironment.writeAgentInstructions.permissionAtom(environmentId),
   );
-  /** The edit and the version it was started from, so a save never covers a newer one unseen. */
+  /**
+   * The edit and the version it was started from, so a save never covers a newer one unseen. Both
+   * hold the file's own line ends only in `base`: a text field knows no other than "\n".
+   */
   const [draft, setDraft] = useState<{ readonly text: string; readonly base: string } | null>(null);
   const [problem, setProblem] = useState<"conflict" | string | null>(null);
   const [saving, setSaving] = useState(false);
   const contents = saved.data?.contents ?? "";
+  const unsaved = draft !== null && draft.text !== asTyped(draft.base);
+  const close = async () => {
+    const sure =
+      !unsaved ||
+      (await ensureLocalApi().dialogs.confirm(gt`Discard your changes to ${{ name: file.name }}?`));
+    if (sure) onClose();
+  };
   const editable = mayWrite && file.writable && saved.data !== null && !saved.data.truncated;
 
   const save = async (text: string, base: string) => {
     setSaving(true);
     const result = await write({
       environmentId,
-      input: { cwd, path: file.path, contents: text, baseSha256: fileContentSha256(base) },
+      input: {
+        cwd,
+        path: file.path,
+        contents: withLineEndsOf(base, text),
+        baseSha256: fileContentSha256(base),
+      },
     });
     setSaving(false);
     if (result._tag === "Success") return onClose();
@@ -177,8 +202,8 @@ function InstructionFileDialog({
   };
 
   return (
-    <Dialog open onOpenChange={(next) => !next && onClose()}>
-      <DialogPopup className="max-w-3xl">
+    <Dialog open onOpenChange={(next) => !next && void close()}>
+      <DialogPopup className={problem === "conflict" ? "max-w-5xl" : "max-w-3xl"}>
         <DialogHeader>
           <DialogTitle>{file.name}</DialogTitle>
           <DialogDescription>
@@ -190,7 +215,7 @@ function InstructionFileDialog({
             <Alert size="compact" role="status">
               <AlertDescription>
                 {problem === "conflict"
-                  ? gt`This file changed on disk while you were editing it. Your edits are not saved yet.`
+                  ? gt`This file changed on disk while you were editing it. Compare the two; Keep mine replaces the one on the left.`
                   : problem}
               </AlertDescription>
               {problem === "conflict" && draft ? (
@@ -220,25 +245,47 @@ function InstructionFileDialog({
           {saved.error ? (
             <p className="text-sm text-destructive-foreground">{saved.error}</p>
           ) : (
-            <Textarea
-              aria-label={file.name}
-              className="[&_textarea]:h-[min(60vh,36rem)] [&_textarea]:resize-none"
-              spellCheck={false}
-              readOnly={!editable}
-              value={draft?.text ?? contents}
-              onChange={(event) =>
-                setDraft({ text: event.target.value, base: draft?.base ?? contents })
-              }
-            />
+            <div className={cn(problem === "conflict" && "grid gap-3 sm:grid-cols-2")}>
+              {problem === "conflict" ? (
+                <label className="flex min-w-0 flex-col gap-1.5">
+                  <span className={FIELD_NAME}>
+                    <T>On disk now</T>
+                  </span>
+                  <Textarea
+                    className={FIELD}
+                    spellCheck={false}
+                    readOnly
+                    value={saved.isPending ? "" : asTyped(contents)}
+                  />
+                </label>
+              ) : null}
+              <label className="flex min-w-0 flex-col gap-1.5">
+                {problem === "conflict" ? (
+                  <span className={FIELD_NAME}>
+                    <T>Yours</T>
+                  </span>
+                ) : null}
+                <Textarea
+                  aria-label={problem === "conflict" ? undefined : file.name}
+                  className={FIELD}
+                  spellCheck={false}
+                  readOnly={!editable}
+                  value={draft?.text ?? asTyped(contents)}
+                  onChange={(event) =>
+                    setDraft({ text: event.target.value, base: draft?.base ?? contents })
+                  }
+                />
+              </label>
+            </div>
           )}
         </DialogPanel>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={() => void close()}>
             {editable ? <T>Cancel</T> : <T>Close</T>}
           </Button>
           {editable ? (
             <Button
-              disabled={saving || draft === null || draft.text === draft.base}
+              disabled={saving || !unsaved || problem === "conflict"}
               onClick={() => draft && void save(draft.text, draft.base)}
             >
               <T>Save</T>

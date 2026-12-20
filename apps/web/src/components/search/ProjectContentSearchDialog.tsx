@@ -259,7 +259,7 @@ function OpenContentSearchDialog(props: {
         </div>
       ) : (
         <ScrollArea className="min-h-0 flex-1" scrollFade>
-          <div className="py-2">
+          <div data-glide="flat" className="py-2">
             {groups.map((group) => (
               <section className="pb-2" key={group.path}>
                 <div className="sticky top-0 z-10 flex h-8 items-center gap-2 bg-popover/95 px-3 text-xs backdrop-blur-sm">
@@ -282,6 +282,8 @@ function OpenContentSearchDialog(props: {
                 {group.matches.map(({ match, resultIndex }) => (
                   <button
                     type="button"
+                    data-glide-row=""
+                    data-active={resultIndex === selectedIndex}
                     key={`${match.path}:${match.lineNumber}:${resultIndex}`}
                     ref={
                       scrollSelectionIntoView && resultIndex === selectedIndex

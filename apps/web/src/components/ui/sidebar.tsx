@@ -826,7 +826,11 @@ function SidebarContent({
 }) {
   return (
     <>
-      {fixedHeader ? <div className="w-full shrink-0">{fixedHeader}</div> : null}
+      {fixedHeader ? (
+        <div data-glide="" className="w-full shrink-0">
+          {fixedHeader}
+        </div>
+      ) : null}
       <ScrollArea
         hideScrollbars
         scrollFade
@@ -843,6 +847,7 @@ function SidebarContent({
             fixedHeader && "[&>[data-sidebar=group]:first-child]:pt-0",
             className,
           )}
+          data-glide=""
           data-sidebar="content"
           data-slot="sidebar-content"
           {...props}

@@ -1266,6 +1266,7 @@ export function WorkflowInbox({
               // Where the page puts focus back when what had it goes away, such as a choice
               // button disabled while its answer is sent; else it lands in the page header.
               data-workspace-focus-default
+              data-glide="flat"
               role="listbox"
               tabIndex={0}
               aria-label={allRuns ? gt`Runs` : gt`Questions`}
@@ -1517,6 +1518,8 @@ function InboxRowItem({
       aria-posinset={index + 1}
       aria-setsize={count}
       data-inbox-row={row.key}
+      data-glide-row=""
+      data-active={current}
       className={cn(
         "group flex h-8 cursor-pointer items-center gap-2 border-l-2 pr-3 pl-2.5 text-sm",
         current

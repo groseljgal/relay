@@ -1,7 +1,11 @@
 import type { ComponentProps, ReactNode } from "react";
 
 export function DiscoveryList({ children }: { readonly children: ReactNode }) {
-  return <div className="-mx-3 flex flex-col gap-0.5">{children}</div>;
+  return (
+    <div data-glide="" className="-mx-3 flex flex-col gap-0.5">
+      {children}
+    </div>
+  );
 }
 
 export function DiscoveryListRow({
@@ -19,6 +23,7 @@ export function DiscoveryListRow({
   return (
     <button
       type="button"
+      data-glide-row=""
       {...props}
       className="group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-64"
     >

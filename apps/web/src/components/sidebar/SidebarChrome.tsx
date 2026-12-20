@@ -209,7 +209,11 @@ export const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   };
 
   return (
-    <SidebarMenu data-rail-pages="" className="w-auto flex-col items-center [&>li]:ms-0">
+    <SidebarMenu
+      data-glide=""
+      data-rail-pages=""
+      className="w-auto flex-col items-center [&>li]:ms-0"
+    >
       <SidebarHostPressureWarning />
       <SidebarUpdatePill />
       {pullRequestsSupported && !hiddenEntries.includes("pullRequests") ? (

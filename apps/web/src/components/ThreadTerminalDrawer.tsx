@@ -1704,7 +1704,7 @@ function TerminalSidebarGroup({
         </button>
       )}
 
-      <div className="flex flex-col gap-0.5">
+      <div data-glide="" className="flex flex-col gap-0.5">
         {terminalGroup.terminalIds.map((terminalId) => {
           const isActive = terminalId === activeTerminalId;
           const terminalLabel = terminalLabelById.get(terminalId) ?? gt`Terminal`;
@@ -1715,6 +1715,8 @@ function TerminalSidebarGroup({
           return (
             <div
               key={terminalId}
+              data-glide-row=""
+              data-active={isActive}
               onClick={(event) => {
                 if (event.target === event.currentTarget) onActiveTerminalChange(terminalId);
               }}

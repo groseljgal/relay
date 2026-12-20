@@ -157,8 +157,7 @@ function TooltipPopup({
   collisionAvoidance,
   side = "top",
   variant = "default",
-  // A label points at what it names, and its point needs the room.
-  sideOffset = variant === "default" ? 10 : 4,
+  sideOffset,
   anchor,
   instantPosition = false,
   children,
@@ -180,7 +179,8 @@ function TooltipPopup({
         collisionAvoidance={collisionAvoidance}
         anchor={anchor}
         side={side}
-        sideOffset={sideOffset}
+        // A label points at what it names, and its point needs the room.
+        sideOffset={sideOffset ?? (variant === "default" ? 10 : 4)}
         instantPosition={instantPosition}
       >
         <TooltipPrimitive.Popup
