@@ -2661,7 +2661,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     projectFolders
       ?.map(
         (folder) =>
-          `${folder.group.projectKey}:${folder.canShowLess}:${folder.threads.map(threadShellKey).join(",")}`,
+          // A thread that changes its group moves a heading, even where its own place stays.
+          `${folder.group.projectKey}:${folder.canShowLess}:${folder.threads.map((thread) => `${threadShellKey(thread)}:${threadNeed(thread)}`).join(",")}`,
       )
       .join("\n") ?? "",
     draftIds.join("\n"),
@@ -4250,17 +4251,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           const isCard =
                             section === "active" || section === "pinned" || section === "working";
                           const outline = outlines.get(threadKey);
-                          const rowVariant = outline
-                            ? "outline"
-                            : shownProject !== null
+                          const rowVariant =
+                            shownProject !== null
                               ? "folder-multiline"
-                              : folderRow
-                                ? folderRowsMultiline
-                                  ? "folder-multiline"
-                                  : "folder"
-                                : isCard
-                                  ? "card"
-                                  : "slim";
+                              : outline
+                                ? "outline"
+                                : folderRow
+                                  ? folderRowsMultiline
+                                    ? "folder-multiline"
+                                    : "folder"
+                                  : isCard
+                                    ? "card"
+                                    : "slim";
                           return (
                             <MemoSortableThreadRow
                               key={threadKey}
@@ -4273,6 +4275,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               }
                               thread={thread}
                               variant={rowVariant}
+                              grouped={outline !== undefined}
                               lastInGroup={
                                 outline?.collapsed === true || outline?.members.at(-1) === thread
                               }

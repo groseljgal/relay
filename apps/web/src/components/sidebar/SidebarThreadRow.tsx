@@ -909,6 +909,8 @@ type SidebarThreadRowProps = {
   // "folder-multiline" adds the card's top and bottom line items under it.
   // "outline" is a row under a thread group.
   variant: "card" | "slim" | "folder" | "folder-multiline" | "outline";
+  /** Sits in a thread group, on the group's rail. An outline row always does. */
+  grouped?: boolean;
   /** Outline rows: the last row ends the group's connector line. */
   lastInGroup?: boolean | undefined;
   /** The heading of this row's group is being dragged, and the row moves with it. */
@@ -1935,15 +1937,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     const outline = variant === "outline";
     const multiline = variant === "folder-multiline" || outline;
     const inFolder = variant === "folder" || multiline;
+    const grouped = outline || props.grouped === true;
     // content-visibility clips a box's contents to that box, and an outline row's connector crosses
-    // the 1px gap above the row. So an outline row skips its surface, not the whole item. The hint
+    // the 1px gap above the row. So a grouped row skips its surface, not the whole item. The hint
     // sizes the content box, so the surface's hint leaves out its own block padding.
     const skipOffscreenClassName = cn(
       "[content-visibility:auto]",
       metaLine !== null && multiline
         ? outline
           ? "[contain-intrinsic-size:auto_--spacing(10.5)]"
-          : "[contain-intrinsic-size:auto_--spacing(15)]"
+          : grouped
+            ? "[contain-intrinsic-size:auto_--spacing(10)]"
+            : "[contain-intrinsic-size:auto_--spacing(15)]"
         : outline
           ? "[contain-intrinsic-size:auto_--spacing(6)]"
           : "[contain-intrinsic-size:auto_--spacing(9)]",
@@ -1964,14 +1969,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {...(fileDropHandlers ?? {})}
         className={cn(
           "list-none",
-          !outline && skipOffscreenClassName,
+          !grouped && skipOffscreenClassName,
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
-          (props.dragInGroup ?? outline) && "ps-5",
-          outline && "relative",
+          (props.dragInGroup ?? grouped) && "ps-5",
+          grouped && "relative",
           // A thread dragged on its own can land in another group, so it drops its tint.
-          outline &&
+          grouped &&
             props.groupTint &&
             props.dragInGroup == null &&
             cn(
@@ -1981,7 +1986,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ),
         )}
       >
-        {outline && props.dragInGroup !== false ? (
+        {grouped && props.dragInGroup !== false ? (
           // One opacity group: the rail and the branch share pixels where they meet, and two
           // translucent lines add up there. It ends at the row surface.
           <span
@@ -1996,7 +2001,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               <span className="absolute inset-y-0 start-0 w-px bg-current" />
             )}
             {/* Meets the middle of the title line at any interface font size. */}
-            <span className="absolute start-0 top-0 h-[calc(--spacing(4.5)+1px)] w-full rounded-es border-s border-b border-current" />
+            <span
+              className={cn(
+                "absolute start-0 top-0 w-full rounded-es border-s border-b border-current",
+                outline ? "h-[calc(--spacing(4.5)+1px)]" : "h-[calc(--spacing(5)+1px)]",
+              )}
+            />
           </span>
         ) : null}
         <ThreadHoverCardTrigger
@@ -2023,7 +2033,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               aria-busy={isRegeneratingTitle || undefined}
               className={cn(
                 rowSurfaceClassName,
-                outline && skipOffscreenClassName,
+                grouped && skipOffscreenClassName,
                 multiline
                   ? cn("flex flex-col justify-center px-2.5", outline ? "py-1.5" : "py-2.5")
                   : "flex h-8.5 items-center gap-2.5 px-2.5",
