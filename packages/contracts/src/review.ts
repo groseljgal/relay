@@ -1,5 +1,11 @@
 import * as Schema from "effect/Schema";
-import { GitRefName, NonBlankString, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import {
+  GitRefName,
+  NonBlankString,
+  NonNegativeInt,
+  ThreadId,
+  TrimmedNonEmptyString,
+} from "./baseSchemas.ts";
 import { GitCommandError } from "./git.ts";
 import { VcsError } from "./vcs.ts";
 
@@ -128,6 +134,47 @@ export type ReviewDiffPreviewResult = typeof ReviewDiffPreviewResult.Type;
 
 export const ReviewDiffPreviewError = Schema.Union([VcsError, GitCommandError]);
 export type ReviewDiffPreviewError = typeof ReviewDiffPreviewError.Type;
+
+/** `cwd` is any checkout of the repository whose open threads are compared. */
+export const ReviewConflictRadarInput = Schema.Struct({ cwd: NonBlankString });
+export type ReviewConflictRadarInput = typeof ReviewConflictRadarInput.Type;
+
+export const ReviewConflictCheckout = Schema.Struct({
+  path: Schema.String,
+  branch: Schema.NullOr(GitRefName),
+  /** Open threads working in this checkout, the most recently active first. */
+  threadIds: Schema.Array(ThreadId),
+  /** Files that differ from the merge base with the default branch, uncommitted ones included. */
+  changedFiles: NonNegativeInt,
+  /** False when Git could not read the checkout: its changes are missing from `files`. */
+  readable: Schema.Boolean,
+});
+export type ReviewConflictCheckout = typeof ReviewConflictCheckout.Type;
+
+export const ReviewConflictFile = Schema.Struct({
+  path: Schema.String,
+  /** `path` of every checkout that changed the file. */
+  checkouts: Schema.Array(Schema.String),
+  /**
+   * "collides": merging two of these checkouts stops on this file. "merges": Git joins the
+   * changes by itself. "unknown": the merge could not be tried, so nothing is claimed.
+   */
+  outcome: Schema.Literals(["collides", "merges", "unknown"]),
+  /** The pairs of checkouts that collide. */
+  collisions: Schema.Array(Schema.Struct({ left: Schema.String, right: Schema.String })),
+});
+export type ReviewConflictFile = typeof ReviewConflictFile.Type;
+
+export const ReviewConflictRadarResult = Schema.Struct({
+  defaultBranch: Schema.NullOr(GitRefName),
+  checkouts: Schema.Array(ReviewConflictCheckout),
+  /** Files more than one checkout changed, colliding ones first. */
+  files: Schema.Array(ReviewConflictFile),
+  /** Checkouts left out because more were open than one request compares. */
+  omittedCheckouts: NonNegativeInt,
+  omittedFiles: NonNegativeInt,
+});
+export type ReviewConflictRadarResult = typeof ReviewConflictRadarResult.Type;
 
 /** A hunk of the working-tree diff as the caller saw it; lines carry no prefix or line ending. */
 export const ReviewRevertHunk = Schema.Struct({

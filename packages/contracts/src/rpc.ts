@@ -193,6 +193,8 @@ import {
 import {
   ReviewBranchCommitsInput,
   ReviewBranchCommitsResult,
+  ReviewConflictRadarInput,
+  ReviewConflictRadarResult,
   ReviewDiffFileContentsInput,
   ReviewDiffFileContentsResult,
   ReviewDiffPreviewError,
@@ -617,6 +619,7 @@ export const WS_METHODS = {
   reviewGetBranchCommits: "review.getBranchCommits",
   reviewGetDiffPreview: "review.getDiffPreview",
   reviewGetDiffFileContents: "review.getDiffFileContents",
+  reviewGetConflictRadar: "review.getConflictRadar",
   reviewRevertChange: "review.revertChange",
   reviewUndoRevert: "review.undoRevert",
 
@@ -2185,6 +2188,12 @@ const WsReviewGetDiffFileContentsRpc = Rpc.make(WS_METHODS.reviewGetDiffFileCont
   error: Schema.Union([ReviewDiffPreviewError, EnvironmentAuthorizationError]),
 });
 
+const WsReviewGetConflictRadarRpc = Rpc.make(WS_METHODS.reviewGetConflictRadar, {
+  payload: ReviewConflictRadarInput,
+  success: ReviewConflictRadarResult,
+  error: Schema.Union([ReviewDiffPreviewError, EnvironmentAuthorizationError]),
+});
+
 const WsReviewRevertChangeRpc = Rpc.make(WS_METHODS.reviewRevertChange, {
   payload: ReviewRevertChangeInput,
   success: ReviewRevertChangeResult,
@@ -3011,6 +3020,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsReviewGetBranchCommitsRpc,
   WsReviewGetDiffPreviewRpc,
   WsReviewGetDiffFileContentsRpc,
+  WsReviewGetConflictRadarRpc,
   WsReviewRevertChangeRpc,
   WsReviewUndoRevertRpc,
   WsTerminalOpenRpc,

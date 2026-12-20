@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as SqlClient from "effect/sql/SqlClient";
-import { EventId, ProjectId, type ReviewRevertHunk } from "@t3tools/contracts";
+import { EventId, ProjectId, type ReviewRevertHunk, ThreadId } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as ServerConfig from "../config.ts";
@@ -27,7 +27,11 @@ function layer(input: {
   readonly projectRoots?: ReadonlyArray<string> | "unavailable";
   /** Tracked by the first project. */
   readonly trackedFolders?: ReadonlyArray<string>;
-  readonly threadWorktrees?: ReadonlyArray<{ worktreePath: string; deleted?: boolean }>;
+  readonly threadWorktrees?: ReadonlyArray<{
+    worktreePath: string;
+    deleted?: boolean;
+    settled?: boolean;
+  }>;
 }) {
   const projectRoots = input.projectRoots ?? [];
   const sqlite = SqlitePersistence.layerMemory;
@@ -102,7 +106,10 @@ function layer(input: {
                 ${`thread-${index}`}, 'project-0', 'Thread', 'codex', 'full-access', 'default',
                 '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z',
                 ${thread.deleted ? "2026-01-02T00:00:00.000Z" : null},
-                ${JSON.stringify({ worktreePath: thread.worktreePath })}
+                ${JSON.stringify({
+                  worktreePath: thread.worktreePath,
+                  settledOverride: thread.settled ? "settled" : null,
+                })}
               )
             `;
           }
@@ -160,10 +167,14 @@ const replacedLine = (line: number, added: string): ReviewRevertHunk => ({
 
 const refusal = (error: object) => ("reason" in error ? error.reason : error);
 
-/** Runs a test in a throwaway repository whose first commit holds `a.txt` and `b.txt`. */
+/**
+ * Runs a test in a throwaway repository whose first commit holds `a.txt` and `b.txt`. Each name in
+ * `threads` is an open thread whose worktree belongs at `<worktrees>/<name>`; the test creates it.
+ */
 const withRepository = <A, E, R>(
   run: (repository: {
     readonly cwd: string;
+    readonly worktrees: string;
     readonly review: ReviewService.ReviewService["Service"];
     readonly fs: FileSystem.FileSystem;
     readonly git: (...args: ReadonlyArray<string>) => Effect.Effect<string>;
@@ -172,13 +183,26 @@ const withRepository = <A, E, R>(
     /** Contents as staged; null when the index does not hold the file. */
     readonly staged: (file: string) => Effect.Effect<string | null>;
   }) => Effect.Effect<A, E, R>,
+  threads: ReadonlyArray<{ readonly name: string; readonly settled?: boolean }> = [],
 ) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-revert-" });
+    // Git lists worktrees by their physical path, which the system's temp folder may not be.
+    const worktrees = yield* fs
+      .makeTempDirectoryScoped({ prefix: "t3-review-worktrees-" })
+      .pipe(Effect.flatMap((directory) => fs.realPath(directory)));
     const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-base-" });
     const services = Layer.mergeAll(
-      layer({ workspaceRoot: cwd, baseDir }),
+      layer({
+        workspaceRoot: cwd,
+        baseDir,
+        projectRoots: [cwd],
+        threadWorktrees: threads.map(({ name, settled }) => ({
+          worktreePath: `${worktrees}/${name}`,
+          ...(settled === undefined ? {} : { settled }),
+        })),
+      }),
       GitVcsDriver.layer.pipe(
         Layer.provide(ServerConfig.layerTest(cwd, baseDir)),
         Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
@@ -204,6 +228,7 @@ const withRepository = <A, E, R>(
       yield* git("commit", "-m", "init");
       return yield* run({
         cwd,
+        worktrees,
         review,
         fs,
         git,
@@ -216,6 +241,102 @@ const withRepository = <A, E, R>(
       });
     }).pipe(Effect.provide(services));
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
+
+describe("ReviewService.getConflictRadar", () => {
+  it.effect("tells colliding files from shared ones, uncommitted work included", () =>
+    withRepository(
+      ({ cwd, worktrees, review, fs, git, write }) =>
+        Effect.gen(function* () {
+          yield* write("moved.txt", original);
+          yield* git("add", "-A");
+          yield* git("commit", "-m", "another file");
+          for (const name of ["one", "two", "done"]) {
+            yield* git("worktree", "add", "-b", name, `${worktrees}/${name}`);
+          }
+          const save = (file: string, contents: string) =>
+            fs.writeFileString(`${worktrees}/${file}`, contents);
+          const commit = (name: string) =>
+            git("-C", `${worktrees}/${name}`, "add", "-A").pipe(
+              Effect.andThen(git("-C", `${worktrees}/${name}`, "commit", "-m", name)),
+            );
+          // a.txt: far apart. b.txt: the same line. new.txt: added twice. moved.txt: moved and edited.
+          yield* save("one/a.txt", withLines({ 5: "one\n" }));
+          yield* save("one/b.txt", "from one\n");
+          yield* save("one/new.txt", "one\n");
+          yield* fs.rename(`${worktrees}/one/moved.txt`, `${worktrees}/one/place.txt`);
+          yield* save("one/place.txt", withLines({ 5: "one\n" }));
+          yield* save("two/a.txt", withLines({ 20: "two\n" }));
+          yield* save("two/b.txt", "from two\n");
+          yield* commit("two");
+          yield* save("two/moved.txt", withLines({ 5: "two\n" }));
+          yield* save("two/new.txt", "two\n");
+          yield* save("done/a.txt", withLines({ 5: "done\n" }));
+          const state = Effect.all([
+            git("-C", `${worktrees}/one`, "status", "--porcelain"),
+            git("-C", `${worktrees}/two`, "status", "--porcelain"),
+            git("count-objects", "-v"),
+          ]);
+          const before = yield* state;
+
+          const radar = yield* review.getConflictRadar({ cwd });
+          assert.strictEqual(radar.defaultBranch, "main");
+          assert.deepStrictEqual(
+            radar.checkouts.map(({ branch, threadIds, readable }) => [branch, threadIds, readable]),
+            [
+              ["one", [ThreadId.make("thread-0")], true],
+              ["two", [ThreadId.make("thread-1")], true],
+            ],
+          );
+          assert.deepStrictEqual(
+            radar.files.map((file) => [file.path, file.outcome]),
+            [
+              ["b.txt", "collides"],
+              ["moved.txt", "collides"],
+              ["new.txt", "collides"],
+              ["a.txt", "merges"],
+            ],
+          );
+          assert.deepStrictEqual(radar.files[0]?.collisions, [
+            { left: `${worktrees}/one`, right: `${worktrees}/two` },
+          ]);
+          assert.deepStrictEqual(yield* state, before);
+
+          yield* save("one/b.txt", "from two\n");
+          const after = yield* review.getConflictRadar({ cwd });
+          assert.strictEqual(after.files.find((file) => file.path === "b.txt")?.outcome, "merges");
+        }),
+      [{ name: "one" }, { name: "two" }, { name: "done", settled: true }],
+    ),
+  );
+
+  it.effect("does not blame a thread for changes it only inherited from another's branch", () =>
+    withRepository(
+      ({ cwd, worktrees, review, fs, git }) =>
+        Effect.gen(function* () {
+          yield* git("worktree", "add", "-b", "first", `${worktrees}/first`);
+          yield* fs.writeFileString(`${worktrees}/first/a.txt`, withLines({ 5: "first\n" }));
+          yield* git("-C", `${worktrees}/first`, "commit", "-am", "first");
+          yield* git("worktree", "add", "-b", "next", `${worktrees}/next`, "first");
+          yield* fs.writeFileString(`${worktrees}/next/a.txt`, withLines({ 5: "next\n" }));
+
+          const inherited = yield* review.getConflictRadar({ cwd });
+          assert.deepStrictEqual(
+            inherited.checkouts.map((checkout) => checkout.changedFiles),
+            [1, 1],
+          );
+          assert.deepStrictEqual(inherited.files, []);
+
+          yield* fs.writeFileString(`${worktrees}/first/a.txt`, withLines({ 5: "again\n" }));
+          const both = yield* review.getConflictRadar({ cwd });
+          assert.deepStrictEqual(
+            both.files.map((file) => [file.path, file.outcome]),
+            [["a.txt", "collides"]],
+          );
+        }),
+      [{ name: "first" }, { name: "next" }],
+    ),
+  );
+});
 
 describe("ReviewService.revertChange", () => {
   it.effect("puts a modified file back, staged or not, and undoes to the exact same state", () =>

@@ -10,6 +10,8 @@ import {
   VcsUnsupportedOperationError,
   type ReviewBranchCommitsInput,
   type ReviewBranchCommitsResult,
+  type ReviewConflictRadarInput,
+  type ReviewConflictRadarResult,
   type ReviewDiffFileContentsInput,
   type ReviewDiffFileContentsResult,
   type ReviewDiffPreviewError,
@@ -25,12 +27,14 @@ import * as ServerConfig from "../config.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
+import { makeConflictRadar } from "./conflictRadar.ts";
 import { makeWorkingTreeRevert } from "./workingTreeRevert.ts";
 
 const WORKSPACE_BOUND_SUBJECTS = {
   "ReviewService.getBranchCommits": "commit list",
   "ReviewService.getDiffPreview": "diff preview",
   "ReviewService.getDiffFileContents": "diff file contents",
+  "ReviewService.getConflictRadar": "conflict radar",
   "ReviewService.revertChange": "revert",
   "ReviewService.undoRevert": "undo",
 } as const;
@@ -47,6 +51,10 @@ export class ReviewService extends Context.Service<
     readonly getDiffFileContents: (
       input: ReviewDiffFileContentsInput,
     ) => Effect.Effect<ReviewDiffFileContentsResult, ReviewDiffPreviewError>;
+    /** The files that open threads of one repository changed in more than one checkout. */
+    readonly getConflictRadar: (
+      input: ReviewConflictRadarInput,
+    ) => Effect.Effect<ReviewConflictRadarResult, ReviewDiffPreviewError>;
     /** Puts an uncommitted file, or one hunk of it, back to HEAD on disk and in the index. */
     readonly revertChange: (
       input: ReviewRevertChangeInput,
@@ -63,6 +71,7 @@ export const make = Effect.gen(function* () {
   const vcsRegistry = yield* VcsDriverRegistry.VcsDriverRegistry;
   const git = yield* GitVcsDriver.GitVcsDriver;
   const knownWorkspaces = yield* KnownWorkspaces.KnownWorkspaces;
+  const conflictRadar = yield* makeConflictRadar;
   const workingTreeRevert = yield* makeWorkingTreeRevert;
 
   const canonicalizePath = (value: string) => {
@@ -157,6 +166,23 @@ export const make = Effect.gen(function* () {
     return yield* git.getReviewDiffFileContents(input);
   });
 
+  const getConflictRadar: ReviewService["Service"]["getConflictRadar"] = Effect.fn(
+    "ReviewService.getConflictRadar",
+  )(function* (input) {
+    yield* assertWorkspaceBoundCwd("ReviewService.getConflictRadar", input.cwd);
+
+    const handle = yield* vcsRegistry.detect({ cwd: input.cwd, requestedKind: "auto" });
+    if (handle?.kind !== "git") {
+      return yield* new VcsUnsupportedOperationError({
+        operation: "ReviewService.getConflictRadar",
+        kind: handle?.kind ?? "unknown",
+        detail: "Comparing checkouts requires a Git repository.",
+      });
+    }
+
+    return yield* conflictRadar.read(input.cwd);
+  });
+
   const revertChange: ReviewService["Service"]["revertChange"] = Effect.fn(
     "ReviewService.revertChange",
   )(function* (input) {
@@ -185,6 +211,7 @@ export const make = Effect.gen(function* () {
     getBranchCommits,
     getDiffPreview,
     getDiffFileContents,
+    getConflictRadar,
     revertChange,
     undoRevert,
   });
