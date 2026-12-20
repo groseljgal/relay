@@ -1,6 +1,7 @@
 import { createContext, type ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
+import { RollingNumber } from "../ui/rolling-number";
 import type { UsageTone } from "./ThreadDetailsUsage";
 
 /** True inside the shelf above the composer, where usage rows become short stats. */
@@ -49,11 +50,14 @@ export function ShelfStat({
   label,
   value,
   tone = null,
+  rolls = false,
 }: {
   readonly mark: ReactNode;
   readonly label: string;
   readonly value: string | null;
   readonly tone?: UsageTone;
+  /** For counts that change now and then. A load that moves all the time stays still. */
+  readonly rolls?: boolean;
 }) {
   return (
     <>
@@ -70,7 +74,7 @@ export function ShelfStat({
                 : "text-foreground",
           )}
         >
-          {value}
+          {rolls ? <RollingNumber value={value} /> : value}
         </span>
       )}
     </>

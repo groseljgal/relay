@@ -11,6 +11,7 @@ import {
 import { Button } from "./ui/button";
 import { CalendarIcon, Settings2Icon } from "lucide-react";
 import { Calendar } from "./ui/calendar";
+import { dateLocale } from "@t3tools/shared/usageFormat";
 import { weekStartsOn } from "../timestampFormat";
 import { useNowMinute } from "../hooks/useNowMinute";
 import { useFormattingLocale } from "../i18n/I18nProvider";
@@ -134,7 +135,7 @@ export function CustomSnoozeDialog() {
                             />
                           }
                         >
-                          {date.toLocaleDateString(locale, {
+                          {date.toLocaleDateString(dateLocale(locale), {
                             month: "short",
                             day: "numeric",
                             year: "numeric",

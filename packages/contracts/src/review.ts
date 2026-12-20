@@ -91,6 +91,8 @@ export const ReviewDiffPreviewSource = Schema.Struct({
   headRef: Schema.NullOr(GitRefName),
   // Branch-range only; older servers omit it.
   mergeBase: Schema.optionalKey(ReviewMergeBase),
+  // Branch-range only: no commit lies between the base and HEAD, so this is the uncommitted diff.
+  baseIsHead: Schema.optionalKey(Schema.Boolean),
   diff: Schema.String,
   diffHash: TrimmedNonEmptyString,
   truncated: Schema.Boolean,

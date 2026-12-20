@@ -963,6 +963,8 @@ export default function ChatView(props: ChatViewProps) {
   const conversationArea = workspaceAreaProps("conversation", 1, gt`Conversation`);
   const [composerOverlayElement, setComposerOverlayElement] = useState<HTMLDivElement | null>(null);
   const [composerTimelineInset, setComposerTimelineInset] = useState(0);
+  /** From the top of the overlay down to the composer itself, past what stands over it. */
+  const [composerSurfaceOffset, setComposerSurfaceOffset] = useState(0);
   const composerTimelineInsetRef = useRef(0);
   const [composerReservedHeight, setComposerReservedHeight] = useState(0);
   const composerReservedHeightRef = useRef(0);
@@ -2858,6 +2860,13 @@ export default function ChatView(props: ChatViewProps) {
     const mainSurface = composerOverlayElement?.querySelector<HTMLElement>(
       '[data-chat-composer-main-surface="true"]',
     );
+    if (composerOverlayElement && mainSurface)
+      setComposerSurfaceOffset(
+        Math.round(
+          mainSurface.getBoundingClientRect().top -
+            composerOverlayElement.getBoundingClientRect().top,
+        ),
+      );
     const button =
       composerOverlayElement?.parentElement?.querySelector<HTMLElement>("[data-scroll-to-end]");
     const clearance =
@@ -4277,6 +4286,7 @@ export default function ChatView(props: ChatViewProps) {
               style={
                 {
                   "--chat-composer-overlay-height": `${isDraftHeroState ? 0 : composerTimelineInset}px`,
+                  "--chat-composer-surface-offset": `${composerSurfaceOffset}px`,
                 } as CSSProperties
               }
             >

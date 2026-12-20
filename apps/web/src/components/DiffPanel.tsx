@@ -1272,8 +1272,11 @@ export default function DiffPanel({
     threadRef,
     ignoreWhitespace: diffIgnoreWhitespace,
   });
-  // Only this scope's base is HEAD, so reverting here throws away no commit's work.
-  const canRevert = diffSelection.kind === "unstaged" && diffRevert.canRevert;
+  // Only where the base is HEAD, so reverting throws away no commit's work.
+  const canRevert =
+    (diffSelection.kind === "unstaged" ||
+      (diffSelection.kind === "branch" && selectedGitSource?.baseIsHead === true)) &&
+    diffRevert.canRevert;
   const revertDiffFile = useStableCallback((path: string) => {
     const file = renderableFiles.find((candidate) => resolveFileDiffPath(candidate) === path);
     if (file) void diffRevert.revert(file);

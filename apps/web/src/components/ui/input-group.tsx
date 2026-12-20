@@ -22,7 +22,7 @@ const inputGroupVariants = cva(
         popover:
           "dropdown-glass rounded-2xl **:[input]:ps-[calc(var(--radius-2xl)-1px)] has-[input:focus-visible,textarea:focus-visible]:ring-0 has-[input:focus-visible,textarea:focus-visible]:border-[color-mix(in_srgb,var(--contrast-foreground)_18%,transparent)]",
         ghost:
-          "border-transparent bg-transparent shadow-none hover:bg-muted/40 has-[input:focus-visible,textarea:focus-visible]:bg-background",
+          "border-transparent bg-foreground/7 shadow-none transition-colors hover:bg-foreground/10 has-[input:focus-visible,textarea:focus-visible]:bg-foreground/10",
       },
     },
   },

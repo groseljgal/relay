@@ -27,6 +27,7 @@ import { ProjectFavicon } from "../ProjectFavicon";
 import { RelayMark } from "../RelayMark";
 import { resolveSidebarFolderDot, resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { Collapsible, CollapsiblePanel } from "../ui/collapsible";
+import { RollingNumber } from "../ui/rolling-number";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ProjectFolderNameDialog } from "./ProjectFolderNameDialog";
 import {
@@ -331,7 +332,7 @@ const FolderMark = ({
 }) =>
   open ? (
     <span className="rail-folder-mark grid size-9 place-items-center rounded-xl">
-      <FolderIcon aria-hidden className="size-5" />
+      <FolderIcon aria-hidden className="size-5 fill-current text-primary" />
     </span>
   ) : (
     <span className="rail-folder-mark grid size-9 grid-cols-2 content-start gap-0.75 rounded-xl p-1">
@@ -469,7 +470,7 @@ function TileBadge({
         BADGE_TONE[dot],
       )}
     >
-      {count > 99 ? "99+" : count}
+      <RollingNumber value={count > 99 ? "99+" : String(count)} />
       {label}
     </span>
   );

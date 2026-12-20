@@ -877,15 +877,20 @@
   &.rail-folder-open {
     background: var(--skin-fill);
   }
+
+  /* The mark at the window's edge stands outside the folder, so only its height is cut. */
+  & [data-slot="collapsible-panel"] {
+    overflow: visible clip;
+  }
 }
 
 .rail-folder-mark {
-  background: var(--skin-control);
+  background: color-mix(in srgb, var(--primary) 24%, var(--skin-control));
   color: var(--sidebar-foreground);
   animation: rail-folder-mark 220ms var(--skin-ease);
 
   [data-rail-tile]:hover > & {
-    background: var(--skin-control-hover);
+    background: color-mix(in srgb, var(--primary) 32%, var(--skin-control-hover));
   }
 
   .rail-folder-open & {
@@ -1030,6 +1035,36 @@
 
 [data-dragging] > [data-rail-tile] > .project-mark {
   opacity: 0;
+}
+
+/* Digits roll to their new place. They are drawn by the style sheet, so the text stays one number. */
+.rolling-number {
+  position: relative;
+  display: inline-flex;
+  overflow: clip;
+  height: 1lh;
+
+  & [data-digit] {
+    height: 1lh;
+
+    &::before {
+      content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+      display: block;
+      white-space: pre;
+      transform: translateY(calc(var(--digit) * -1lh));
+      transition: transform 420ms var(--skin-ease);
+
+      @starting-style {
+        transform: translateY(calc((var(--digit) - 1) * -1lh));
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rolling-number [data-digit]::before {
+    transition: none;
+  }
 }
 
 /* Brought into view, a thread clears the fade under the project's services. */

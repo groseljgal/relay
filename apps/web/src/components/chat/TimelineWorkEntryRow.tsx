@@ -66,6 +66,7 @@ import { useEnvironmentQuerySelector } from "../../state/query";
 import { useTurnItemDetail } from "../../state/queries";
 import { workEntryDisplayLabel, workEntryReadOutput } from "./MessagesTimeline.logic";
 import { cn } from "~/lib/utils";
+import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { textDirection } from "~/textDirection";
 import type { MessageResolver } from "~/i18n/messages";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
@@ -93,6 +94,8 @@ import {
 } from "./TimelineWorkEntryRow.logic";
 import { inspectorHasDetail, inspectorRepeatsLabel } from "./V2ItemInspector.logic";
 
+/** Shorter than this, the time of a command is noise. */
+const SHOWN_DURATION_MS = 1_000;
 const NO_TARGET = Atom.make(null);
 const readShellTitle = (shell: { readonly title: string } | null) =>
   shell === null ? null : shell.title.trim();
@@ -718,6 +721,11 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       }
     : undefined;
 
+  const took =
+    payload && workLogEntryIsToolLike(workEntry) && payload.startedAt && payload.completedAt
+      ? DateTime.toEpochMillis(payload.completedAt) - DateTime.toEpochMillis(payload.startedAt)
+      : null;
+
   return (
     <WorkLogRow
       data-work-entry-id={workEntry.id}
@@ -815,6 +823,11 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       }
       trailing={
         <>
+          {took !== null && took >= SHOWN_DURATION_MS ? (
+            <span className="shrink-0 text-xs leading-6 text-muted-foreground tabular-nums">
+              {formatDuration(took, m)}
+            </span>
+          ) : null}
           {/* Notices skip the timestamp so hovering never moves Sign in. */}
           {item?.type !== "system_notice" ? (
             <TimelineRowTimestamp
