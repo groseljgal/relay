@@ -1383,6 +1383,16 @@ describe("MessagesTimeline messages", () => {
       const index = rowId === undefined ? undefined : state.indexByKey(rowId);
       return index === undefined ? 0 : state.sizeAtIndex(index);
     };
+    // Relay slides a thread in when it opens; measure where it comes to rest.
+    await vi.waitFor(() =>
+      expect(
+        document
+          .getAnimations()
+          .filter(
+            ({ effect }) => effect instanceof KeyframeEffect && effect.target?.contains(viewport),
+          ),
+      ).toEqual([]),
+    );
     const scrollTop = viewport.scrollTop;
     const collapsedHeight = disclosureHeight();
     const headerTop = header().getBoundingClientRect().top;
@@ -1470,6 +1480,7 @@ describe("MessagesTimeline citations", () => {
       activeRunningTurnId: null,
       timelineEntries: entries,
       timelineAnchorMessageId: null,
+      anchorRunSettled: false,
       setTimelineAnchor,
     });
     return (

@@ -65,9 +65,12 @@ export function SidebarStageBackdrop({ variant }: { variant: SidebarStageBackdro
   );
 }
 
-/** Moving light and a few stars along the window's top left. It ends above Search and runs out past the sidebar, behind the page. */
+/**
+ * T3 Code's starry night in Relay's blue, along the window's top left. The stars twinkle; it ends
+ * above the list and runs out past the sidebar, behind the page.
+ */
 export function NightSky() {
-  // It costs a tenth of a core while it moves, so it rests whenever another app is in front.
+  // Even a twinkle keeps the display drawing, so it rests whenever another app is in front.
   const inFront = useSyncExternalStore(
     subscribeDocumentActivity,
     () => getDocumentActivity().focused,
@@ -77,11 +80,9 @@ export function NightSky() {
       aria-hidden
       data-resting={inFront ? undefined : ""}
       data-stage-art="night-sky"
-      className="night-sky pointer-events-none absolute top-0 left-0 z-0 h-28 w-130 select-none overflow-hidden"
+      className="night-sky pointer-events-none absolute top-0 left-0 z-0 h-24 w-130 select-none overflow-hidden"
     >
-      <span className="night-light" />
-      <span className="night-light" />
-      <span className="night-light" />
+      <NightlySkyArt />
     </div>
   );
 }

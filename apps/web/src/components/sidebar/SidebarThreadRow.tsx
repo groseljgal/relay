@@ -1681,7 +1681,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           </span>
         );
       case "branch":
-        if (!checkoutThread.branch) return null;
+        // Conversations brought in from elsewhere have no branch. Their model keeps the line.
+        if (!checkoutThread.branch)
+          return variant === "folder-multiline" ? (
+            <span className="min-w-0 truncate text-secondary-label text-xs">{modelLabel}</span>
+          ) : null;
         return token.form === "compact" ? (
           compactBranch
         ) : (

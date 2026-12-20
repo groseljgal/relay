@@ -45,6 +45,7 @@ function Toggle({
     <TogglePrimitive
       className={cn(toggleVariants({ className, size, variant }))}
       data-slot="toggle"
+      data-variant={variant ?? "default"}
       {...props}
     />
   );

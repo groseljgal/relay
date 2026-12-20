@@ -1,0 +1,602 @@
+/* Relay's materials: how surfaces, controls and popups are built. The measures come from Affect UI's
+   free components (affectui.com, MIT), set on T3 Code's black and with Relay's one blue.
+
+   Everything here is laid over T3 Code's parts by their `data-slot`, outside any layer, so it wins
+   over their classes and an update of those files brings no conflicts. */
+
+:root {
+  --skin-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --skin-ring: rgb(0 0 0 / 6%);
+  --skin-card-ring: rgb(0 0 0 / 7%);
+  --skin-tray: #f0f0f0;
+  --skin-field: #ffffff;
+  --skin-line: #e6e6e8;
+  --skin-line-focus: rgb(0 96 226 / 70%);
+  --skin-glow: #f0f0f1;
+  --skin-glow-danger: #fdeceb;
+  --skin-fill: rgb(0 0 0 / 5%);
+  --skin-fill-pressed: rgb(0 0 0 / 8%);
+  --skin-control: #ffffff;
+  --skin-control-hover: #fafafa;
+  --skin-control-line: #e5e5e5;
+  --skin-control-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+  --skin-popup-shadow:
+    0 0 0 1px rgb(0 0 0 / 6%), 0 18px 40px -12px rgb(0 0 0 / 18%), 0 4px 12px -4px rgb(0 0 0 / 6%);
+  --skin-dialog-shadow:
+    0 0 0 1px rgb(0 0 0 / 4%), 0 24px 56px -12px rgb(0 0 0 / 28%), 0 6px 16px -6px rgb(0 0 0 / 8%);
+  --skin-pill: #ffffff;
+  --skin-pill-shadow: 0 0 0 0.5px rgb(0 0 0 / 8%), 0 1px 2px rgb(0 0 0 / 8%);
+  --skin-tip: #171717;
+  --skin-tip-ink: #ffffff;
+  --skin-tip-muted: rgb(255 255 255 / 72%);
+  --skin-tip-key: rgb(255 255 255 / 14%);
+  --skin-tip-shadow: 0 8px 20px -8px rgb(0 0 0 / 32%), 0 2px 6px -2px rgb(0 0 0 / 12%);
+  --skin-key: #ffffff;
+  --skin-key-ink: #616161;
+  --skin-key-line: #e3e3e3;
+  --skin-key-depth: #d9d9d9;
+  --skin-switch-off: #d8d8dc;
+  --skin-primary-ring: transparent;
+  --skin-primary-edge: linear-gradient(#5b8cfb, #2c62ea 45%, #1f4fcb);
+}
+
+.dark {
+  --skin-ring: rgb(255 255 255 / 6%);
+  --skin-card-ring: rgb(255 255 255 / 8%);
+  --skin-tray: #111113;
+  --skin-field: #19191b;
+  --skin-line: #2a2a2e;
+  --skin-line-focus: rgb(77 141 255 / 80%);
+  --skin-glow: #26262a;
+  --skin-glow-danger: #3b1c18;
+  --skin-fill: rgb(255 255 255 / 6%);
+  --skin-fill-pressed: rgb(255 255 255 / 10%);
+  --skin-control: #232326;
+  --skin-control-hover: #2a2a2d;
+  --skin-control-line: rgb(255 255 255 / 10%);
+  --skin-control-shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  --skin-popup-shadow: 0 0 0 1px rgb(255 255 255 / 6%), 0 18px 40px -12px rgb(0 0 0 / 60%);
+  --skin-dialog-shadow: 0 0 0 1px rgb(255 255 255 / 6%), 0 24px 56px -12px rgb(0 0 0 / 70%);
+  --skin-pill: #26262a;
+  --skin-pill-shadow: 0 0 0 1px rgb(255 255 255 / 6%), 0 1px 2px rgb(0 0 0 / 40%);
+  --skin-tip: #fafafa;
+  --skin-tip-ink: #171717;
+  --skin-tip-muted: rgb(0 0 0 / 60%);
+  --skin-tip-key: rgb(0 0 0 / 7%);
+  --skin-tip-shadow: 0 8px 20px -8px rgb(0 0 0 / 70%), 0 0 0 1px rgb(255 255 255 / 6%);
+  --skin-key: #232326;
+  --skin-key-ink: #a1a1a6;
+  --skin-key-line: #34343a;
+  --skin-key-depth: #1a1a1d;
+  --skin-switch-off: #3a3a3f;
+  --skin-primary-ring: rgb(0 0 0 / 60%);
+  --skin-primary-edge: linear-gradient(#86abff, #4a80f8 45%, #2453cf);
+}
+
+/* ---------- Buttons ---------- */
+
+[data-button] {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    scale 160ms var(--skin-ease);
+}
+[data-button]:is([data-size="default"], [data-size="icon"]) {
+  border-radius: 10px;
+}
+
+/* The primary keeps Relay's blue, built like theirs: lit from above, with a lighter top edge. */
+[data-button][data-variant="default"] {
+  border-color: transparent;
+  background:
+    linear-gradient(#3f78fb, #2a61ea) padding-box,
+    var(--skin-primary-edge) border-box;
+  box-shadow:
+    0 0 0 1px var(--skin-primary-ring),
+    0 2px 4px rgb(0 0 0 / 20%);
+}
+[data-button][data-variant="default"]:is(:hover, [data-pressed]):not(:disabled) {
+  background:
+    linear-gradient(#4d83ff, #336bf2) padding-box,
+    var(--skin-primary-edge) border-box;
+}
+
+[data-button]:is([data-variant="outline"], [data-variant="secondary"]) {
+  border-color: var(--skin-control-line);
+  background: var(--skin-control);
+  background-clip: padding-box;
+  box-shadow: var(--skin-control-shadow);
+}
+[data-button]:is([data-variant="outline"], [data-variant="secondary"]):is(
+    :hover,
+    [data-pressed],
+    [data-popup-open]
+  ):not(:disabled) {
+  background: var(--skin-control-hover);
+  background-clip: padding-box;
+}
+[data-button]:is([data-variant="outline"], [data-variant="secondary"])::before {
+  box-shadow: none;
+}
+
+[data-button]:is([data-variant="ghost"], [data-variant="ghost-muted"]):is(
+    :hover,
+    [data-popup-open]
+  ):not(:disabled) {
+  background: var(--skin-fill);
+}
+[data-button]:is([data-variant="ghost"], [data-variant="ghost-muted"])[data-pressed] {
+  background: var(--skin-fill-pressed);
+}
+
+/* Toggles in a bar rest like their icon buttons and light up when on. */
+[data-slot="toggle"][data-variant="ghost"] {
+  color: var(--muted-foreground);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+[data-slot="toggle"][data-variant="ghost"] svg {
+  opacity: 1;
+}
+[data-slot="toggle"][data-variant="ghost"]:hover {
+  background: var(--skin-fill);
+  color: var(--foreground);
+}
+[data-slot="toggle"][data-variant="ghost"][data-pressed] {
+  background: var(--skin-fill-pressed);
+  color: var(--foreground);
+}
+
+/* ---------- Switch between views ---------- */
+
+[data-slot="toggle-group"][data-variant="segmented"] {
+  border-radius: 9px;
+  background: var(--skin-fill);
+}
+[data-slot="toggle-group"][data-variant="segmented"] > [data-slot="toggle"] {
+  border-radius: 7px;
+}
+[data-slot="toggle-group"][data-variant="segmented"] > [data-slot="toggle"][data-pressed] {
+  background: var(--skin-pill);
+  box-shadow: var(--skin-pill-shadow);
+}
+
+/* ---------- Fields ---------- */
+
+[data-slot="input-control"].border:not([class*="border-transparent"]),
+[data-slot="select-trigger"].border-input,
+[data-slot="textarea-control"].border:not([class*="border-transparent"]),
+[data-slot="input-group"].border:not([class*="border-transparent"]) {
+  border-color: var(--skin-line);
+  border-radius: 9px;
+  background: var(--skin-field);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+[data-slot="input-control"].border:not([class*="border-transparent"])::before,
+[data-slot="select-trigger"].border-input::before,
+[data-slot="textarea-control"].border:not([class*="border-transparent"])::before,
+[data-slot="input-group"].border:not([class*="border-transparent"])::before {
+  box-shadow: none;
+}
+:is(
+    [data-slot="input-control"].border:not([class*="border-transparent"]),
+    [data-slot="textarea-control"].border:not([class*="border-transparent"]),
+    [data-slot="input-group"].border:not([class*="border-transparent"])
+  ):has(:focus-visible):not(:has([aria-invalid="true"])),
+[data-slot="select-trigger"].border-input:is(:focus-visible, [data-popup-open]) {
+  border-color: var(--skin-line-focus);
+  box-shadow: 0 0 0 1px var(--skin-line-focus);
+}
+
+/* A bare search has no line of its own until it is written in. */
+[data-slot="input-group"][class*="border-transparent"]:has(input:focus-visible) {
+  border-color: var(--skin-line-focus);
+  box-shadow: 0 0 0 1px var(--skin-line-focus);
+}
+
+/* On a raised surface a field is a step lighter than what it stands on. */
+.dark :is([data-slot$="dialog-popup"]:not([data-app-modal]), [data-slot="popover-popup"]) {
+  --skin-field: #232326;
+  --skin-line: #34343a;
+  --skin-control: #2a2a2d;
+  --skin-control-hover: #323236;
+}
+
+/* ---------- Popups ---------- */
+
+.dropdown-glass {
+  border-width: 0;
+  box-shadow: var(--skin-popup-shadow);
+}
+:is(
+  [data-slot="menu-popup"],
+  [data-slot="combobox-popup"],
+  [data-context-menu],
+  [data-slot="select-popup"],
+  [data-slot="select-popup"] > .dropdown-glass
+) {
+  border-radius: 14px;
+}
+[data-slot="popover-popup"].dropdown-glass {
+  border-radius: 16px;
+}
+
+/* Rows: 34px, 10px beside the text, 5px from the popup's edge, and 14 less 5 for their corners. */
+:is(
+    [data-slot="menu-popup"],
+    [data-slot="select-popup"],
+    [data-context-menu],
+    [data-slot="popover-popup"]
+  )
+  .popup-scroll {
+  --app-scrollbar-width: 5px;
+}
+:is(
+  [data-slot="menu-popup"] > .popup-scroll,
+  [data-slot="select-list"],
+  [data-context-menu] > .popup-scroll,
+  [data-model-picker-content].popup-scroll
+) {
+  padding: 5px 0 5px 5px;
+}
+:is(
+  [data-slot="menu-item"],
+  [data-slot="menu-checkbox-item"],
+  [data-slot="menu-radio-item"],
+  [data-slot="menu-sub-trigger"],
+  [data-slot="select-item"],
+  [data-context-menu] [role^="menuitem"],
+  [data-model-picker-content] :is([role^="menuitem"], button.w-full)
+):not([data-variant="ghost"], [data-density="touch"]) {
+  min-height: 34px;
+  padding-inline: 10px;
+  border-radius: 9px;
+}
+
+/* The searchable lists sit 4px from their popup's edge, so their corners are 14 less 4. */
+[data-slot="combobox-item"] {
+  min-height: 34px;
+  padding-inline: 11px;
+  border-radius: 10px;
+}
+
+/* Labels and icons stand on the same line as the text of the rows. */
+:is([data-slot="menu-label"], [data-slot="select-group-label"], [data-model-picker-content] h3) {
+  padding-inline: 10px;
+}
+:is(
+    [data-slot="menu-item"],
+    [data-slot="menu-sub-trigger"],
+    [data-slot="menu-radio-item"],
+    [data-slot="select-item"]
+  )
+  > svg:first-child {
+  margin-inline: 0;
+}
+
+/* The current row's icon lights up with it. Icons that bring a colour of their own keep it. */
+.popup-scroll
+  [data-highlighted]:not([data-variant="destructive"])
+  > svg:not([class*="text-"], [data-brand-icon]) {
+  color: var(--foreground);
+}
+
+/* The highlight is one shape that glides from row to row. It exists only while a row is current, so
+   it appears on the first one instead of flying in. */
+.popup-scroll {
+  position: relative;
+  isolation: isolate;
+  anchor-scope: --popup-row;
+}
+.popup-scroll
+  :is(
+    [data-highlighted],
+    [data-slot="command-item"][data-active],
+    [data-model-row]:is(:hover, :focus-visible)
+  ) {
+  anchor-name: --popup-row;
+}
+.popup-scroll:has(
+    [data-highlighted],
+    [data-slot="command-item"][data-active],
+    [data-model-row]:is(:hover, :focus-visible)
+  )::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: anchor(--popup-row top);
+  left: anchor(--popup-row left);
+  width: anchor-size(--popup-row width);
+  height: anchor-size(--popup-row height);
+  border-radius: 9px;
+  background: var(--skin-glow);
+  pointer-events: none;
+  transition:
+    top 180ms var(--skin-ease),
+    height 180ms var(--skin-ease),
+    background-color 180ms ease,
+    opacity 120ms ease;
+  @starting-style {
+    opacity: 0;
+  }
+}
+/* The palette tracks its own row, which can differ from the one under the pointer. */
+.popup-scroll:has([data-slot="command-item"][data-active])
+  [data-slot="command-item"]:not([data-active]) {
+  anchor-name: none;
+}
+.popup-scroll:has([data-highlighted][data-variant="destructive"])::before {
+  background: var(--skin-glow-danger);
+}
+.popup-scroll
+  :is(
+    [data-highlighted],
+    [data-slot="command-item"][data-active],
+    [data-model-row]:is(:hover, :focus-visible)
+  ):not([data-selected], [data-checked]) {
+  background: transparent !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .popup-scroll::before {
+    transition: none !important;
+  }
+}
+
+/* ---------- Dialogs: a card on a tray, the actions on the tray ---------- */
+
+.dialog-glass {
+  border-width: 0;
+  box-shadow: var(--skin-dialog-shadow);
+}
+:is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"]):has(
+    [data-slot$="dialog-header"]
+  ):has([data-slot$="dialog-footer"]) {
+  --dialog-card: 16px;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--skin-tray);
+
+  & [data-slot$="dialog-header"] {
+    border-radius: var(--dialog-card) var(--dialog-card) 0 0;
+    background: var(--popover);
+    &.p-6 {
+      padding: 18px 20px 12px;
+    }
+  }
+  &:not(:has([data-slot="dialog-panel"])) [data-slot$="dialog-header"] {
+    border-radius: var(--dialog-card);
+    &.p-6 {
+      padding-bottom: 20px;
+    }
+  }
+  & :has(> [data-slot="scroll-area-viewport"] [data-slot="dialog-panel"]) {
+    border-radius: 0 0 var(--dialog-card) var(--dialog-card);
+    background: var(--popover);
+  }
+  & [data-slot="dialog-panel"].p-6 {
+    padding: 4px 20px 20px;
+  }
+  & [data-slot$="dialog-footer"].px-6 {
+    padding: 8px 4px 4px;
+  }
+}
+:is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]).text-xl {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 550;
+}
+
+/* ---------- Tooltips read as labels: the page's own colours, turned over ---------- */
+
+[data-slot="tooltip-popup"]:not(
+  [data-variant="code"],
+  [data-variant="path"],
+  [data-variant="glass"]
+) {
+  --foreground: var(--skin-tip-ink);
+  --muted-foreground: var(--skin-tip-muted);
+  --contrast-foreground: var(--skin-tip-ink);
+  --contrast-muted-foreground: var(--skin-tip-muted);
+  --skin-key: var(--skin-tip-key);
+  --skin-key-ink: var(--skin-tip-muted);
+  --skin-key-line: transparent;
+  --skin-key-depth: transparent;
+  border-width: 0;
+  border-radius: 8px;
+  background: var(--skin-tip);
+  color: var(--skin-tip-ink);
+  box-shadow: var(--skin-tip-shadow);
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 500;
+}
+[data-slot="tooltip-popup"] > [data-slot="tooltip-viewport"] {
+  padding: 5px 9px;
+}
+
+/* ---------- Keys, badges, switches ---------- */
+
+[data-slot="kbd"] {
+  height: 18px;
+  min-width: 18px;
+  padding-inline: 5px;
+  border-width: 0;
+  border-radius: 5px;
+  background: var(--skin-key);
+  box-shadow:
+    inset 0 0 0 1px var(--skin-key-line),
+    0 1px 0 var(--skin-key-depth);
+  color: var(--skin-key-ink);
+  font-size: 11px;
+  line-height: 1;
+}
+
+[data-slot="badge"]:not([data-size="control"]) {
+  border-radius: 999px;
+  padding-inline: 7px;
+}
+
+[data-slot="switch"] {
+  width: 32px;
+  height: 20px;
+  padding: 2px;
+}
+[data-slot="switch"][data-unchecked] {
+  background: var(--skin-switch-off);
+}
+[data-slot="switch"] > [data-slot="switch-thumb"] {
+  width: 16px;
+  height: 16px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 20%);
+  transition:
+    translate 260ms var(--skin-ease),
+    scale 160ms var(--skin-ease);
+}
+[data-slot="switch"][data-checked] > [data-slot="switch-thumb"] {
+  translate: 12px;
+}
+[data-slot="switch"][data-size="sm"] {
+  width: 26px;
+  height: 16px;
+}
+[data-slot="switch"][data-size="sm"] > [data-slot="switch-thumb"] {
+  width: 12px;
+  height: 12px;
+}
+[data-slot="switch"][data-size="sm"][data-checked] > [data-slot="switch-thumb"] {
+  translate: 10px;
+}
+
+/* ---------- The window: cards with a hairline rim on a dark frame ---------- */
+
+@media (min-width: 48rem) {
+  main[data-slot="sidebar-inset"]:not([data-cards]),
+  main[data-cards] [data-preview-panel-mode="inline"]:not([data-workspace-unavailable]),
+  main[data-cards] [data-terminal-owner="drawer"],
+  [data-sites-page] {
+    outline: 1px solid var(--skin-card-ring);
+    outline-offset: -1px;
+  }
+  /* The thread's rim runs around its bar too, and ends above an open terminal. */
+  main[data-cards] [data-chat-body]::after {
+    content: "";
+    position: absolute;
+    z-index: 50;
+    inset: calc(-1 * var(--chat-header-height, 0px)) 0 0;
+    border: 1px solid var(--skin-card-ring);
+    border-radius: var(--frame-radius);
+    pointer-events: none;
+  }
+}
+
+/* Cards in a page: their own rim instead of a border, and the larger corner. */
+[data-slot="settings-group"].border,
+[data-slot="card"] {
+  border-color: transparent;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--skin-ring);
+}
+
+/* ---------- Composer and messages ---------- */
+
+/* The message box has the rim of a card; the rows above and below it stay bare. */
+[data-slot="composer-shell"] {
+  --composer-outline: var(--skin-ring);
+}
+
+/* Over the text it has to read as a button, not as a stain on it. */
+[data-scroll-to-end] {
+  border-color: transparent;
+  background: var(--popover);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--skin-popup-shadow);
+}
+/* The find bar takes the corner; a notice waits below it. */
+[data-chat-body]:has([data-thread-find-bar]) .chat-banner-lane {
+  top: 3rem;
+}
+
+/* ---------- Permissions: the check says which one is on, the highlight where you are ---------- */
+
+[data-composer-permissions] [data-slot="menu-radio-item"][data-checked]:not([data-highlighted]) {
+  background: transparent;
+}
+[data-composer-permissions] [data-slot="menu-radio-item"] svg {
+  margin-inline: 0;
+}
+
+/* ---------- Terminal ---------- */
+
+/* The text stands as far from the card's edge as it does in a bar. */
+[data-terminal-owner="drawer"] [data-terminal-panes] {
+  padding: 8px;
+}
+/* Its buttons lie over the first line, so they come when the pointer or the keyboard is there. */
+[data-terminal-toolbar] {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+[data-thread-terminal-drawer]:is(:hover, :has([data-terminal-toolbar] :focus-visible))
+  [data-terminal-toolbar] {
+  opacity: 1;
+}
+[data-terminal-toolbar] > div {
+  gap: 2px;
+  padding: 2px;
+  border-color: transparent;
+  border-radius: 9px;
+  background: var(--popover);
+  box-shadow: var(--skin-popup-shadow);
+}
+[data-terminal-toolbar] > div > .w-px {
+  display: none;
+}
+[data-terminal-toolbar] button {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 7px;
+  place-items: center;
+}
+
+/* ---------- The side panel in a narrow window is the same card ---------- */
+
+[data-slot="sheet-popup"]:has([data-preview-panel-mode]) {
+  margin: 6px;
+  height: calc(100% - 12px);
+  max-height: calc(100% - 12px);
+  border-width: 0;
+  border-radius: 12px;
+  box-shadow: var(--skin-dialog-shadow);
+  overflow: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-button],
+  [data-slot="toggle"],
+  [data-slot="switch"] > [data-slot="switch-thumb"],
+  [data-terminal-toolbar] {
+    transition: none;
+  }
+}
+
+/* ---------- Sidebar ---------- */
+
+/* One project: its threads start where its services do. */
+[data-one-project] [data-testid="sidebar-row-folder"] {
+  padding-inline-start: 0.625rem;
+}
+/* The shelves follow the threads instead of standing at the foot of the window. */
+[data-one-project] li.mt-auto {
+  margin-top: 0.5rem;
+}

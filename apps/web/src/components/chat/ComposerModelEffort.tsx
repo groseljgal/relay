@@ -286,7 +286,7 @@ function EffortLevels(props: { traits: TraitsSelectionInput }) {
           return value ? (
             <div key={descriptor.id}>
               <div className={COLUMN_LABEL}>{descriptor.label}</div>
-              <div className="px-2 pb-1.5 text-muted-foreground/80 text-xs">{value}</div>
+              <div className="px-2.5 pb-1.5 text-muted-foreground/80 text-xs">{value}</div>
             </div>
           ) : null;
         })}
@@ -359,7 +359,7 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
   return (
     <div role="radiogroup" aria-label={descriptor.label} className="flex flex-col gap-0.5">
       {locked ? (
-        <div className="px-2 pb-1.5 text-muted-foreground/80 text-xs">
+        <div className="px-2.5 pb-1.5 text-muted-foreground/80 text-xs">
           {messages(ULTRATHINK_IN_BODY_NOTE)}
         </div>
       ) : null}
@@ -540,7 +540,7 @@ function OptionSwitchRow(props: {
 
 function NoEffortRow() {
   return (
-    <div className="flex h-8 items-center px-2 text-muted-foreground text-sm">
+    <div className="flex h-8 items-center px-2.5 text-muted-foreground text-sm">
       <T>No effort levels</T>
     </div>
   );
@@ -553,7 +553,7 @@ function MenuSwitchRow(props: {
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm text-foreground transition-colors duration-quick hover:bg-foreground/[0.09] has-focus-visible:bg-foreground/[0.09]">
+    <label className="flex h-8.5 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-sm text-foreground transition-colors duration-quick hover:bg-foreground/[0.09] has-focus-visible:bg-foreground/[0.09]">
       <span className="min-w-0 flex-1 truncate">{props.label}</span>
       {props.icon}
       <Switch
@@ -592,7 +592,7 @@ export function ComposerModelOptions(props: { traits: TraitsSelectionInput }) {
   return (
     <>
       {effort?.kind === "select" && levels.length > 1 ? (
-        <div className="px-2 pt-3 pb-1">
+        <div className="px-2.5 pt-3 pb-1">
           <div className="flex items-baseline justify-between text-sm">
             <span className="text-muted-foreground">
               {gt({ context: "heading for reasoning effort levels" })`Effort`}

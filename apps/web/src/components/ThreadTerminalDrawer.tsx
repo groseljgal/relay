@@ -1511,7 +1511,7 @@ interface ThreadTerminalDrawerProps {
 
 function FloatingTerminalToolbar({ children }: { children: ReactNode }) {
   return (
-    <div className="pointer-events-none absolute right-2 top-2 z-20">
+    <div data-terminal-toolbar className="pointer-events-none absolute right-2 top-2 z-20">
       <div className="pointer-events-auto inline-flex items-center overflow-hidden rounded-md border border-border/80 bg-background shadow-xs">
         {children}
       </div>
@@ -2208,7 +2208,7 @@ export default function ThreadTerminalDrawer({
             hasTerminalSidebar && "gap-1.5",
           )}
         >
-          <div className="min-w-0 flex-1">
+          <div data-terminal-panes className="min-w-0 flex-1">
             <TerminalSplitPanes
               terminalIds={visibleTerminalIds}
               splitDirection={splitDirection}

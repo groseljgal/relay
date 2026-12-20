@@ -1226,6 +1226,8 @@ export type ResponseStreamingMode = typeof ResponseStreamingMode.Type;
 export const ProjectLink = Schema.Struct({
   url: TrimmedNonEmptyString,
   name: Schema.optionalKey(TrimmedNonEmptyString),
+  /** A site every project starts with, taken off this one. */
+  hidden: Schema.optionalKey(Schema.Boolean),
 });
 export type ProjectLink = typeof ProjectLink.Type;
 

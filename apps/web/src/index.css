@@ -1,6 +1,7 @@
 /* Clerk injects its component styles into the clerk layer (clerkAppearance.cssLayerName). */
 @layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
+@import "./relay-skin.css";
 /* The terminal surface builds its DOM with utility classes from the shared package. */
 @source "../../../packages/terminal-ghostty/src";
 
@@ -118,6 +119,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     var(--sidebar)
   );
   --sidebar-row-content-inset: 0.625rem;
+  --sidebar-rail-width: 3.5rem;
   --command-shell-inset: 0.5rem;
   --command-content-inset: 1rem;
   --floating-content-inset: 0.75rem;
@@ -168,13 +170,13 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   @variant md {
     --frame-gap: 6px;
     /* Concentric with the 16px corner of a macOS window. */
-    --frame-radius: 10px;
+    --frame-radius: 12px;
   }
 
   @variant dark {
     --appearance-contrast-target: white;
     /* One small step above the black page. */
-    --frame: #0c0c0c;
+    --frame: #050506;
     --app-scrollbar-thumb: rgb(255 255 255 / 36%);
     --app-scrollbar-thumb-hover: rgb(255 255 255 / 45%);
     --glass-blur: 16px;
@@ -749,23 +751,30 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 }
 
-/* Northern light along the top of the window: three lights that drift past each other, under two
-   sheets of stars. An endless smooth animation redraws at the display's full rate and cost a third
-   of a core at rest, so everything moves in steps of an eighth of a second, all on the same beat: an
-   animation off the beat adds redraws of its own. Only transform and opacity change. The masks let the light run out to nothing, so no edge ever shows. */
+/* T3 Code's starry night in Relay's blue. Two sheets of stars twinkle over the drawn ones, in steps:
+   an endless smooth animation redraws at the display's full rate and cost a third of a core at rest. */
 @utility night-sky {
   --night-star: rgb(255 255 255 / 85%);
+  --stage-night-bottom: #060b24;
+  --stage-night-mid: #0c1f6b;
+  --stage-night-top: #1c3fb6;
+  --stage-night-highlight: #7ab4ff;
+  --stage-night-secondary: #3f62f2;
+  --stage-night-tertiary: #2a3fd0;
+  --stage-night-line: #e6edff;
+  --stage-night-sparkle: #cfdcff;
+  --stage-night-glow-highlight: #5b95ff;
+  --stage-night-glow-secondary: #2d55e8;
   mask-image:
     linear-gradient(
       to bottom,
       black,
-      rgb(0 0 0 / 78%) 22%,
-      rgb(0 0 0 / 46%) 46%,
-      rgb(0 0 0 / 18%) 68%,
-      rgb(0 0 0 / 5%) 86%,
-      transparent
+      rgb(0 0 0 / 86%) 28%,
+      rgb(0 0 0 / 36%) 62%,
+      rgb(0 0 0 / 8%) 82%,
+      transparent 96%
     ),
-    linear-gradient(to right, black 40%, rgb(0 0 0 / 55%) 66%, rgb(0 0 0 / 15%) 88%, transparent);
+    linear-gradient(to right, black 58%, transparent);
   mask-composite: intersect;
   /* Past the sidebar it shows only in the window's frame, around the page's rounded corner. */
   clip-path: shape(
@@ -781,8 +790,17 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   );
 
   @variant not-dark {
-    --night-star: rgb(26 69 209 / 50%);
-    opacity: 0.55;
+    --night-star: rgb(255 255 255 / 90%);
+    --stage-night-bottom: #e9f0ff;
+    --stage-night-mid: #c3d6ff;
+    --stage-night-top: #8fb2ff;
+    --stage-night-highlight: #ffffff;
+    --stage-night-secondary: #f3f7ff;
+    --stage-night-tertiary: #dbe6ff;
+    --stage-night-line: #ffffff;
+    --stage-night-sparkle: #ffffff;
+    --stage-night-glow-highlight: #ffffff;
+    --stage-night-glow-secondary: #c9daff;
   }
 
   &[data-resting]::before,
@@ -825,103 +843,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       radial-gradient(circle at 301px 12px, var(--night-star) 0.6px, transparent 1.2px);
     animation-duration: 7s;
     animation-delay: -3s;
-  }
-}
-
-@utility night-light {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    var(--light),
-    color-mix(in srgb, var(--light) 62%, transparent) 34%,
-    color-mix(in srgb, var(--light) 26%, transparent) 62%,
-    color-mix(in srgb, var(--light) 7%, transparent) 84%,
-    transparent
-  );
-  will-change: transform;
-
-  &:nth-child(1) {
-    --light: rgb(38 84 236 / 92%);
-    inset: -110% auto auto -22%;
-    width: 78%;
-    height: 220%;
-    animation: night-drift-right 13s infinite alternate both;
-  }
-  &:nth-child(2) {
-    --light: rgb(52 60 228 / 78%);
-    inset: -120% auto auto 22%;
-    width: 80%;
-    height: 215%;
-    animation: night-drift-left 17s infinite alternate both;
-  }
-  &:nth-child(3) {
-    --light: rgb(122 184 255 / 72%);
-    inset: -78% auto auto 2%;
-    width: 42%;
-    height: 118%;
-    animation: night-drift-across 11s infinite alternate both;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-/* Slow at both ends and quicker between, in steps: an easing curve cannot be stepped itself. */
-@keyframes night-drift-right {
-  from {
-    transform: translateX(-4%);
-    animation-timing-function: steps(26);
-  }
-  25% {
-    transform: translateX(1%) scale(1.03);
-    animation-timing-function: steps(52);
-  }
-  75% {
-    transform: translateX(17%) scale(1.12, 1.06);
-    animation-timing-function: steps(26);
-  }
-  to {
-    transform: translateX(22%) scale(1.15, 1.08);
-  }
-}
-@keyframes night-drift-left {
-  from {
-    transform: translateX(8%) scale(1.1, 1);
-    animation-timing-function: steps(34);
-  }
-  25% {
-    transform: translateX(4%) scale(1.07, 1);
-    animation-timing-function: steps(68);
-  }
-  75% {
-    transform: translateX(-14%) scale(0.98, 1.08);
-    animation-timing-function: steps(34);
-  }
-  to {
-    transform: translateX(-18%) scale(0.95, 1.1);
-  }
-}
-@keyframes night-drift-across {
-  from {
-    transform: translateX(-12%);
-    opacity: 0.45;
-    animation-timing-function: steps(22);
-  }
-  25% {
-    transform: translateX(4%);
-    opacity: 0.7;
-    animation-timing-function: steps(44);
-  }
-  75% {
-    transform: translateX(62%);
-    opacity: 1;
-    animation-timing-function: steps(22);
-  }
-  to {
-    transform: translateX(78%);
-    opacity: 0.8;
   }
 }
 
@@ -1619,11 +1540,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     color-scheme: dark;
     /* Each step up is a little lighter: page, card, popover, then the composer and your messages. */
     --background: #000;
-    --surface-raised: #111111;
-    --foreground: var(--color-neutral-100);
-    --card: #111111;
+    --surface-raised: #111113;
+    --foreground: #ededed;
+    --card: #111113;
     --card-foreground: var(--color-neutral-100);
-    --popover: #181818;
+    --popover: #19191b;
     --popover-foreground: var(--color-neutral-100);
     --primary: #2d67f2;
     --secondary: --alpha(var(--color-white) / 3%);
@@ -1632,11 +1553,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --muted-foreground: var(--color-neutral-400);
     --accent: --alpha(var(--color-white) / 4%);
     --accent-foreground: var(--color-neutral-100);
-    --message-surface: #1e1e1e;
-    --composer: #1c1c1c;
-    --composer-shelf: #101010;
-    --composer-control: #333333;
-    --composer-control-hover: #454545;
+    --message-surface: #1f1f22;
+    --composer: #19191b;
+    --composer-shelf: #0e0e10;
+    --composer-control: #2f2f33;
+    --composer-control-hover: #3a3a3f;
     --error: color-mix(in srgb, var(--color-red-500) 90%, var(--color-white));
     --error-foreground: var(--color-red-400);
     --tool-error-icon: #fca5a5;
@@ -1770,6 +1691,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
   main[data-cards] > [data-workspace-columns] {
     background: none;
+    /* Keeps the layers of a site, its divider and the rims to themselves, below every dialog. */
+    isolation: isolate;
   }
   main[data-cards] [data-chat-column] {
     background: var(--background);
@@ -2960,7 +2883,6 @@ code {
    no layout change. */
 @media (prefers-reduced-motion: no-preference) {
   .chat-markdown[data-streaming] > *,
-  .chat-markdown[data-streaming] .chat-markdown-shiki,
   .chat-markdown[data-streaming] .chat-markdown-mermaid {
     transition: opacity 600ms ease-out;
 

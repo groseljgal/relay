@@ -312,7 +312,7 @@ export function showContextMenuFallback<T extends string>(
 
         if (item.header === true) {
           const header = document.createElement("div");
-          header.className = "px-2 py-1.5 font-medium text-muted-foreground text-xs";
+          header.className = "px-2.5 py-1.5 font-medium text-muted-foreground text-xs";
           header.textContent = item.label;
           inner.appendChild(header);
           continue;
@@ -334,11 +334,12 @@ export function showContextMenuFallback<T extends string>(
         button.className = isDisabled
           ? `${rowBase} pointer-events-none cursor-not-allowed text-muted-foreground opacity-64`
           : isLeafDestructive
-            ? `${rowBase} text-destructive-foreground hover:bg-destructive/10 hover:text-destructive-foreground`
-            : `${rowBase} text-foreground hover:bg-accent hover:text-accent-foreground`;
+            ? `${rowBase} text-destructive-foreground`
+            : `${rowBase} text-foreground`;
         button.style.cssText =
-          "display:flex;width:100%;min-height:2rem;align-items:center;gap:0.5rem;border:0;border-radius:var(--radius-lg);background:transparent;padding:0.25rem 0.5rem;color:var(--contrast-foreground);font-family:var(--font-sans,system-ui,sans-serif);font-size:0.875rem;line-height:1.25rem;text-align:left;cursor:default;";
+          "display:flex;width:100%;min-height:2.125rem;align-items:center;gap:0.5rem;border:0;border-radius:9px;background:transparent;padding:0.25rem 0.625rem;color:var(--contrast-foreground);font-family:var(--font-sans,system-ui,sans-serif);font-size:0.875rem;line-height:1.25rem;text-align:left;cursor:default;";
         if (isLeafDestructive) {
+          button.dataset.variant = "destructive";
           button.style.color = "var(--destructive-foreground)";
         }
         if (isDisabled) {
@@ -409,11 +410,8 @@ export function showContextMenuFallback<T extends string>(
           let isFocused = false;
           const updateHighlight = () => {
             const isHighlighted = isHovered || isFocused;
-            button.style.background = isHighlighted
-              ? isLeafDestructive
-                ? "color-mix(in srgb, var(--destructive) 10%, transparent)"
-                : "var(--accent)"
-              : "transparent";
+            // The popup draws the highlight itself, so one shape glides between the rows.
+            button.toggleAttribute("data-highlighted", isHighlighted);
             button.style.color = isHighlighted
               ? isLeafDestructive
                 ? "var(--destructive-foreground)"
@@ -533,7 +531,8 @@ export function showContextMenuFallback<T extends string>(
           });
           button.addEventListener("blur", () => {
             isFocused = false;
-            updateHighlight();
+            // After the next row has taken the focus, so the highlight never goes missing between them.
+            queueMicrotask(updateHighlight);
           });
 
           if (hasChildren) {

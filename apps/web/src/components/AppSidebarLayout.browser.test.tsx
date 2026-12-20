@@ -22,8 +22,8 @@ vi.mock(import("./Sidebar"), () => ({ default: (() => null) as never }));
 import { AppSidebarLayout } from "./AppSidebarLayout";
 
 describe("sidebar toggle shortcut", () => {
-  it("leaves the key to a focused terminal when its rule excludes terminalFocus", async () => {
-    await page.viewport(1280, 800);
+  it("opens the sidebar of a narrow window, never from a focused terminal, and folds no other", async () => {
+    await page.viewport(700, 800);
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
     await using screen = await render(
       <AppSidebarLayout>
@@ -35,17 +35,26 @@ describe("sidebar toggle shortcut", () => {
     );
     const wrapper = screen.container.querySelector('[data-slot="sidebar-wrapper"]')!;
 
+    const state = () => wrapper.getAttribute("data-sidebar-state");
+
     await userEvent.click(screen.getByRole("textbox", { name: "Terminal input" }));
     await userEvent.keyboard("{Control>}b{/Control}");
-    expect(wrapper.getAttribute("data-sidebar-state")).toBe("expanded");
+    expect(state()).toBe("collapsed");
 
     await userEvent.click(screen.getByRole("button", { name: "Outside" }));
     await userEvent.keyboard("{Control>}b{/Control}");
-    await vi.waitFor(() => expect(wrapper.getAttribute("data-sidebar-state")).toBe("collapsed"));
+    await vi.waitFor(() => expect(state()).toBe("expanded"));
+
+    await page.viewport(1280, 800);
+    await vi.waitFor(() =>
+      expect(screen.container.querySelector('[data-sidebar="trigger"]')).toBeNull(),
+    );
+    await userEvent.keyboard("{Control>}b{/Control}");
+    expect(state()).toBe("expanded");
   });
 
-  it("aligns the sidebar toggle icon with the sidebar icon column on Linux", async () => {
-    await page.viewport(1280, 800);
+  it("aligns the sidebar toggle icon with the sidebar icon column in a narrow window", async () => {
+    await page.viewport(375, 800);
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
     document.documentElement.classList.add("wco");
     const previousFontSize = document.documentElement.style.fontSize;
@@ -70,18 +79,6 @@ describe("sidebar toggle shortcut", () => {
         '[data-sidebar="trigger"] svg',
       )!;
       const footerIcon = screen.container.querySelector<SVGElement>('[data-testid="footer-icon"]')!;
-
-      for (const fontSize of [16, 18]) {
-        document.documentElement.style.fontSize = `${fontSize}px`;
-        await vi.waitFor(() => {
-          const triggerRect = triggerIcon.getBoundingClientRect();
-          const footerRect = footerIcon.getBoundingClientRect();
-          expect(triggerRect.left + triggerRect.width / 2).toBeCloseTo(
-            footerRect.left + footerRect.width / 2,
-            1,
-          );
-        });
-      }
 
       document.documentElement.style.fontSize = "16px";
       await page.viewport(375, 800);

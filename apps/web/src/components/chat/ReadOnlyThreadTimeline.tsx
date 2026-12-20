@@ -90,6 +90,7 @@ export function ReadOnlyThreadTimeline(props: {
     activeRunningTurnId: runningRunId,
     timelineEntries: entries,
     timelineAnchorMessageId: null,
+    anchorRunSettled: false,
     setTimelineAnchor: ignore,
   });
   const scrollToEnd = useStableCallback(() => follow.scrollToEnd(true));

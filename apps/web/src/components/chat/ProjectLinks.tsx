@@ -1,9 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts";
+import { faviconUrlForOrigin } from "@t3tools/shared/favicon";
 import { T, useGT } from "gt-react";
-import { FigmaIcon, FolderIcon, GithubIcon } from "lucide-react";
+import { FigmaIcon, FolderIcon, GithubIcon, GlobeIcon } from "lucide-react";
 import { useState } from "react";
+import { cn } from "../../lib/utils";
 import { serverEnvironment } from "../../state/server";
+import { useAtomCommand } from "../../state/use-atom-command";
 import type { Icon } from "../Icons";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { Button } from "../ui/button";
@@ -17,25 +20,38 @@ import {
 } from "../ui/dialog";
 import { Input } from "../ui/input";
 import {
-  parseToolUrl,
-  type ProjectTool,
-  type ProjectToolName,
+  type KnownService,
+  parseLinkUrl,
+  type ProjectService,
   projectLinksKey,
-  resolveProjectTools,
+  resolveProjectServices,
+  saveProjectService,
 } from "./ProjectLinks.logic";
 
-export interface ToolsProject {
+export interface ServicesProject {
   readonly workspaceRoot: string;
   readonly isScratch?: boolean | undefined;
-  readonly repositoryIdentity?: Parameters<typeof resolveProjectTools>[0];
+  readonly repositoryIdentity?: Parameters<typeof resolveProjectServices>[0];
 }
 
-export function useProjectTools(environmentId: EnvironmentId, project: ToolsProject) {
+export function useProjectServices(environmentId: EnvironmentId, project: ServicesProject) {
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(environmentId));
+  const updateSettings = useAtomCommand(serverEnvironment.updateSettings, {
+    label: "save project links",
+  });
   // Every thread without a project has its own folder; they share one set of addresses.
   const key = project.isScratch ? "no-project" : projectLinksKey(project);
   const saved = settings?.projectLinks[key];
-  return { key, saved, tools: resolveProjectTools(project.repositoryIdentity, saved) };
+  return {
+    key,
+    services: resolveProjectServices(project.repositoryIdentity, saved),
+    /** Adds with no `service`, takes off with no `next`. */
+    save: (service: ProjectService | null, next: { name: string; url: string } | null) =>
+      void updateSettings({
+        environmentId,
+        input: { patch: { projectLinks: { [key]: saveProjectService(saved, service, next) } } },
+      }),
+  };
 }
 
 const outline = {
@@ -59,12 +75,38 @@ const SupabaseIcon: Icon = (props) => (
   </svg>
 );
 
-export const TOOL_ICON: Record<ProjectToolName, Icon> = {
+const KNOWN_ICON: Record<KnownService, Icon> = {
   GitHub: GithubIcon,
   Vercel: VercelIcon,
   Supabase: SupabaseIcon,
   Figma: FigmaIcon,
 };
+
+/** The service's own mark; for one the user added, the icon its site serves. */
+export function ServiceIcon({
+  service,
+  className,
+}: {
+  readonly service: Pick<ProjectService, "known" | "url">;
+  readonly className?: string;
+}) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (service.known) {
+    const Known = KNOWN_ICON[service.known];
+    return <Known aria-hidden className={cn("size-4 shrink-0", className)} />;
+  }
+  const favicon = URL.canParse(service.url) ? faviconUrlForOrigin(service.url) : null;
+  return favicon === null || favicon === failed ? (
+    <GlobeIcon aria-hidden className={cn("size-4 shrink-0", className)} />
+  ) : (
+    <img
+      alt=""
+      src={favicon}
+      className="size-4 shrink-0 rounded-sm"
+      onError={() => setFailed(favicon)}
+    />
+  );
+}
 
 /** The project a started thread belongs to, where a new thread has its project picker. */
 export function ComposerProjectName({
@@ -86,23 +128,29 @@ export function ComposerProjectName({
   );
 }
 
-/** Sets which page of a site belongs to the project. Starts from the page now open. */
-export function ToolAddressDialog({
-  tool,
-  inProject,
+/** Adds a service to the project, or changes the name and the page of one it has. */
+export function ServiceDialog({
+  service,
+  projectName,
   onSave,
   onClose,
 }: {
-  readonly tool: ProjectTool;
-  readonly inProject: boolean;
-  readonly onSave: (url: string) => void;
+  readonly service: ProjectService | null;
+  /** Null without a project. */
+  readonly projectName: string | null;
+  readonly onSave: (next: { name: string; url: string } | null) => void;
   readonly onClose: () => void;
 }) {
   const gt = useGT();
   const [open, setOpen] = useState(true);
-  const [address, setAddress] = useState(tool.url);
-  const url = parseToolUrl(tool.name, address);
-  const wrongSite = url === null && address.trim() !== "";
+  const [name, setName] = useState(service?.name ?? "");
+  const [address, setAddress] = useState(service?.url ?? "");
+  const url = parseLinkUrl(address);
+  const incomplete = url === null && address.trim() !== "";
+  const finish = (next: { name: string; url: string } | null) => {
+    onSave(next);
+    setOpen(false);
+  };
   return (
     <Dialog
       open={open}
@@ -114,37 +162,66 @@ export function ToolAddressDialog({
           className="flex min-h-0 flex-col"
           onSubmit={(event) => {
             event.preventDefault();
-            if (url === null) return;
-            onSave(url);
-            setOpen(false);
+            if (url !== null)
+              finish({ name: name.trim() || new URL(url).hostname.replace(/^www\./, ""), url });
           }}
         >
           <DialogHeader>
             <DialogTitle>
-              {inProject ? gt`${{ site: tool.name }} page of this project` : tool.name}
+              {service === null
+                ? projectName === null
+                  ? gt`Add a service`
+                  : gt`Add a service to ${{ project: projectName }}`
+                : projectName === null
+                  ? service.name
+                  : gt`${{ service: service.name }} of ${{ project: projectName }}`}
             </DialogTitle>
           </DialogHeader>
           <DialogPanel>
-            <Input
-              autoFocus
-              aria-label={gt`Address`}
-              aria-invalid={wrongSite || undefined}
-              aria-describedby={wrongSite ? "site-address-hint" : undefined}
-              spellCheck={false}
-              value={address}
-              onChange={(event) => setAddress(event.target.value)}
-              onFocus={(event) => event.currentTarget.select()}
-            />
-            <p id="site-address-hint" className="mt-2 min-h-5 text-sm text-muted-foreground">
-              {wrongSite ? gt`This has to be an address on ${{ site: tool.name }}.` : null}
-            </p>
+            <label className="flex flex-col gap-1.5 text-sm font-medium">
+              <T>Name</T>
+              <Input
+                autoFocus={service === null}
+                value={name}
+                placeholder={gt`Linear`}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm font-medium">
+              <T>Address</T>
+              <Input
+                autoFocus={service !== null}
+                aria-invalid={incomplete || undefined}
+                aria-describedby={incomplete ? "service-address-hint" : undefined}
+                spellCheck={false}
+                value={address}
+                placeholder="linear.app/team"
+                onChange={(event) => setAddress(event.target.value)}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+            </label>
+            {incomplete ? (
+              <p id="service-address-hint" className="text-sm text-muted-foreground">
+                <T>This is not a web address yet.</T>
+              </p>
+            ) : null}
           </DialogPanel>
           <DialogFooter>
+            {service === null ? null : (
+              <Button
+                type="button"
+                variant="ghost-destructive"
+                className="sm:me-auto"
+                onClick={() => finish(null)}
+              >
+                <T>Remove</T>
+              </Button>
+            )}
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               <T>Cancel</T>
             </Button>
             <Button type="submit" disabled={url === null}>
-              <T>Save</T>
+              {service === null ? <T>Add</T> : <T>Save</T>}
             </Button>
           </DialogFooter>
         </form>

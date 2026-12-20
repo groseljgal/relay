@@ -160,6 +160,8 @@ interface TimelineFollowInput {
   readonly activeRunningTurnId: RunId | null;
   readonly timelineEntries: ReadonlyArray<TimelineEntry>;
   readonly timelineAnchorMessageId: MessageId | null;
+  /** The turn whose message stands at the top has ended. */
+  readonly anchorRunSettled: boolean;
   readonly setTimelineAnchor: Dispatch<SetStateAction<TimelineAnchor>>;
 }
 
@@ -220,6 +222,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     activeRunningTurnId,
     timelineEntries,
     timelineAnchorMessageId,
+    anchorRunSettled,
     setTimelineAnchor,
   } = input;
   const [visitState, setVisit] = useState<TimelineFollowVisit>(() => ({
@@ -622,6 +625,25 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     timelineEntries,
     timelineLiveFollowEnabled,
   ]);
+
+  // The list never recomputes the space it keeps below an anchored turn, so the anchor has to go
+  // once the turn ends. An answer longer than the window is being read from its top by then:
+  // following the end would throw the reader to the bottom, so following stops where they are.
+  const releaseSettledAnchor = useStableCallback(() => {
+    if (
+      readFollow().mode === "following" &&
+      resolveTimelineIsAtEnd(legendListRef.current?.getState()) === false
+    ) {
+      releaseFollowForNavigation();
+      followStore.dispatch(visit, { type: "leftEnd" });
+      visitScroll().showScrollDebouncer.maybeExecute();
+    }
+    setTimelineAnchor(releaseChatTimelineAnchor);
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- needs the list's measured position in the commit that ends the turn, before the list can pin its end
+  useLayoutEffect(() => {
+    if (anchorRunSettled) releaseSettledAnchor();
+  }, [anchorRunSettled, releaseSettledAnchor]);
 
   /** Arms the anchor for a message the user just sent, before its run exists. */
   const anchorNewTurn = (threadKey: string, messageId: MessageId) => {

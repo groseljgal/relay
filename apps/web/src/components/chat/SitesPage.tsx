@@ -22,19 +22,22 @@ import { useStableCallback } from "../../hooks/useStableCallback";
 import { cn } from "../../lib/utils";
 import { rightPanelHostRef, useRightPanelStore } from "../../rightPanelStore";
 import { useSitesPageStore } from "../../sitesPageStore";
-import { serverEnvironment } from "../../state/server";
-import { useAtomCommand } from "../../state/use-atom-command";
 import { COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS } from "../../workspaceTitlebar";
 import { previewBridge } from "../preview/previewBridge";
 import { RightPanelResizeHandle } from "../preview/RightPanelResizeHandle";
 import { useAttachAnnotation } from "../preview/useAttachAnnotation";
-import type { Icon } from "../Icons";
+import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { isAppModalPage } from "../sidebar/mainAppLocation";
-import { TOOL_ICON, ToolAddressDialog, type ToolsProject, useProjectTools } from "./ProjectLinks";
-import type { ProjectTool, ProjectToolName } from "./ProjectLinks.logic";
+import {
+  ServiceDialog,
+  ServiceIcon,
+  type ServicesProject,
+  useProjectServices,
+} from "./ProjectLinks";
+import { learnServicePage, type ProjectService, serviceEntryUrl } from "./ProjectLinks.logic";
 
 interface Page {
   readonly id: string;
@@ -45,7 +48,7 @@ interface Page {
 const MAX_LOADED_PAGES = 6;
 
 /**
- * The project's own sites, as a page over the thread. The thread can show beside it, on the right,
+ * The project's connected services, as a page over the thread. The thread can show beside it, on the right,
  * to ask for help. Its pages share the browser's sign-ins, and no agent drives them.
  */
 export function SitesPage({
@@ -55,19 +58,16 @@ export function SitesPage({
   rightPanelOpen,
 }: {
   readonly threadRef: ScopedThreadRef;
-  readonly project: ToolsProject;
+  readonly project: ServicesProject & { readonly title: string };
   /** No room for the thread beside the site. */
   readonly narrow: boolean;
   readonly rightPanelOpen: boolean;
 }) {
   const gt = useGT();
   const router = useRouter();
-  const { tool: shown, chat, show, setChat } = useSitesPageStore();
-  const { key, saved, tools } = useProjectTools(threadRef.environmentId, project);
-  const updateSettings = useAtomCommand(serverEnvironment.updateSettings, {
-    label: "save project links",
-  });
-  const [editing, setEditing] = useState<ProjectTool | null>(null);
+  const { service: shown, chat, show, setChat } = useSitesPageStore();
+  const { key, services, save } = useProjectServices(threadRef.environmentId, project);
+  const [editing, setEditing] = useState<{ service: ProjectService; visited: string } | null>(null);
   const openInSystemBrowser = useOpenInSystemBrowser(threadRef.environmentId);
   const attachAnnotation = useAttachAnnotation(threadRef);
   const open = shown !== null;
@@ -76,16 +76,24 @@ export function SitesPage({
     widthStorageKey: "relay:site-chat-width",
     defaultWidth: 440,
   });
-  const site = tools.find(({ name }) => name === shown) ?? null;
-  const current: Page | null = site && { id: `site:${site.name}:${key}`, url: site.url };
+  const site = services.find(({ id }) => id === shown) ?? null;
+  const current: Page | null = site && { id: `site:${site.id}:${key}`, url: site.url };
   const [pages, setPages] = useState<ReadonlyArray<Page>>([]);
-  if (current && !pages.some((page) => page.id === current.id && page.url === current.url))
+  const loaded = current && pages.find((page) => page.id === current.id);
+  // A page that was just learned is the one on show; loading its address again would lose the place.
+  const [learned, setLearned] = useState<{ id: string; url: string } | null>(null);
+  if (
+    current &&
+    loaded?.url !== current.url &&
+    !(loaded && learned?.id === current.id && learned.url === current.url)
+  )
     setPages([...pages.filter(({ id }) => id !== current.id), current].slice(-MAX_LOADED_PAGES));
   // These outlive `shown` through the closing animation: the page on show, its name and its place.
   const [lastId, setLastId] = useState<string | null>(null);
   if (current && current.id !== lastId) setLastId(current.id);
-  const [title, setTitle] = useState<{ name: ProjectToolName; Icon: Icon } | null>(null);
-  if (shown !== null && shown !== title?.name) setTitle({ name: shown, Icon: TOOL_ICON[shown] });
+  const [title, setTitle] = useState<ProjectService | null>(null);
+  if (site && (site.id !== title?.id || site.name !== title.name || site.url !== title.url))
+    setTitle(site);
   const [placedBeside, setPlacedBeside] = useState(false);
   if (open && placedBeside !== beside) setPlacedBeside(beside);
 
@@ -100,6 +108,12 @@ export function SitesPage({
     setChat(true);
   };
 
+  // The next project may not have a service the last one had added.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- closes the page when another project, or a removal, takes away what it shows
+  useEffect(() => {
+    if (shown !== null && site === null) show(null);
+  }, [shown, site, show]);
+
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- hands the site to the system browser where the app cannot show it, as on a machine without previews
   useEffect(() => {
     if (!site || canOpenLinksInApp(threadRef)) return;
@@ -112,7 +126,11 @@ export function SitesPage({
   useEffect(() => {
     if (!open || beside) return;
     return router.subscribe("onBeforeLoad", ({ fromLocation, toLocation }) => {
-      if (!isAppModalPage(toLocation.pathname) && !isAppModalPage(fromLocation?.pathname ?? ""))
+      if (
+        !useSitesPageStore.getState().changingProject &&
+        !isAppModalPage(toLocation.pathname) &&
+        !isAppModalPage(fromLocation?.pathname ?? "")
+      )
         show(null);
     });
   }, [router, open, beside, show]);
@@ -132,6 +150,21 @@ export function SitesPage({
   );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- listens for the desktop's right-click menu, which adds a page to the chat
   useEffect(() => previewBridge?.onAttach((event) => void onAttach(event)), [onAttach]);
+
+  const onVisit = (page: Page, visited: string) => {
+    if (!site?.known || site.connected || page.id !== current?.id || project.isScratch) return;
+    const url = learnServicePage(site.known, visited);
+    if (url === null) return;
+    setLearned({ id: page.id, url });
+    save(site, { name: site.name, url });
+    toastManager.add(
+      stackedThreadToast({
+        type: "success",
+        title: gt`${{ service: site.name }} opens here for ${{ project: project.title }}`,
+        description: gt`Change the address with the pencil beside its name.`,
+      }),
+    );
+  };
 
   if (pages.length === 0) return null;
   const run = (action: (id: string) => Promise<void> | undefined) => () => {
@@ -168,8 +201,11 @@ export function SitesPage({
         >
           {title ? (
             <h2 className="flex min-w-0 items-center gap-2 text-sm font-medium">
-              <title.Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              <ServiceIcon service={title} className="text-muted-foreground" />
               <span className="truncate">{title.name}</span>
+              {project.isScratch ? null : (
+                <span className="truncate font-normal text-muted-foreground">{project.title}</span>
+              )}
             </h2>
           ) : null}
           <div className="ms-auto flex items-center gap-1">
@@ -196,7 +232,9 @@ export function SitesPage({
                   {gt`Open in your browser`}
                 </MenuItem>
                 <MenuItem
-                  onClick={() => site && setEditing({ ...site, url: currentUrl() ?? site.url })}
+                  onClick={() =>
+                    site && setEditing({ service: site, visited: currentUrl() ?? site.url })
+                  }
                 >
                   <PencilIcon aria-hidden />
                   {gt`Change address`}
@@ -224,25 +262,18 @@ export function SitesPage({
               page={page}
               environmentId={threadRef.environmentId}
               shown={page.id === lastId}
+              onVisit={onVisit}
             />
           ))}
         </div>
       </div>
       {editing ? (
-        <ToolAddressDialog
-          key={editing.name}
-          tool={editing}
-          inProject={!project.isScratch}
+        <ServiceDialog
+          key={editing.service.id}
+          service={{ ...editing.service, url: editing.visited }}
+          projectName={project.isScratch ? null : project.title}
           onClose={() => setEditing(null)}
-          onSave={(url) => {
-            const rest = tools
-              .filter(({ name }) => name !== editing.name)
-              .flatMap(({ url }) => saved?.filter((link) => link.url === url) ?? []);
-            void updateSettings({
-              environmentId: threadRef.environmentId,
-              input: { patch: { projectLinks: { [key]: [...rest, { url }] } } },
-            });
-          }}
+          onSave={(next) => save(editing.service, next)}
         />
       ) : null}
       {open && beside ? (
@@ -293,15 +324,20 @@ function SitePage({
   page,
   environmentId,
   shown,
+  onVisit,
 }: {
   readonly page: Page;
   readonly environmentId: ScopedThreadRef["environmentId"];
   readonly shown: boolean;
+  readonly onVisit: (page: Page, url: string) => void;
 }) {
   const gt = useGT();
   const config = usePreviewWebviewConfig(environmentId);
   const ref = useRef<HTMLElement | null>(null);
   const { id } = page;
+  const visited = useStableCallback((event: Event) =>
+    onVisit(page, (event as Event & { readonly url: string }).url),
+  );
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this page with the desktop, which then handles its pop-ups, sign-in windows and history
   useEffect(() => {
@@ -317,6 +353,8 @@ function SitePage({
         withDesktopTab(id, () => bridge.setShown(id, true));
       });
     webview.addEventListener("did-attach", register);
+    webview.addEventListener("did-navigate", visited);
+    webview.addEventListener("did-navigate-in-page", visited);
     // A link that asks for a new tab continues here: these pages have no tabs.
     const stopLinks = bridge.onOpenLink(({ tabId, url }) => {
       if (tabId === id) void bridge.navigate(id, url).catch(() => undefined);
@@ -325,9 +363,11 @@ function SitePage({
       disposed = true;
       stopLinks();
       webview.removeEventListener("did-attach", register);
+      webview.removeEventListener("did-navigate", visited);
+      webview.removeEventListener("did-navigate-in-page", visited);
       lease.release();
     };
-  }, [config, id]);
+  }, [config, id, visited]);
 
   if (!config) return null;
   return (
@@ -335,7 +375,7 @@ function SitePage({
       ref={ref as never}
       // Electron needs allowpopups at attachment. React drops boolean values for unknown attributes.
       {...({ allowpopups: "true" } as unknown as { readonly allowpopups?: boolean })}
-      src={page.url}
+      src={serviceEntryUrl(page.url)}
       partition={config.partition}
       webpreferences={config.webPreferences}
       {...(config.preloadUrl ? { preload: config.preloadUrl } : {})}

@@ -1364,9 +1364,6 @@ export default function ChatView(props: ChatViewProps) {
       anchorRun.status !== "waiting"
     );
   })();
-  if (anchorRunSettled) {
-    setTimelineAnchor({ threadKey: activeThreadKey, messageId: null });
-  }
   const storedRightPanelState = useRightPanelStore((state) =>
     selectThreadRightPanelState(state.byThreadKey, activeThreadRef),
   );
@@ -1425,7 +1422,7 @@ export default function ChatView(props: ChatViewProps) {
     !embedded && canMaximizeRightPanel && rightPanelState.maximized === true;
   const inlineRightPanelOwnsTitleBar = rightPanelOpen && !shouldUsePlanSidebarSheet;
   const siteLayout = useSitesPageStore((state) =>
-    embedded || state.tool === null
+    embedded || state.service === null
       ? undefined
       : state.chat && !prefersPlanSidebarSheet
         ? "beside"
@@ -2688,6 +2685,7 @@ export default function ChatView(props: ChatViewProps) {
     activeRunningTurnId,
     timelineEntries,
     timelineAnchorMessageId,
+    anchorRunSettled,
     setTimelineAnchor,
   });
 

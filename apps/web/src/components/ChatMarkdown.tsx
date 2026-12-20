@@ -2247,9 +2247,8 @@ const CHAT_MARKDOWN_COMPONENTS = {
       >
         <Suspense
           fallback={
-            <pre {...props} className="invisible" aria-hidden>
-              {children}
-            </pre>
+            // The plain text at once; the colors follow when the highlighter is ready.
+            <pre {...props}>{children}</pre>
           }
         >
           <SuspenseShikiCodeBlock
@@ -2658,7 +2657,8 @@ function ChatMarkdown({
         className,
       )}
       data-streaming={
-        componentState.isStreaming && (!remounted || text !== textAtMount) ? "" : undefined
+        // Outlives the stream, or the last block would pop in: taking the mark off ends its fade.
+        keepBlocks && (!remounted || text !== textAtMount) ? "" : undefined
       }
       onCopy={handleCopy}
     >

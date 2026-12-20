@@ -296,17 +296,6 @@ export function SidebarProjectScopeMenu({
               </span>
             ))}
           </span>
-        ) : scopedProjectGroups[0] ? (
-          <span className="flex shrink-0">
-            <ProjectFavicon
-              project={scopedProjectGroups[0]}
-              fallbackProjects={groupIconFallbacks(
-                scopedProjectGroups[0].memberProjects,
-                scopedProjectGroups[0],
-              )}
-              className="size-4"
-            />
-          </span>
         ) : (
           <ListFilterIcon className="size-4" />
         )}

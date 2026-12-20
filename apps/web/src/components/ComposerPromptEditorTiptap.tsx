@@ -1715,6 +1715,9 @@ function ComposerPromptEditorTiptapInner(
       // The composer parses pasted and dropped text itself; paste rules would restyle literal `*`.
       enablePasteRules: false,
       editorProps: {
+        // Past the fade at the ends of a long prompt, so the line being written is never half faded.
+        scrollMargin: 24,
+        scrollThreshold: 24,
         attributes: editorAttributes,
         handleDOMEvents: {
           // Chromium shares one document undo stack across inputs, so undoing past another field's

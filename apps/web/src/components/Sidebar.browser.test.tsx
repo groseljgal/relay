@@ -94,8 +94,9 @@ vi.mock("../commandPaletteBus", () => ({
   isCommandPaletteOpen: () => false,
 }));
 vi.mock("./sidebar/SidebarChrome", () => ({
-  SidebarChromeHeader: () => null,
-  SidebarChromeFooter: () => null,
+  SidebarChromeHeader: ({ actions }: { actions: React.ReactNode }) => actions,
+  SidebarNotices: () => null,
+  SidebarUtilityMenu: () => null,
 }));
 
 function project(id: string): Project {
