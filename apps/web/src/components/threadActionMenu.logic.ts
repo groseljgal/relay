@@ -544,7 +544,7 @@ export function buildThreadActionMenuItems(
           {
             id: "popout" as const,
             label: resolve(msg("Return to main window")),
-            icon: "square-arrow-down-left",
+            icon: "picture-in-picture-2",
           },
         ]
       : []),
@@ -565,7 +565,7 @@ export function buildThreadActionMenuItems(
           {
             id: "new-thread-on-branch" as const,
             label: resolve(msg`New thread on ${{ branch: state.branch }}`),
-            icon: "message-square-plus",
+            icon: "square-pen",
           },
         ]
       : []),
@@ -582,7 +582,7 @@ export function buildThreadActionMenuItems(
             ? {
                 id: "unsettle" as const,
                 label: resolve(msg("Un-settle thread")),
-                icon: "circle-check",
+                icon: "undo-2",
               }
             : { id: "settle" as const, label: resolve(msg("Settle thread")), icon: "circle-check" },
         ]
@@ -590,7 +590,7 @@ export function buildThreadActionMenuItems(
     ...(state.supports.snooze
       ? [
           state.isSnoozed
-            ? { id: "unsnooze" as const, label: resolve(msg("Wake thread")), icon: "clock" }
+            ? { id: "unsnooze" as const, label: resolve(msg("Wake thread")), icon: "alarm-clock" }
             : {
                 id: "snooze" as const,
                 label: resolve(msg({ context: "verb, snooze the thread" })`Snooze`),
@@ -623,7 +623,7 @@ export function buildThreadActionMenuItems(
         ]
       : []),
     ...(state.hasCompletedRun && !state.isRunning
-      ? [{ id: "mark-unread" as const, label: resolve(msg("Mark unread")), icon: "mail-open" }]
+      ? [{ id: "mark-unread" as const, label: resolve(msg("Mark unread")), icon: "circle-dot" }]
       : []),
     ...(state.canShareWithGuest
       ? [{ id: "share-guest" as const, label: resolve(msg("Share with guest")), icon: "user-plus" }]
@@ -683,7 +683,7 @@ export function buildThreadActionMenuItems(
     {
       id: "copy-thread",
       label: resolve(msg("Copy link")),
-      icon: "message-square",
+      icon: "link",
       separatorBefore: true,
     },
     {

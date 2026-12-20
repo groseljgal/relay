@@ -17,7 +17,16 @@ import {
   type SimlockDeviceHostConfig,
   type SshDeviceHostConfig,
 } from "@t3tools/contracts";
-import { ChevronDownIcon, MoreVertical, PlusIcon } from "lucide-react";
+import {
+  BlocksIcon,
+  ChevronDownIcon,
+  MoreVertical,
+  PlugIcon,
+  PlusIcon,
+  ServerIcon,
+  SmartphoneIcon,
+  Trash2Icon,
+} from "lucide-react";
 
 import { cn, randomUUID } from "../../lib/utils";
 import { deviceEnvironment } from "../../state/device";
@@ -381,6 +390,7 @@ export function DeviceSourcesSettings(props: {
         <MenuPopup align="end">
           {extra}
           <MenuItem variant="destructive" onClick={onRemove}>
+            <Trash2Icon />
             {gt({ context: "verb, removes a device source" })`Remove`}
           </MenuItem>
         </MenuPopup>
@@ -480,6 +490,7 @@ export function DeviceSourcesSettings(props: {
           setEditing({ kind: "ssh", host, original: host, ...(grouped ? {} : { only: holders }) }),
         () => void saveSsh(host, true, undefined, holders),
         <MenuItem onClick={() => void testSsh(group)}>
+          <PlugIcon />
           <T>Test connection</T>
         </MenuItem>,
       ),
@@ -581,6 +592,7 @@ export function DeviceSourcesSettings(props: {
             })
           }
         >
+          <ServerIcon />
           <T>Machine over SSH</T>
         </MenuItem>
         {props.supportsEas ? (
@@ -595,6 +607,7 @@ export function DeviceSourcesSettings(props: {
               })
             }
           >
+            <SmartphoneIcon />
             <T>Expo Simulators</T>
           </MenuItem>
         ) : null}
@@ -604,6 +617,7 @@ export function DeviceSourcesSettings(props: {
               setEditing({ kind: "simlock", host: newSimlockDeviceHost(randomUUID()), isNew: true })
             }
           >
+            <BlocksIcon />
             <T>Simlock pool (alpha)</T>
           </MenuItem>
         ) : null}

@@ -14,7 +14,7 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import type { ContextMenuSource } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react";
-import { LayoutGridIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
@@ -22,6 +22,7 @@ import { contextMenuSourceOf } from "../../contextMenuSource";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { useUiStateStore } from "../../uiStateStore";
 import { ProjectFavicon } from "../ProjectFavicon";
+import { RelayMark } from "../RelayMark";
 import { resolveSidebarFolderDot, resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { FOLDER_DOT_CLASS_NAME, FOLDER_DOT_LABEL } from "./SidebarProjectFolderHeader";
@@ -87,7 +88,9 @@ export function SidebarProjectRail({
         }
       >
         <span aria-hidden className="project-mark" />
-        <LayoutGridIcon aria-hidden className="size-5" />
+        <span className="rail-home grid size-9 place-items-center rounded-xl">
+          <RelayMark className="h-4.5 w-auto" />
+        </span>
       </SharedTooltipTrigger>
       <DndContext
         sensors={sensors}

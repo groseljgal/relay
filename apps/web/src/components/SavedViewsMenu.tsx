@@ -1,5 +1,13 @@
 import { T, useGT, useMessages, select } from "gt-react";
-import { BookmarkIcon, CheckIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
+import {
+  BookmarkIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  PencilIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { useId, useState } from "react";
 import type * as Schema from "effect/Schema";
 import {
@@ -211,10 +219,12 @@ export function SavedViewsMenu<Preferences extends Stored, Stored, Encoded>({
                     )
                   }
                 >
+                  <RefreshCwIcon />
                   <T>Update saved view</T>
                 </MenuItem>
               ) : null}
               <MenuItem onClick={() => setEditor({ id: selectedView.id, name: selectedView.name })}>
+                <PencilIcon />
                 <T>Rename view…</T>
               </MenuItem>
               <MenuItem
@@ -224,6 +234,7 @@ export function SavedViewsMenu<Preferences extends Stored, Stored, Encoded>({
                     setSelectedId(null);
                 }}
               >
+                <Trash2Icon />
                 <T>Delete view</T>
               </MenuItem>
             </>

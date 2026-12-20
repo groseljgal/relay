@@ -247,25 +247,36 @@
 ) {
   padding: 5px 0 5px 5px;
 }
+[data-slot="combobox-list"] {
+  &:not(:empty, :has(.popup-scroll)) {
+    padding: 5px;
+  }
+  /* A long list scrolls inside, and holds the distance itself. */
+  & .popup-scroll {
+    padding-block: 5px;
+  }
+  & .legend-list-content-container {
+    padding-inline-start: 5px !important;
+  }
+}
 :is(
   [data-slot="menu-item"],
   [data-slot="menu-checkbox-item"],
   [data-slot="menu-radio-item"],
   [data-slot="menu-sub-trigger"],
   [data-slot="select-item"],
+  [data-slot="combobox-item"],
+  [data-slot="command-item"],
   [data-context-menu] [role^="menuitem"],
   [data-model-picker-content] :is([role^="menuitem"], button.w-full)
 ):not([data-variant="ghost"], [data-density="touch"]) {
   min-height: 34px;
   padding-inline: 10px;
-  border-radius: 9px;
+  border-radius: var(--popup-row-radius, 9px);
 }
-
-/* The searchable lists sit 4px from their popup's edge, so their corners are 14 less 4. */
-[data-slot="combobox-item"] {
-  min-height: 34px;
-  padding-inline: 11px;
-  border-radius: 10px;
+/* The search window is a dialog: 20px corners, and its rows 8px in from them. */
+[data-slot="command-list"] {
+  --popup-row-radius: 12px;
 }
 
 /* Labels and icons stand on the same line as the text of the rows. */
@@ -316,7 +327,7 @@
   left: anchor(--popup-row left);
   width: anchor-size(--popup-row width);
   height: anchor-size(--popup-row height);
-  border-radius: 9px;
+  border-radius: var(--popup-row-radius, 9px);
   background: var(--skin-glow);
   pointer-events: none;
   transition:
@@ -651,10 +662,26 @@
   }
 }
 
+/* A file fills its panel with one surface, also below its last line. */
+.file-preview-virtualizer.file-preview-virtualizer {
+  --code-background: var(--background);
+}
+
 .chat-markdown :not(pre) > code {
   border-color: transparent;
   border-radius: 6px;
   background: var(--skin-fill-pressed);
+}
+
+/* What floats over selected text: buttons keep the corner the bar leaves them, 12px less its 4px. */
+[data-floating-toolbar] {
+  border-radius: 12px;
+  background: var(--popover);
+  box-shadow: var(--skin-popup-shadow);
+
+  & [data-button] {
+    border-radius: 8px;
+  }
 }
 
 /* A request for permission is a card on a tray, like a dialog. */
@@ -707,6 +734,59 @@
 }
 
 /* ---------- Sidebar ---------- */
+
+/* One row for everything in it: 34px with one line and 60px with two, 10px corners, 10px in from
+   both sides, one tone under the pointer and one for what is open. Buttons inside a row are 24px
+   with 6px corners. */
+[data-app-sidebar] {
+  & :is([data-sidebar-row], [data-sidebar="menu-button"], [data-sidebar-folder-toggle]),
+  & h2 button {
+    border-radius: 10px;
+  }
+
+  & :is([data-sidebar="menu-button"], [data-sidebar-folder-toggle]),
+  & [data-sidebar-row^="shelf:"],
+  & h2 button {
+    height: 2.125rem;
+    padding-inline: 0.625rem;
+  }
+
+  & [data-sidebar-row] button {
+    border-radius: 6px;
+
+    &:hover {
+      background: var(--skin-fill-pressed);
+    }
+  }
+
+  & [data-rail-pages] :is(button, a) {
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border-radius: 10px;
+    justify-content: center;
+  }
+}
+
+/* Every project, under Relay's own mark: a quiet tile, and the buttons' blue while it is open. */
+.rail-home {
+  background: var(--skin-control);
+  box-shadow: inset 0 0 0 1px var(--skin-control-line);
+  color: var(--sidebar-foreground);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+
+  [data-rail-tile]:hover > & {
+    background: var(--skin-control-hover);
+  }
+
+  [data-rail-tile][aria-current] > & {
+    background: var(--primary);
+    box-shadow: none;
+    color: var(--primary-foreground);
+  }
+}
 
 /* These stand on the starry night, so they are as bright as the project's name. */
 [data-sidebar-top] button:not(:disabled) {

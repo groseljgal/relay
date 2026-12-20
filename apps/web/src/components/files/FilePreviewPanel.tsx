@@ -1457,10 +1457,11 @@ function renderedToggleLabel(
 
 function initialExplorerOpen(): boolean {
   try {
-    return getLocalStorageItem(FILE_EXPLORER_STORAGE_KEY, Schema.Boolean) ?? true;
+    // Beside a chat the tree takes half the panel, which leaves the code too little room.
+    return getLocalStorageItem(FILE_EXPLORER_STORAGE_KEY, Schema.Boolean) ?? false;
   } catch (error) {
     console.error(error);
-    return true;
+    return false;
   }
 }
 

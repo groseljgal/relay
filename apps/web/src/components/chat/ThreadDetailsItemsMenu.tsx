@@ -1,3 +1,4 @@
+import { RotateCcwIcon } from "lucide-react";
 import { T, useMessages } from "gt-react";
 import {
   getClientSettings,
@@ -47,6 +48,7 @@ export function ThreadDetailsItemsMenuItems() {
         }
         onClick={() => updateClientSettings(RESET_THREAD_DETAILS_ITEMS)}
       >
+        <RotateCcwIcon />
         <T>Reset to default</T>
       </MenuItem>
     </>

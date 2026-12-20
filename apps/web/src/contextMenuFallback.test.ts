@@ -154,7 +154,8 @@ class FakeDocument {
   private readonly listeners = new Map<string, FakeListener[]>();
 
   createElement(tagName: string) {
-    return new FakeElement(tagName);
+    // A template holds no drawing here: these tests are about the menu, not its icons.
+    return Object.assign(new FakeElement(tagName), { content: { firstElementChild: null } });
   }
 
   addEventListener(type: string, listener: FakeListener) {

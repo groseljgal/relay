@@ -35,15 +35,8 @@ import { createPortal } from "react-dom";
 import { useAtomValue } from "@effect/atom-react";
 import { ProviderInstanceId } from "@t3tools/contracts";
 
-import * as Schema from "effect/Schema";
-
-import { getLocalStorageItem } from "../../hooks/useLocalStorage";
 import { useSupportsMultiplePullRequests } from "../../hooks/useSupportsMultiplePullRequests";
 import { useSidebarProjectGroups } from "../../hooks/useSidebarProjectGroups";
-import {
-  resolveInitialThreadSidebarWidth,
-  THREAD_SIDEBAR_WIDTH_STORAGE_KEY,
-} from "../threadSidebarWidth";
 import {
   useEnvironmentIdentities,
   useEnvironmentMachines,
@@ -636,15 +629,8 @@ const EMPTY_PROVIDER_ENTRIES = new Map<string, never>();
 
 const PREVIEW_MIN_WIDTH = 13 * 16;
 
-function readSidebarWidth() {
-  try {
-    return resolveInitialThreadSidebarWidth(
-      getLocalStorageItem(THREAD_SIDEBAR_WIDTH_STORAGE_KEY, Schema.Finite),
-    );
-  } catch {
-    return resolveInitialThreadSidebarWidth(null);
-  }
-}
+/** The sidebar's 19.5rem, as `AppSidebarLayout` sets it. */
+const SIDEBAR_WIDTH = 19.5 * 16;
 
 /** Drags the preview's right edge like the sidebar's own resize handle; the column is centered,
  *  so it grows by twice the pointer's travel. Arrow keys step it, double-click resets it. */
@@ -708,7 +694,7 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
   const [seed, setSeed] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Starts at the sidebar's own width, so the preview wraps and truncates where the sidebar does.
-  const [width, setWidth] = useState(readSidebarWidth);
+  const [width, setWidth] = useState(SIDEBAR_WIDTH);
   const [now] = useState(() => Date.now());
   if (environmentId === null) return null;
   const entries = providerEntries.get(environmentId) ?? EMPTY_PROVIDER_ENTRIES;
@@ -839,7 +825,7 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
           <PreviewWidthHandle
             width={width}
             onWidthChange={(next) => setWidth(Math.max(PREVIEW_MIN_WIDTH, Math.round(next)))}
-            onReset={() => setWidth(readSidebarWidth())}
+            onReset={() => setWidth(SIDEBAR_WIDTH)}
           />
         </div>
       </div>

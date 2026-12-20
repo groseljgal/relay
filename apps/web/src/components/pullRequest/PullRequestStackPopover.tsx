@@ -1,3 +1,4 @@
+import { RefreshCwIcon } from "lucide-react";
 import type { EnvironmentId, PullRequestRef, PullRequestStackMembership } from "@t3tools/contracts";
 import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
@@ -32,6 +33,7 @@ function StackBody({
         />
         {query.error ? (
           <MenuItem onClick={query.refresh}>
+            <RefreshCwIcon />
             <T>Retry stack refresh</T>
           </MenuItem>
         ) : null}

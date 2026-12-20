@@ -13,7 +13,15 @@ import { AsyncResult } from "effect/reactivity";
 import { formatEnvironmentQueryError } from "~/state/query";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { CheckIcon, MoreVertical, PlusIcon, ServerIcon } from "lucide-react";
+import {
+  CheckIcon,
+  MoreVertical,
+  PencilIcon,
+  PlusIcon,
+  Rows3Icon,
+  ServerIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { useId, useState } from "react";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 
@@ -158,15 +166,18 @@ export function TextGeneratorsSettings({
                       </MenuTrigger>
                       <MenuPopup align="end">
                         <MenuItem onClick={() => setEditing({ id, config })}>
+                          <PencilIcon />
                           <T>Edit</T>
                         </MenuItem>
                         <MenuItem
                           disabled={!config.enabled}
                           onClick={() => setViewing({ id, config })}
                         >
+                          <Rows3Icon />
                           <T>Show models</T>
                         </MenuItem>
                         <MenuItem variant="destructive" onClick={() => setRemoving(id)}>
+                          <Trash2Icon />
                           <T>Remove</T>
                         </MenuItem>
                       </MenuPopup>

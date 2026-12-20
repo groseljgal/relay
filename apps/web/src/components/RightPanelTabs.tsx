@@ -45,17 +45,18 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   Bot,
-  CircleDotIcon,
-  Smartphone,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  CircleDotIcon,
   FileDiff,
   Files,
   Globe2,
   MessagesSquare,
   Plus,
+  Smartphone,
   TerminalSquare,
+  UserRoundIcon,
   Volume2Icon,
   VolumeOffIcon,
   WorkflowIcon,
@@ -623,6 +624,7 @@ function RightPanelEmptyState(props: {
                           key={profile.id}
                           onClick={() => props.onAddBrowserInProfile(profile.id)}
                         >
+                          <UserRoundIcon />
                           <span className="min-w-0 truncate" dir={textDirection(profile.name)}>
                             {profile.name}
                           </span>
@@ -1886,6 +1888,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                                   key={profile.id}
                                   onClick={() => props.onAddBrowserInProfile(profile.id)}
                                 >
+                                  <UserRoundIcon />
                                   <span
                                     className="min-w-0 truncate"
                                     dir={textDirection(profile.name)}

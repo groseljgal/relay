@@ -231,7 +231,7 @@ export function DraftHeroHeadline({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col items-center">
       {projectSlot ? createPortal(projectSelector, projectSlot) : null}
-      <h1 className="w-full text-center font-normal text-2xl text-foreground sm:text-3xl">
+      <h1 className="w-full text-center font-medium text-2xl text-foreground sm:text-3xl">
         {isScratchDraft ? (
           <T>What should we work on?</T>
         ) : hasResolvedProject || canChooseProject ? (

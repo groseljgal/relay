@@ -6,10 +6,13 @@ import {
   ChevronDownIcon,
   CircleXIcon,
   EllipsisIcon,
+  EraserIcon,
   FileJsonIcon,
   MinusIcon,
   PlusIcon,
+  RotateCcwIcon,
   SearchIcon,
+  Trash2Icon,
   TriangleAlertIcon,
   XIcon,
 } from "lucide-react";
@@ -1036,16 +1039,19 @@ function KeybindingRowMenu({
       <MenuPopup align="end">
         {canReset ? (
           <MenuItem disabled={isSaving} onClick={() => onReset(row)}>
+            <RotateCcwIcon />
             <T>Reset to default</T>
           </MenuItem>
         ) : null}
         {canUnassign ? (
           <MenuItem variant="destructive" disabled={isSaving} onClick={() => onUnassign(row)}>
+            <EraserIcon />
             {gt({ context: "verb, removes the key from a keyboard shortcut" })`Unassign`}
           </MenuItem>
         ) : null}
         {canRemove ? (
           <MenuItem variant="destructive" disabled={isSaving} onClick={() => onRemove(row)}>
+            <Trash2Icon />
             {gt({ context: "verb, removes a keybinding" })`Remove`}
           </MenuItem>
         ) : null}

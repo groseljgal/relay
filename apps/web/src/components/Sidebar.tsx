@@ -1472,7 +1472,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
             [
-              { id: "new-thread", label: gt`New thread`, icon: "message-square-plus" },
+              { id: "new-thread", label: gt`New thread`, icon: "square-pen" },
               { id: "edit-project", label: gt`Edit name and image`, icon: "pencil" },
               { id: "copy-path", label: gt`Copy path`, icon: "copy" },
               ...(canPinProject(group)
@@ -1573,8 +1573,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     departingThreadKey,
     folderGroups: boringSidebarEnabled
       ? scopedProjectGroups.length === 0
-        ? // An archived project keeps a folder for its active threads, below the rest.
-          [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
+        ? // A project taken off the sidebar is gone from here too. Search still finds its threads.
+          scopeGroups
         : scopedProjectGroups
       : null,
     keepEmptyFolders: (group) => scopedProjectGroups.length > 0 || !group.archived,
@@ -2653,6 +2653,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // Cache on both fields so layout-key changes trigger the effect even when animate is unchanged.
   const listMotionPass = { layoutKey: listMotionLayoutKey, animate: listMotionAnimate };
   const shelfLayoutKey = [
+    // Another project's rows stand where they belong at once; only a change within a list slides.
+    projectScopeKey,
     workingShelfExpanded,
     snoozedShelfExpanded,
     settledShelfExpanded,

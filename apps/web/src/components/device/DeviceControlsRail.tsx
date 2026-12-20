@@ -1,22 +1,24 @@
 import type { DeviceHostSummary, DevicePlatform } from "@t3tools/contracts";
 import {
+  Box,
   Camera,
   ChevronLeft,
   Home,
   Keyboard,
-  Box,
   Maximize,
+  MoonIcon,
   MoreHorizontal,
   PictureInPicture2,
   Power,
   RotateCcw,
+  RotateCwIcon,
   SlidersHorizontal,
   Smartphone,
+  SmartphoneIcon,
   Square,
+  SunIcon,
   Type,
   X,
-  MoonIcon,
-  SunIcon,
 } from "lucide-react";
 import { T, useGT, useMessages, msg } from "gt-react";
 import type { ReactNode } from "react";
@@ -109,6 +111,7 @@ export function DeviceControlsRail(props: {
                   <MenuItem
                     onClick={() => void controls.act({ type: "setOrientation", value: "portrait" })}
                   >
+                    <SmartphoneIcon />
                     <T>Portrait</T>
                   </MenuItem>
                   <MenuItem
@@ -116,6 +119,7 @@ export function DeviceControlsRail(props: {
                       void controls.act({ type: "setOrientation", value: "landscape_left" })
                     }
                   >
+                    <RotateCwIcon />
                     <T>Landscape</T>
                   </MenuItem>
                 </MenuPopup>

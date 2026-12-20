@@ -248,6 +248,7 @@ export function PullRequestStackMenu({
             <PullRequestStackHeader number={stack.number} notice={notice} stale={!!onRetry} />
             {onRetry ? (
               <MenuItem onClick={onRetry}>
+                <RefreshCwIcon />
                 <T>Retry stack refresh</T>
               </MenuItem>
             ) : null}

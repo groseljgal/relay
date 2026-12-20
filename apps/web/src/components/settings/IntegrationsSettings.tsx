@@ -39,7 +39,14 @@ import {
 import { usePrimaryManagedPolicy } from "~/state/managedPolicy";
 import { isValidSearchUrlTemplate } from "@t3tools/shared/preview";
 import { PREVIEW_VIEWPORT_PRESETS } from "@t3tools/shared/previewViewport";
-import { MoreVertical, Plus as PlusIcon } from "lucide-react";
+import {
+  DownloadIcon,
+  EraserIcon,
+  MoreVertical,
+  PlusIcon,
+  StarIcon,
+  Trash2Icon,
+} from "lucide-react";
 import * as Schema from "effect/Schema";
 import { useRef, useState } from "react";
 import { getMessages, msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
@@ -1400,6 +1407,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
               disabled={!settingsHydrated || atProfileLimit}
               onClick={() => createProfile(gt`New profile`)}
             >
+              <PlusIcon />
               <T>Blank profile</T>
             </MenuItem>
             {atProfileLimit ? (
@@ -1444,6 +1452,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
                         });
                       }}
                     >
+                      <DownloadIcon />
                       {source.name}
                     </MenuItem>
                   ))}
@@ -1522,6 +1531,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
                       }
                     }}
                   >
+                    <StarIcon />
                     <T>Set as default</T>
                   </MenuItem>
                   <MenuItem
@@ -1532,6 +1542,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
                       } else clearProfileData(profile.id, profile.name);
                     }}
                   >
+                    <EraserIcon />
                     <T>Clear cookies and cache</T>
                   </MenuItem>
                   {builtIn ? null : (
@@ -1542,6 +1553,7 @@ function BrowserProfilesSetting({ disabled }: { readonly disabled: boolean }) {
                         if (settingsHydrated) setProfilePendingRemoval(profile);
                       }}
                     >
+                      <Trash2Icon />
                       <T>Remove profile and data</T>
                     </MenuItem>
                   )}

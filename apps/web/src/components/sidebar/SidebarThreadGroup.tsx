@@ -29,10 +29,12 @@ import type { ProjectIconColor, ScopedProjectRef, ThreadGroup } from "@t3tools/c
 import { T, useGT, useMessages } from "gt-react";
 import {
   AlarmClockOffIcon,
-  ClockIcon,
+  CalendarClockIcon,
   ChevronDownIcon,
   CircleCheckIcon,
+  ClockIcon,
   EllipsisIcon,
+  FolderIcon,
   PencilIcon,
   PinIcon,
   PinOffIcon,
@@ -509,6 +511,7 @@ export function SidebarThreadGroup(props: {
                     key={`${projectRef.environmentId}:${projectRef.projectId}`}
                     onClick={() => props.onNewThread(projectRef)}
                   >
+                    <FolderIcon />
                     {projectLabel}
                     {environmentLabel ? <MenuItemDetail>{environmentLabel}</MenuItemDetail> : null}
                   </MenuItem>
@@ -568,6 +571,7 @@ export function SidebarThreadGroup(props: {
                       if (choice) props.onSnooze(choice);
                     }}
                   >
+                    <ClockIcon />
                     {preset.label}
                     <MenuItemDetail>{preset.whenLabel}</MenuItemDetail>
                   </MenuItem>
@@ -579,6 +583,7 @@ export function SidebarThreadGroup(props: {
                     if (choice) props.onSnooze(choice);
                   }}
                 >
+                  <CalendarClockIcon />
                   <T>Custom…</T>
                 </MenuItem>
               </MenuSubPopup>

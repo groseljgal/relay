@@ -1,14 +1,16 @@
 import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts";
 import { type M, mSource, msg } from "gt-react";
 
+import { menuIcon } from "./menuIcons";
 import { trackSafePolygon, type SafePolygonSide } from "./lib/safePolygon";
 import { focusedThreadPopout } from "./threadPopoutStore";
 
 /** The app's own drawings, as markup. Menus are plain DOM, so they cannot use the components. */
-const ICONS = import.meta.glob<string>(
-  "./icons/{archive,check,chevron-right,circle-check,clock,copy,folder,folder-minus,folder-plus,folder-tree,git-branch,globe,hash,list-tree,mail-open,message-square,message-square-plus,monitor-up,pencil,pin,pin-off,play,refresh-cw,settings,square-arrow-out-up-right,text-search,timer,trash-2,ungroup,user-plus}.svg",
-  { query: "?raw", import: "default", eager: true },
-);
+const ICONS = import.meta.glob<string>("./icons/*.svg", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 
 /** Lets a closing menu fade; it stops taking clicks at once. */
 function removeMenu(menu: HTMLElement | undefined) {
@@ -24,7 +26,7 @@ function removeMenu(menu: HTMLElement | undefined) {
 }
 
 function createIconElement(name: string, tone: "neutral" | "destructive"): SVGSVGElement | null {
-  const markup = ICONS[`./icons/${name === "trash" ? "trash-2" : name}.svg`];
+  const markup = ICONS[`./icons/${name}.svg`];
   if (!markup) return null;
   const template = document.createElement("template");
   template.innerHTML = markup.trim();
@@ -36,6 +38,9 @@ function createIconElement(name: string, tone: "neutral" | "destructive"): SVGSV
   );
   return svg;
 }
+
+const isDestructive = (item: ContextMenuItem<string>) =>
+  item.destructive === true || item.id === "delete";
 
 function clampMenuPosition(
   menu: HTMLDivElement,
@@ -280,7 +285,7 @@ export function showContextMenuFallback<T extends string>(
       menu.className =
         "dropdown-glass popup-motion fixed z-[10000] min-w-44 max-w-sm overflow-hidden rounded-xl text-popover-foreground outline-none [-webkit-app-region:no-drag]";
       menu.style.cssText =
-        "position:fixed;z-index:10000;min-width:11rem;max-width:min(24rem, calc(100vw - 0.5rem));overflow:hidden;border-radius:var(--radius-xl);color:var(--contrast-popover-foreground);outline:none;pointer-events:auto;";
+        "position:fixed;z-index:10000;min-width:11rem;max-width:min(24rem, calc(100vw - 0.5rem));overflow:hidden;color:var(--contrast-popover-foreground);outline:none;pointer-events:auto;";
       if (level === 0 && minWidth !== undefined) {
         menu.style.minWidth = `min(${minWidth}px, calc(100vw - 0.5rem))`;
       }
@@ -301,8 +306,11 @@ export function showContextMenuFallback<T extends string>(
       inner.className = "popup-scroll max-h-[calc(100vh-0.5rem)] min-w-0 max-w-sm py-1 ps-1 pe-0";
       inner.style.cssText = "max-height:calc(100vh - 0.5rem);min-width:0;max-width:24rem;";
 
-      for (const item of entries) {
-        if (item.separatorBefore === true && inner.children.length > 0) {
+      // Rows keep one rhythm. The only gap stands before what cannot be taken back.
+      const lastGroup = entries.findLastIndex((entry) => entry.separatorBefore === true);
+      const gapBefore = entries.slice(Math.max(lastGroup, 0)).some(isDestructive) ? lastGroup : -1;
+      for (const [entryIndex, item] of entries.entries()) {
+        if (entryIndex === gapBefore && inner.children.length > 0) {
           const separator = document.createElement("div");
           separator.className = "h-2";
           separator.dataset.contextMenuSeparator = "true";
@@ -319,8 +327,8 @@ export function showContextMenuFallback<T extends string>(
         }
 
         const hasChildren = Array.isArray(item.children) && item.children.length > 0;
-        const isLeafDestructive =
-          !hasChildren && (item.destructive === true || item.id === ("delete" as T));
+        const iconName = menuIcon(item.id, item.icon);
+        const isLeafDestructive = !hasChildren && isDestructive(item);
 
         const button = document.createElement("button");
         button.type = "button";
@@ -367,8 +375,8 @@ export function showContextMenuFallback<T extends string>(
           image.alt = "";
           image.className = "size-4.5 shrink-0 sm:size-4";
           button.appendChild(image);
-        } else if (typeof item.icon === "string") {
-          const icon = createIconElement(item.icon, isLeafDestructive ? "destructive" : "neutral");
+        } else if (iconName !== undefined) {
+          const icon = createIconElement(iconName, isLeafDestructive ? "destructive" : "neutral");
           if (icon) {
             button.appendChild(icon);
           }

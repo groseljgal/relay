@@ -6,7 +6,7 @@ import {
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { trimAsciiWhitespace } from "@t3tools/contracts";
 import { foldSearchText } from "@t3tools/shared/path";
-import { FolderGitIcon } from "lucide-react";
+import { CircleCheckIcon, CircleIcon, FolderGitIcon } from "lucide-react";
 import { T, useGT, useMessages } from "gt-react";
 import { Fragment, memo, useEffect, useEffectEvent, useState } from "react";
 
@@ -187,6 +187,7 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
             disabled={selected.size === choices.length}
             onClick={() => choose(choices.map((choice) => choice.repositoryPath))}
           >
+            <CircleCheckIcon />
             <T>Select all</T>
           </MenuItem>
           <MenuItem
@@ -194,6 +195,7 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
             disabled={chosen !== undefined && selected.size === 0}
             onClick={() => choose([])}
           >
+            <CircleIcon />
             <T>Select none</T>
           </MenuItem>
         </Items>

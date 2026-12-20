@@ -21,17 +21,19 @@ import { useGT, useMessages, plural, part, n } from "gt-react";
 import {
   AppWindowIcon,
   ArrowUpDownIcon,
+  CableIcon,
   CheckIcon,
   CircleHelpIcon,
   CloudIcon,
+  FoldVerticalIcon,
   GlobeIcon,
   MaximizeIcon,
   MinusIcon,
+  MonitorIcon,
   PlusIcon,
   SearchIcon,
   TriangleAlertIcon,
   UnfoldVerticalIcon,
-  FoldVerticalIcon,
   XIcon,
 } from "lucide-react";
 import {
@@ -983,6 +985,7 @@ function FleetCanvas({
               <MenuPopup align="end">
                 {sources.map((node) => (
                   <MenuItem key={node.id} onClick={() => onLinkSeveral(node.id)}>
+                    <CableIcon />
                     {gt({
                       context: "menu item: link several machines from this environment",
                     })`From ${{ source: node.label }}`}
@@ -1290,6 +1293,7 @@ function CodeOnlyNotice({
         <MenuPopup align="end">
           {machines.map((machine) => (
             <MenuItem key={machine.id} onClick={() => onLinkOne(dropped.sourceId, machine.id)}>
+              <MonitorIcon />
               <span dir={textDirection(machine.label)}>{machine.label}</span>
             </MenuItem>
           ))}

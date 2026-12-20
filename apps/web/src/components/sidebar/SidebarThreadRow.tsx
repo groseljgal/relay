@@ -47,6 +47,7 @@ import {
   AlarmClockOffIcon,
   ArrowRightLeftIcon,
   BotIcon,
+  CalendarClockIcon,
   CheckIcon,
   CircleAlertIcon,
   CircleCheckIcon,
@@ -550,6 +551,7 @@ function SnoozeMenuButton(props: {
                 onDismissWoke();
               }}
             >
+              <XIcon />
               <T>Dismiss Woke notification</T>
             </MenuItem>
             <MenuSeparator />
@@ -570,6 +572,7 @@ function SnoozeMenuButton(props: {
               if (picked) onSnooze(picked);
             }}
           >
+            <ClockIcon />
             {preset.label}
             <MenuItemDetail>{preset.whenLabel}</MenuItemDetail>
           </MenuItem>
@@ -582,6 +585,7 @@ function SnoozeMenuButton(props: {
             if (choice) onSnooze(choice);
           }}
         >
+          <CalendarClockIcon />
           <T>Custom…</T>
         </MenuItem>
       </MenuPopup>
@@ -1890,7 +1894,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       metaLine !== null && multiline
         ? outline
           ? "[contain-intrinsic-size:auto_--spacing(10.5)]"
-          : "[contain-intrinsic-size:auto_--spacing(16)]"
+          : "[contain-intrinsic-size:auto_--spacing(15)]"
         : outline
           ? "[contain-intrinsic-size:auto_--spacing(6)]"
           : "[contain-intrinsic-size:auto_--spacing(9)]",
@@ -1986,7 +1990,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           }
         >
           {/* `contents` keeps one-line rows a single flex row. */}
-          <div className={multiline ? "flex h-6 min-w-0 items-center gap-2.5" : "contents"}>
+          <div
+            className={cn(
+              multiline ? "flex min-w-0 items-center gap-2.5" : "contents",
+              // The text sits as far from the top as the line under it does from the bottom.
+              multiline && (outline ? "h-6" : "h-5"),
+            )}
+          >
             {inFolder ? null : (
               <span
                 className={cn(

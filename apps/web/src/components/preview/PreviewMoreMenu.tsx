@@ -1,6 +1,19 @@
 import type { DesktopPreviewColorScheme } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
-import { Minus, MoreVertical, Plus as PlusIcon, RotateCcw } from "lucide-react";
+import {
+  ArrowRightLeftIcon,
+  Code2Icon,
+  EraserIcon,
+  Minus,
+  MoreVertical,
+  PaletteIcon,
+  PictureInPicture2Icon,
+  Plus as PlusIcon,
+  RefreshCwIcon,
+  RotateCcw,
+  SmartphoneIcon,
+  TextSearchIcon,
+} from "lucide-react";
 
 import { Button } from "~/components/ui/button";
 import {
@@ -99,31 +112,42 @@ export function PreviewMoreMenu({
       <MenuPopup align="end" sideOffset={6}>
         {actions.find ? (
           <MenuItem onClick={actions.find} disabled={disabled}>
+            <TextSearchIcon />
             <T>Find on page</T>
             {findShortcutLabel ? <MenuShortcut>{findShortcutLabel}</MenuShortcut> : null}
           </MenuItem>
         ) : null}
         <MenuItem onClick={actions.hardReload} disabled={disabled}>
+          <RefreshCwIcon />
           <T>Hard reload</T>
         </MenuItem>
         {actions.openDevTools ? (
           <MenuItem onClick={actions.openDevTools} disabled={disabled}>
+            <Code2Icon />
             <T>Open DevTools</T>
           </MenuItem>
         ) : null}
         {actions.toggleNativePictureInPicture ? (
           <MenuItem onClick={actions.toggleNativePictureInPicture} disabled={disabled}>
+            <PictureInPicture2Icon />
             {nativePictureInPicture
               ? gt`Close separate preview window`
               : gt`Open separate preview window`}
           </MenuItem>
         ) : null}
-        {move ? <MenuItem onClick={move.onMove}>{move.label}</MenuItem> : null}
+        {move ? (
+          <MenuItem onClick={move.onMove}>
+            <ArrowRightLeftIcon />
+            {move.label}
+          </MenuItem>
+        ) : null}
         <MenuItem onClick={onToggleDeviceToolbar} disabled={disabled}>
+          <SmartphoneIcon />
           {deviceToolbarVisible ? gt`Hide device toolbar` : gt`Show device toolbar`}
         </MenuItem>
         <MenuSub>
           <MenuSubTrigger disabled={disabled}>
+            <PaletteIcon />
             <T>Appearance</T>
           </MenuSubTrigger>
           <MenuSubPopup>
@@ -197,9 +221,11 @@ export function PreviewMoreMenu({
             </MenuGroupLabel>
           ) : null}
           <MenuItem onClick={actions.clearCookies}>
+            <EraserIcon />
             <T>Clear cookies</T>
           </MenuItem>
           <MenuItem onClick={actions.clearCache}>
+            <EraserIcon />
             <T>Clear cache</T>
           </MenuItem>
         </MenuGroup>
