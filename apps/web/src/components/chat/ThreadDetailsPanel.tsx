@@ -39,6 +39,7 @@ import {
   THREAD_DETAILS_ITEMS,
   type ThreadDetailsBlockId,
 } from "./threadDetailsItems";
+import { ConflictRadarRow } from "./ConflictRadar";
 import { ThreadDetailsBlocks } from "./ThreadDetailsBlocks";
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
@@ -264,7 +265,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 environmentId={props.environmentId}
                 displayMode="panel"
                 scripts={props.activeProjectScripts}
-                fileScripts={t3File.scripts}
+                fileScripts={t3File.offeredScripts}
                 onActionsMenuOpen={t3File.refresh}
                 preferredScriptId={props.preferredScriptId}
                 onRunScript={props.onRunProjectScript}
@@ -293,17 +294,26 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
             ) : null,
           git:
             show.git && props.gitCwd ? (
-              <GitActionsControl
-                compact={density !== "full"}
-                showActions={visible.gitActions}
-                showChanges={visible.changes}
-                gitCwd={props.gitCwd}
-                name={props.activeProjectName ?? ""}
-                workspaceMutationId={props.workspaceMutationId}
-                activeThreadRef={activeThreadRef}
-                {...(props.draftId ? { draftId: props.draftId } : {})}
-                {...(props.onOpenChanges ? { onOpenChanges: props.onOpenChanges } : {})}
-              />
+              <>
+                <GitActionsControl
+                  compact={density !== "full"}
+                  showActions={visible.gitActions}
+                  showChanges={visible.changes}
+                  gitCwd={props.gitCwd}
+                  name={props.activeProjectName ?? ""}
+                  workspaceMutationId={props.workspaceMutationId}
+                  activeThreadRef={activeThreadRef}
+                  {...(props.draftId ? { draftId: props.draftId } : {})}
+                  {...(props.onOpenChanges ? { onOpenChanges: props.onOpenChanges } : {})}
+                />
+                {visible.changes ? (
+                  <ConflictRadarRow
+                    environmentId={props.environmentId}
+                    threadRef={activeThreadRef}
+                    cwd={props.gitCwd}
+                  />
+                ) : null}
+              </>
             ) : null,
           repositories: show.repositories ? (
             <ThreadRepositorySections

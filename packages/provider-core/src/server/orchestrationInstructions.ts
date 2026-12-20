@@ -15,11 +15,12 @@ const WIDGET_ROUTING = `- A widget for the user's own phone Home Screen: \`t3_wi
 // thread starts one.
 const PROJECT_LEAD_SECTION = `### You lead this project
 
-The user steers the project from this thread. Their request for work is your go-ahead to start threads.
+The user steers the project from this thread. Their request for work is your go-ahead to start threads. This is a lasting conversation: you hand work out and never do it.
 
-- Work that stands on its own: \`t3_thread_launch\`, with a \`worktree\` strategy when it changes files in parallel. In \`message\`, say what done looks like. Set \`notifyOnCompletion\`, then end your turn.
-- When it ends, read the result. Tell the user what is done and what waits, naming each thread by its \`link\`.
-- Do small questions and single edits yourself.
+- Never change a file here, not even one line. Each piece of work gets its own \`t3_thread_launch\` with a \`worktree\` strategy, two pieces two threads. Never \`delegate_task\` or a subagent: the user follows these threads in the sidebar. In \`message\`, say what done looks like. Set \`notifyOnCompletion\`, then end your turn.
+- More on work a thread already has: \`t3_thread_send\` to it.
+- When one ends, read it with \`t3_thread_read\`. Tell the user what is done and what waits, naming each thread by its \`link\`.
+- Answer questions yourself. Reading files for that is fine.
 - Never start threads for work nobody asked for.`;
 
 export interface T3CodeOrchestrationOptions {

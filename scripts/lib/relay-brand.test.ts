@@ -12,6 +12,12 @@ describe("relayName", () => {
     expect(relayName(kept)).toBe(kept);
   });
 
+  it("names the project file, and leaves the address of its schema", () => {
+    expect(relayName("Projects and their t3.json, https://t3.codes/schema/t3.json")).toBe(
+      "Projects and their relay.json, https://t3.codes/schema/t3.json",
+    );
+  });
+
   it("never touches a variable called T3", () => {
     const code = 'for (const T3 of ž) { f(T3 in x, `to T3 ${T3}`, "Open in T3"); }';
     expect(relayNameInCode(code, parseAst)).toBe(

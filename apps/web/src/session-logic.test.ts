@@ -1306,6 +1306,42 @@ describe("HTML renders in the timeline", () => {
     expect(rowsFor(entries, false)).toEqual(["message", "turn-fold", "mcp-app", "message"]);
   });
 
+  it("shows a review's findings once, as a card, however late they arrive", () => {
+    const finding = {
+      file: "src/cart.js",
+      line: 9,
+      endLine: 9,
+      severity: "high" as const,
+      summary: "Keep the last item",
+      explanation: "splice(-1, 1) removes it.",
+      suggestion: null,
+    };
+    const review = { format: "findings" as const, findings: [finding], text: "One bug." };
+    const items = (codeReview?: typeof review): OrchestrationV2TurnItem[] => {
+      const call = renderCall("completed");
+      return [
+        call.type === "dynamic_tool" && codeReview ? { ...call, codeReview } : call,
+        {
+          ...base("reply", 4),
+          type: "assistant_message",
+          messageId: MessageId.make("reply"),
+          text: "One bug.\n\nReview comment:\n\n- [P1] Keep the last item",
+          streaming: false,
+        },
+      ];
+    };
+    const before = deriveTimelineEntriesFromVisibleTurnItemsWithState({
+      visibleTurnItems: items().map(visible),
+      optimisticMessages: [],
+    });
+    const { entries } = deriveTimelineEntriesFromVisibleTurnItemsWithState(
+      { visibleTurnItems: items(review).map(visible), optimisticMessages: [] },
+      before,
+    );
+    expect(entries.map(({ kind }) => kind)).toEqual(["work", "code-review", "message"]);
+    expect(entries.at(-1)).toMatchObject({ message: { text: "One bug." } });
+  });
+
   it.each([
     ["errored", "completed", { structuredContent: { htmlRender }, isError: true }],
   ] as const)("keeps a %s call in the work log", (_label, status, output) => {

@@ -181,7 +181,7 @@ export function SidebarProjectRail({
   const dragged = drag ? items.find((item) => item.id === drag.id) : undefined;
   const draggedGroup = drag ? byKey.get(drag.id) : undefined;
   return (
-    <div className="flex w-(--sidebar-rail-width) shrink-0 flex-col items-center gap-1 pb-2">
+    <div className="flex w-(--sidebar-rail-width) shrink-0 flex-col items-center pb-2">
       <SharedTooltipTrigger
         label={gt`All projects`}
         side="right"
@@ -210,7 +210,7 @@ export function SidebarProjectRail({
       >
         <ul
           aria-label={gt`Projects`}
-          className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto [scrollbar-width:none]"
+          className="flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto [scrollbar-width:none]"
         >
           {items.map((item) => {
             const members = groupsOf(item);
@@ -250,7 +250,7 @@ export function SidebarProjectRail({
                 </ul>
                 <Collapsible open={open} render={<div />}>
                   <CollapsiblePanel>
-                    <ul aria-label={name} className="flex flex-col items-center gap-1 pt-1">
+                    <ul aria-label={name} className="flex flex-col items-center">
                       {members.map(project)}
                     </ul>
                   </CollapsiblePanel>

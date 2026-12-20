@@ -158,6 +158,7 @@ import {
   HtmlRenderTimelineRow,
   SentMessageTimelineRow,
   HomeWidgetTimelineRow,
+  CodeReviewTimelineRow,
   McpAppTimelineRow,
 } from "./TimelineAssistantRows";
 import { V2EventTimelineRow } from "./TimelineV2EventRow";
@@ -2192,6 +2193,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
                   row.kind === "sent-message" ||
                   row.kind === "home-widget" ||
                   row.kind === "mcp-app" ||
+                  row.kind === "code-review" ||
                   row.kind === "viewed-images"
                 ? "pb-2"
                 : "pb-4",
@@ -2245,6 +2247,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       {row.kind === "home-widget" ? <HomeWidgetTimelineRow /> : null}
       {row.kind === "viewed-images" ? <ViewedImagesTimelineRow row={row} /> : null}
       {row.kind === "mcp-app" ? <McpAppTimelineRow row={row} /> : null}
+      {row.kind === "code-review" ? <CodeReviewTimelineRow row={row} /> : null}
       {row.kind === "working" ? <WorkingTimelineRow row={row} /> : null}
       {row.kind === "worktree-setup" ? <WorktreeSetupTimelineRow row={row} /> : null}
       {row.kind === "event" ? <V2EventTimelineRow row={row} /> : null}

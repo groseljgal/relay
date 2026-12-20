@@ -22,6 +22,7 @@ import { responseContextRecord } from "~/lib/composerContextRecords";
 import { Button } from "../ui/button";
 import { ProposedPlanCard } from "./ProposedPlanCard";
 import { HtmlRenderFrame } from "./HtmlRenderFrame";
+import { CodeReviewCard } from "./CodeReviewCard";
 import { McpAppFrame } from "./McpAppFrame";
 import { readResponseSubagents, useAssistantMessageText } from "../../state/entities";
 import { MessageCopyButton } from "./MessageCopyButton";
@@ -443,6 +444,23 @@ export function HtmlRenderTimelineRow({
         htmlRender={row.htmlRender}
         threadRef={ctx.threadRef ?? undefined}
         onFullscreenChange={onFullscreenChange}
+      />
+    </div>
+  );
+}
+
+export function CodeReviewTimelineRow({
+  row,
+}: {
+  row: Extract<TimelineRow, { kind: "code-review" }>;
+}) {
+  const ctx = use(TimelineRowCtx);
+  return (
+    <div className="min-w-0 px-1">
+      <CodeReviewCard
+        findings={row.findings}
+        threadRef={ctx.threadRef}
+        cwd={ctx.markdownCwd ?? ctx.workspaceRoot}
       />
     </div>
   );

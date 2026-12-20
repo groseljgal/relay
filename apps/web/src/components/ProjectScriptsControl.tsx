@@ -69,7 +69,7 @@ interface ProjectScriptsControlProps {
   onRequestMenuClose?: () => void;
   environmentId: EnvironmentId;
   scripts: ReadonlyArray<ProjectScript>;
-  fileScripts?: ReadonlyArray<T3ProjectFileScript>;
+  fileScripts?: ReadonlyArray<T3ProjectFileScript & { readonly source?: string }>;
   onActionsMenuOpen?: () => void;
   preferredScriptId?: string | null;
   onRunScript?: ((script: ProjectScript) => void) | undefined;
@@ -84,6 +84,9 @@ interface ProjectScriptsControlProps {
   ) => Promise<ProjectScriptActionResult>;
   onDeleteScript: (scriptId: string) => Promise<ProjectScriptActionResult>;
 }
+
+/** The file that declares an action. Callers without one only read t3.json. */
+const scriptSource = (script: { readonly source?: string }) => script.source ?? "t3.json";
 
 export default function ProjectScriptsControl({
   displayMode = "toolbar",
@@ -194,29 +197,35 @@ export default function ProjectScriptsControl({
   const importMenuItems = importableScripts.length > 0 && (
     <>
       {scripts.length > 0 && <MenuSeparator />}
-      <MenuGroup>
-        <MenuGroupLabel>
-          <T>
-            From <Var>t3.json</Var>
-          </T>
-        </MenuGroupLabel>
-        {importableScripts.map((fileScript) => (
-          <MenuItem
-            density={presentation === "menu" ? "touch" : "default"}
-            key={`${fileScript.name} ${fileScript.command}`}
-            onClick={() => void importFileScript(fileScript)}
-          >
-            <ScriptIcon icon={fileScript.icon ?? "play"} className="size-4" />
-            <MenuItemLabel dir={textDirection(fileScript.name)}>{fileScript.name}</MenuItemLabel>
-            <MenuShortcut>
-              <DownloadIcon
-                className="size-3.5"
-                aria-label={gt({ context: "verb, import an action from t3.json" })`Import`}
-              />
-            </MenuShortcut>
-          </MenuItem>
-        ))}
-      </MenuGroup>
+      {[...new Set(importableScripts.map(scriptSource))].map((source) => (
+        <MenuGroup key={source}>
+          <MenuGroupLabel>
+            <T>
+              From <Var>{source}</Var>
+            </T>
+          </MenuGroupLabel>
+          {importableScripts
+            .filter((script) => scriptSource(script) === source)
+            .map((fileScript) => (
+              <MenuItem
+                density={presentation === "menu" ? "touch" : "default"}
+                key={`${fileScript.name} ${fileScript.command}`}
+                onClick={() => void importFileScript(fileScript)}
+              >
+                <ScriptIcon icon={fileScript.icon ?? "play"} className="size-4" />
+                <MenuItemLabel dir={textDirection(fileScript.name)}>
+                  {fileScript.name}
+                </MenuItemLabel>
+                <MenuShortcut>
+                  <DownloadIcon
+                    className="size-3.5"
+                    aria-label={gt({ context: "verb, import an action from t3.json" })`Import`}
+                  />
+                </MenuShortcut>
+              </MenuItem>
+            ))}
+        </MenuGroup>
+      ))}
     </>
   );
 

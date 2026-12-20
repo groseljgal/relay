@@ -6,7 +6,11 @@ const PRODUCT_NAME = "Relay";
 const UPSTREAM_NAMES =
   /\bT3[- ]Code\b|\bT3\b(?!-|\.\w|\/| -|(?: (?:Connect|Chat|Tools|team)|['’]s online)\b)/g;
 
-export const relayName = (text: string) => text.replace(UPSTREAM_NAMES, PRODUCT_NAME);
+/** The project file, read under its new name too, because every build gets the same one. */
+const PROJECT_FILE = /(?<!schema\/)\bt3\.json\b/g;
+
+export const relayName = (text: string) =>
+  text.replace(UPSTREAM_NAMES, PRODUCT_NAME).replace(PROJECT_FILE, "relay.json");
 
 interface Node {
   readonly type: string;
@@ -52,7 +56,7 @@ export function relayNamePlugin() {
   return {
     name: "relay:product-name",
     renderChunk(this: { parse: (code: string) => unknown }, code: string) {
-      return code.includes("T3")
+      return /T3|t3\.json/.test(code)
         ? { code: relayNameInCode(code, (source) => this.parse(source)), map: null }
         : null;
     },

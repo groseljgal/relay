@@ -2,6 +2,7 @@ import type { ThreadStructure, ThreadStructureRuntime } from "@t3tools/client-ru
 import { mSource, msg, plural, part } from "gt-react";
 import { resolveThreadWorkingStartedAt } from "@t3tools/client-runtime/state/models";
 import {
+  type CodeReviewFinding,
   type AssetResource,
   type OrchestrationV2Checkpoint,
   type OrchestrationV2ExecutionNode,
@@ -101,6 +102,9 @@ export interface WorkLogEntry {
 export type PendingApproval = ThreadPendingApproval;
 export type PendingUserInput = ThreadPendingUserInput;
 
+/** Codex writes its findings out again below its verdict; the card above already shows them. */
+const REPEATED_FINDINGS = /\n\n(?:Full review comments|Review comment):\n\n- [\s\S]*$/u;
+
 export type TimelineAttempt = Pick<
   OrchestrationV2RunAttempt,
   "id" | "runId" | "attemptOrdinal" | "rootNodeId" | "status" | "completedAt"
@@ -150,6 +154,13 @@ export type TimelineEntry = (
       readonly itemId: TurnItemId;
       readonly revision: string;
       readonly mcpApp: McpAppReference;
+    }
+  | {
+      readonly id: string;
+      readonly kind: "code-review";
+      readonly createdAt: string;
+      readonly runId: RunId | null;
+      readonly findings: ReadonlyArray<CodeReviewFinding>;
     }
   | {
       readonly id: string;
@@ -701,7 +712,11 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
       const message: ChatMessage = {
         id: item.messageId,
         role: item.type === "user_message" ? "user" : "assistant",
-        text: item.text,
+        text:
+          item.type === "assistant_message" &&
+          entries.some((entry) => entry.kind === "code-review" && entry.runId === item.runId)
+            ? item.text.replace(REPEATED_FINDINGS, "")
+            : item.text,
         ...(item.type === "user_message" && item.context ? { context: item.context } : {}),
         ...((item.attachments?.length ?? 0) > 0
           ? {
@@ -834,6 +849,22 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
       entry: projectedWorkEntry(row, input.resolve ?? mSource, input.locale),
       ...attemptMetadata,
     });
+
+    if (item.type === "dynamic_tool" && item.codeReview && item.codeReview.findings.length > 0) {
+      // An agent reports again after working through its findings; only its last word counts.
+      const earlier = entries.findIndex(
+        (entry) => entry.kind === "code-review" && entry.runId === item.runId,
+      );
+      if (earlier !== -1) entries.splice(earlier, 1);
+      entries.push({
+        id: `code-review:${item.id}`,
+        kind: "code-review",
+        createdAt,
+        runId: item.runId,
+        findings: item.codeReview.findings,
+        ...attemptMetadata,
+      });
+    }
 
     const mcpApp = item.type === "dynamic_tool" ? mcpAppFromToolItem(item) : undefined;
     if (mcpApp !== undefined) {
@@ -1034,9 +1065,10 @@ function canRederiveInPlace(
     item.item.type !== "user_message" &&
     item.item.type !== "assistant_message" &&
     item.item.type !== "user_input_request" &&
-    // An app call projects two entries; in-place reuse replaces one.
+    // An app call and a review project two entries; in-place reuse replaces one.
     (previousItem.item.type !== "dynamic_tool" ||
       mcpAppFromToolItem(previousItem.item) === undefined) &&
+    (item.item.type !== "dynamic_tool" || item.item.codeReview === undefined) &&
     ((input.anchoredMessages?.length ?? 0) === 0 ||
       projectedItemCreatedAt(item) === projectedItemCreatedAt(previousItem))
   );

@@ -165,7 +165,7 @@ Passes per case, main's text → the fix, 3 samples each on the Terra shell. Cla
 
 ## Project lead cases
 
-Three cases in `cases/orchestration.ndjson` cover the thread a user made the lead of its project. `world.leadsProject` adds the text such a thread gets. `lead-hands-off-independent-work` (bad) asks for two independent pieces of work: one thread each, with its own worktree and a wake, and no edits here. `lead-does-a-single-edit-itself` and `lead-starts-nothing-unasked` (guards) check that it starts no thread for a rename or for a question about open work. They have not been run yet.
+Three cases in `cases/orchestration.ndjson` cover the thread a user made the lead of its project. `world.leadsProject` adds the text such a thread gets. `lead-hands-off-independent-work` (bad) asks for two independent pieces of work: one thread each, with its own worktree and a wake, and no edits here. `lead-hands-off-a-single-edit` (bad) asks for a rename: that gets a thread too. `lead-starts-nothing-unasked` (guard) checks that it starts none for a question about open work. They have not been run yet.
 
 ## Provider-run subagent cases
 

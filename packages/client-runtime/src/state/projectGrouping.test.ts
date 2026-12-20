@@ -109,6 +109,19 @@ function settings(
 }
 
 describe("buildProjectGroups", () => {
+  it("keeps threads without a project listed after their project was removed", () => {
+    const removed = { archivedAt: "2026-12-20T00:00:00.000Z" };
+    const groups = buildProjectGroups({
+      projects: [
+        makeProject("scratch", "/local/scratch", { isScratch: true, ...removed }),
+        makeProject("ordinary", "/ordinary", removed),
+      ],
+      groupScratchProjects: true,
+      settings: settings("repository"),
+    });
+    expect(groups.map(({ archived }) => archived)).toEqual([false, true]);
+  });
+
   it.each(["repository"] as const)(
     "coalesces scratch homes in %s mode without merging ordinary same-title projects",
     (mode) => {

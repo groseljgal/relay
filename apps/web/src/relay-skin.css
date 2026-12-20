@@ -872,9 +872,13 @@
 /* Projects kept together: one tile that shows what is in it, and a lighter strip around them all
    while it is open. */
 .rail-folder {
-  transition: background-color 200ms ease;
+  transition:
+    background-color 200ms ease,
+    margin 200ms var(--skin-ease);
 
+  /* As far from its neighbours as they are from each other. */
   &.rail-folder-open {
+    margin-block: 4px;
     background: var(--skin-fill);
   }
 
@@ -928,12 +932,12 @@
   }
 
   &[data-drop="before"]::after {
-    top: -3.5px;
+    top: -1.5px;
     opacity: 1;
   }
 
   &[data-drop="after"]::after {
-    bottom: -3.5px;
+    bottom: -1.5px;
     opacity: 1;
   }
 
@@ -1278,5 +1282,100 @@
   .effort-life::before,
   .effort-life::after {
     animation: none;
+  }
+}
+
+/* What a review found, on a card like the steps of a run. */
+[data-code-review] {
+  box-shadow: inset 0 0 0 1px var(--skin-card-ring);
+}
+
+/* ---------- Files that several threads changed ---------- */
+
+.conflict-radar {
+  border-collapse: separate;
+  border-spacing: 0 2px;
+
+  & tbody tr > * {
+    background: transparent;
+    transition: background-color 160ms ease;
+
+    &:first-child {
+      border-start-start-radius: 10px;
+      border-end-start-radius: 10px;
+    }
+
+    &:last-child {
+      border-start-end-radius: 10px;
+      border-end-end-radius: 10px;
+    }
+  }
+
+  & tbody tr:hover > * {
+    background: var(--skin-fill);
+  }
+
+  & tbody tr[data-selected] > * {
+    background: var(--skin-fill-pressed);
+  }
+
+  & tbody tr[data-collides][data-selected] > * {
+    background: color-mix(in srgb, var(--warning) 14%, transparent);
+  }
+
+  & td {
+    position: relative;
+    text-align: center;
+
+    /* At rest a point; a bar where the file was changed. */
+    & > span:first-child {
+      position: relative;
+      z-index: 1;
+      display: inline-block;
+      width: 4px;
+      height: 4px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--foreground) 18%, transparent);
+    }
+
+    &[data-changed] > span:first-child {
+      width: 32px;
+      height: 8px;
+      background: color-mix(in srgb, var(--primary) 70%, var(--popover));
+    }
+
+    &[data-collides] > span:first-child {
+      background: var(--warning);
+    }
+
+    /* The line between checkouts that collide. */
+    &[data-line]::before {
+      content: "";
+      position: absolute;
+      top: calc(50% - 0.5px);
+      height: 1px;
+      inset-inline: 0;
+      background: var(--warning);
+    }
+
+    &[data-line="start"]::before {
+      inset-inline-start: 50%;
+    }
+
+    &[data-line="end"]::before {
+      inset-inline-end: 50%;
+    }
+  }
+}
+
+.conflict-radar-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--foreground) 22%, transparent);
+
+  tr[data-collides] & {
+    background: var(--warning);
   }
 }

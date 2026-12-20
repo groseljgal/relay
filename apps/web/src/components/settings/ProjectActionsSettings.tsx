@@ -85,7 +85,7 @@ export function ProjectActionsSettings() {
     representativeMember?.environmentId ?? EnvironmentId.make("none"),
     representativeMember?.workspaceRoot ?? null,
   );
-  const importableScripts = t3File.scripts.filter(
+  const importableScripts = t3File.offeredScripts.filter(
     (fileScript) =>
       !scripts.some(
         (script) =>
@@ -149,7 +149,7 @@ export function ProjectActionsSettings() {
         <MenuPopup align="end">
           <MenuGroup>
             <MenuGroupLabel>
-              <T>Import from t3.json</T>
+              <T>From this checkout</T>
             </MenuGroupLabel>
             <p className="px-2 pb-2 text-pretty text-sm text-muted-foreground">
               <T>Add actions declared by this checkout without editing them first.</T>

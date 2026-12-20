@@ -2699,7 +2699,7 @@ export function AboutSettingsPanel() {
           {...setting("privacy-policy")}
           description={
             telemetryOff === undefined
-              ? gt`Usage reporting is off in this build. The policy covers T3's online services.`
+              ? gt`Usage reporting is off, so nothing leaves this computer.`
               : gt`How we handle your data. ${{ telemetryOff }}`
           }
           control={

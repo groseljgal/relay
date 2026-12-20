@@ -277,6 +277,7 @@ import { SidebarProjectRail } from "./sidebar/SidebarProjectRail";
 import { isSidebarUtilityPage, useNavigateToMainApp } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
+import { SidebarOrchestrator } from "./sidebar/SidebarOrchestrator";
 import { SidebarGroupLabel, SidebarServices } from "./sidebar/SidebarServices";
 import { useSitesPageStore } from "../sitesPageStore";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
@@ -1395,6 +1396,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
   const rowLayout = resolveSidebarRowLayout(storedRowLayout);
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
+  // In its project the orchestrator has a row of its own above the others.
+  const orchestratorKeys = new Set(
+    boringSidebarEnabled && scopedProjectGroups.length === 1
+      ? [...serverConfigs].flatMap(([environmentId, { settings }]) =>
+          Object.values(settings.projectMasters).map((id) =>
+            scopedThreadKey(scopeThreadRef(environmentId, id)),
+          ),
+        )
+      : [],
+  );
+  const rowThreads =
+    orchestratorKeys.size === 0
+      ? listedThreads
+      : listedThreads.filter((thread) => !orchestratorKeys.has(threadShellKey(thread)));
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
   const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
   const searchEnvironmentLabels =
@@ -1491,7 +1506,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   ]
                 : []),
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
-              ...(canPinProject(group) && !group.archived
+              ...(canPinProject(group) && !group.archived && !group.isScratch
                 ? [
                     {
                       id: "remove-project",
@@ -1575,14 +1590,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     serverConfigs,
     connectedEnvironmentIds,
     optimisticDrop,
-    threads: listedThreads,
+    threads: rowThreads,
     delegatedUnderParent,
     routeRowThreadKey,
     departingThreadKey,
     folderGroups: boringSidebarEnabled
       ? scopedProjectGroups.length === 0
         ? // A project taken off the sidebar is gone from here too. Search still finds its threads.
-          scopeGroups
+          // "No project" comes first.
+          scopeGroups.toSorted(
+            (a, b) => Number(b.isScratch ?? false) - Number(a.isScratch ?? false),
+          )
         : scopedProjectGroups
       : null,
     keepEmptyFolders: (group) => scopedProjectGroups.length > 0 || !group.archived,
@@ -3971,7 +3989,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   if (showRecentSearches) setSearchHighlightKey(null);
                 }}
               >
-                {shownProject === null ? null : <SidebarServices project={shownProject} />}
+                {shownProject === null ? null : (
+                  <>
+                    <SidebarServices project={shownProject} />
+                    <div className="mt-2">
+                      <SidebarOrchestrator project={shownProject} openThread={openThreadRef} />
+                    </div>
+                  </>
+                )}
               </SidebarGroup>
             }
           >

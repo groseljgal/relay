@@ -64,6 +64,7 @@ import {
 } from "../../session-logic";
 import { type ChatMessage, type ProposedPlan, type TurnDiffSummary } from "../../types";
 import {
+  type CodeReviewFinding,
   idleCompactionOf,
   isCompactionCommandMessage,
   isOrchestrationV2WorkActive,
@@ -106,6 +107,7 @@ export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
     entry.kind === "html-render" ||
     entry.kind === "home-widget" ||
     entry.kind === "mcp-app" ||
+    entry.kind === "code-review" ||
     entry.kind === "sent-message"
   ) {
     return entry.runId;
@@ -768,6 +770,12 @@ type MessagesTimelineRowContent =
       itemId: TurnItemId;
       revision: string;
       mcpApp: McpAppReference;
+    }
+  | {
+      kind: "code-review";
+      id: string;
+      createdAt: string;
+      findings: ReadonlyArray<CodeReviewFinding>;
     };
 
 export interface StableMessagesTimelineRowsState {
@@ -949,6 +957,7 @@ function deriveSupersededAttemptFolds(
       entry.kind === "html-render" ||
       entry.kind === "home-widget" ||
       entry.kind === "mcp-app" ||
+      entry.kind === "code-review" ||
       entry.kind === "sent-message" ||
       timelineEntryIsPersistentResourceCard(entry) ||
       liveSubagentEntryIds.has(entry.id) ||
@@ -2740,6 +2749,17 @@ export function deriveMessagesTimelineRows(
       continue;
     }
 
+    if (timelineEntry.kind === "code-review") {
+      nextRows.push({
+        kind: "code-review",
+        id: timelineEntry.id,
+        historyEndOrdinal: timelineEntry.historyOrdinal,
+        createdAt: timelineEntry.createdAt,
+        findings: timelineEntry.findings,
+      });
+      continue;
+    }
+
     if (timelineEntry.kind === "event") {
       const previous = nextRows.at(-1);
       if (
@@ -3383,6 +3403,9 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
       const bw = b as typeof a;
       return a.createdAt === bw.createdAt && a.widgetId === bw.widgetId;
     }
+
+    case "code-review":
+      return a.createdAt === b.createdAt && a.findings === (b as typeof a).findings;
 
     case "mcp-app": {
       const bm = b as typeof a;

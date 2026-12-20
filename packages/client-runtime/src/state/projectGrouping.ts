@@ -553,7 +553,8 @@ export function buildProjectGroups<TProject extends EnvironmentProject>(
       members,
       memberProjectRefs: projectRefsByLogicalKey.get(key) ?? [],
       pinned: members.some((member) => member.project.pinnedAt != null),
-      archived: pickableProjects.length === 0,
+      // "No project" cannot be taken away: its threads would be listed nowhere.
+      archived: pickableProjects.length === 0 && !representative.isScratch,
     };
   });
 }
