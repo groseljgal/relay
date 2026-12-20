@@ -49,6 +49,7 @@ import {
   TrimmedNonEmptyString,
   TurnItemId,
 } from "./baseSchemas.ts";
+import { CodeReview } from "./codeReview.ts";
 import { AuthMcpClientAccess } from "./auth.ts";
 import { AssetImageDimensions } from "./assets.ts";
 import { ChatAttachment } from "./chatAttachment.ts";
@@ -2433,6 +2434,8 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       type: Schema.Literal("dynamic_tool"),
       toolName: Schema.NullOr(TrimmedNonEmptyString),
       viewedImagePath: Schema.optional(TrimmedNonEmptyString),
+      /** Set on the call that reports a code review, read from what the agent sent. */
+      codeReview: Schema.optional(CodeReview),
       input: Schema.Unknown,
       output: Schema.optional(Schema.Unknown),
       /** Set on the wire when output was withheld; fetch it with getTurnItem. */

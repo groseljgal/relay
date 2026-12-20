@@ -1130,6 +1130,11 @@ const CODEX_SLASH_COMMANDS: ServerProvider["slashCommands"] = [
     input: { hint: "Objective, or pause, resume, clear" },
   },
   {
+    name: "review",
+    description: "Review uncommitted changes, a branch or a commit",
+    input: { hint: "--base <branch>, --commit <sha>, or what to look for" },
+  },
+  {
     name: "feedback",
     description: "Send this thread and Codex logs to OpenAI",
     input: { hint: "Describe the issue (optional)" },

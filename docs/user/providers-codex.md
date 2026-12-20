@@ -55,6 +55,7 @@ T3 Code can also run its own Codex runtime on a ChatGPT account connection. Open
 - **Daybreak**: Models with cyber access programs show a **Cyber Access** option (`Standard` or `Daybreak`, initialized from `daybreak = true` in `config.toml`).
 - **Usage limits**: Limit stops display the exhausted window, reset time, and (on workspace plans) whether credits or spend limits need adjustment.
 - **Feedback to OpenAI**: Send `/feedback <description>` in an existing Codex thread to upload conversation and Codex logs to OpenAI.
+- **Code review**: Send `/review` to have Codex review your uncommitted changes, `/review --base <branch>` for a branch, `/review --commit <sha>` for a commit, or `/review` followed by what to look for.
 
 ## OpenAI Chrome extension
 

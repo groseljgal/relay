@@ -15,6 +15,7 @@ import {
   formatSearchToolLabel,
 } from "@t3tools/shared/toolActivity";
 import { field, text } from "../unknownField.ts";
+import { CLAUDE_REPORT_FINDINGS_TOOL, claudeCodeReview } from "../codeReviewFindings.ts";
 import { shouldPrepareBackgroundCompaction } from "../BackgroundCompaction.ts";
 import { mergeWorkflowAgentMetadata, type WorkflowAgentMetadata } from "../workflowAgentAnswers.ts";
 import {
@@ -8662,6 +8663,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             | "updatedAt"
           >;
           const viewedImagePath = viewedImagePreviewPath(readPath);
+          const codeReview =
+            input.toolName === CLAUDE_REPORT_FINDINGS_TOOL
+              ? claudeCodeReview(nativeToolInput)
+              : undefined;
           const itemType = input.classification.itemType;
           const webSearchPatterns = webSearchPatternsFromClaudeTool({
             toolInput: input.toolInput,
@@ -8733,6 +8738,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
                         : { toolSource: input.presentation.toolSource }),
                       toolName: input.toolName,
                       ...(viewedImagePath === undefined ? {} : { viewedImagePath }),
+                      ...(codeReview === undefined ? {} : { codeReview }),
                       input: claudeNativeToolInputValue(input.toolInput),
                       ...(outputValue === undefined ? {} : { output: outputValue }),
                     };
