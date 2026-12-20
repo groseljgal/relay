@@ -31,6 +31,12 @@ function formatLocale(locale: string | undefined): string {
 
 const numberFormatters = new Map<string, Intl.NumberFormat>();
 
+/** Relay writes English dates the European way, day before month. Numbers stay as above. */
+export function dateLocale(locale: string | undefined): string {
+  const resolved = formatLocale(locale);
+  return resolved === "en-US" ? "en-GB" : resolved;
+}
+
 function numberFormatter(locale: string, currency: boolean): Intl.NumberFormat {
   if (locale === "en-US") return currency ? getCurrencyFormatter() : getIntegerFormatter();
   const key = `${locale}:${currency}`;
@@ -190,7 +196,7 @@ export function formatDayShort(day: string, locale?: string): string {
     "Nov",
     "Dec",
   ];
-  return `${MONTHS[month - 1] ?? ""} ${dayOfMonth}`;
+  return `${dayOfMonth} ${MONTHS[month - 1] ?? ""}`;
 }
 
 export function enumerateDays(sinceDay: string, untilDay: string): readonly string[] {
@@ -297,7 +303,7 @@ export function formatDateTimeShort(
 ): string {
   const date = new Date(instant);
   if (Number.isNaN(date.getTime())) return instant;
-  const dateHourFormat = dateTimeFormatter(formatLocale(locale), {
+  const dateHourFormat = dateTimeFormatter(dateLocale(locale), {
     ...(timeZone === undefined ? {} : { timeZone }),
     month: "short",
     day: "numeric",

@@ -3276,8 +3276,15 @@ code {
   }
   .messages-timeline-scroll {
     --chat-content-max-width: var(--chat-conversation-max-width);
-    /* Ends at the composer's top edge: its overlay starts this much padding higher. */
-    --scroll-clip-bottom: max(0px, calc(var(--chat-composer-overlay-height, 0px) - 0.375rem));
+    /* Runs on behind what stands over the composer and ends behind the composer itself, far enough
+       in that its round corners show the conversation and not the cut. */
+    --scroll-clip-bottom: max(
+      0px,
+      calc(
+        var(--chat-composer-overlay-height, 0px) - var(--chat-composer-surface-offset, 0px) -
+          0.8125rem
+      )
+    );
   }
   [data-chat-canvas] .messages-timeline-scroll {
     padding-inline-start: calc(
@@ -3299,9 +3306,6 @@ code {
         env(safe-area-inset-left) + 2rem + var(--chat-lane-inset-start, 0px)
       );
       padding-inline-end: calc(env(safe-area-inset-right) + 2rem + var(--chat-lane-inset-end, 0px));
-    }
-    .messages-timeline-scroll {
-      --scroll-clip-bottom: max(0px, calc(var(--chat-composer-overlay-height, 0px) - 0.5rem));
     }
     [data-chat-canvas] .messages-timeline-scroll {
       padding-inline-start: calc(

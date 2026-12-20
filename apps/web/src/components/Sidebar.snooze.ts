@@ -1,5 +1,6 @@
 import type { EnvironmentId } from "@t3tools/contracts";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
+import { dateLocale } from "@t3tools/shared/usageFormat";
 import { mSource, msg } from "gt-react";
 import {
   pickSnoozePreset as pickSharedSnoozePreset,
@@ -60,6 +61,6 @@ function snoozeOptions(timestampFormat: TimestampFormat, environmentId: Environm
   return {
     ...(presets ? { presets } : {}),
     formatTime: (date: Date) => formatShortTimestamp(date.toISOString(), timestampFormat, locale),
-    locale,
+    locale: dateLocale(locale),
   };
 }

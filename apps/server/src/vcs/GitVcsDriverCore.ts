@@ -8725,6 +8725,17 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       hashDiff(baseDiff, baseFiles ?? []),
     ]);
 
+    const baseIsHead =
+      review.mergeBase === "HEAD" ||
+      (review.mergeBase !== null &&
+        !input.file &&
+        (yield* executeGit(
+          "GitVcsDriver.getReviewDiffPreview.head",
+          cwd,
+          ["rev-parse", "--verify", "--quiet", "HEAD"],
+          { allowNonZeroExit: true },
+        )).stdout.trim() === review.mergeBase);
+
     const sources: ReviewDiffPreviewSource[] = [
       {
         id: "working-tree",
@@ -8747,6 +8758,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         baseRef: review.baseRef,
         headRef: repository.currentBranch ?? "HEAD",
         ...(review.mergeBase === null ? {} : { mergeBase: review.mergeBase }),
+        ...(baseIsHead ? { baseIsHead } : {}),
         diff: baseDiff,
         ...(baseFiles === undefined ? {} : { files: baseFiles }),
         diffHash: baseDiffHash,

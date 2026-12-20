@@ -5,13 +5,15 @@ export const PIERRE_TREE_UNSAFE_CSS = `
     --trees-bg-override: transparent;
     --trees-selected-bg-override: color-mix(in srgb, currentColor 12%, transparent);
     --trees-hover-bg-override: color-mix(in srgb, currentColor 7%, transparent);
+    --trees-bg-muted-override: color-mix(in srgb, currentColor 7%, transparent);
+    --trees-padding-inline-override: 0.5rem;
     --trees-border-color-override: color-mix(in srgb, currentColor 14%, transparent);
     --trees-font-family-override: var(--font-sans);
     --trees-font-size-override: 0.75rem;
   }
   [data-truncate-content='visible'] { overflow: hidden; text-overflow: ellipsis; }
   [data-truncate-marker] { display: none; }
-  button[data-type='item'], button[data-type='item']::before { border-radius: var(--radius-md); }
+  button[data-type='item'], button[data-type='item']::before { border-radius: var(--control-radius); }
   svg[data-icon-name='t3-tree-icon-loading'] { opacity: 0.6; }
   @media (forced-colors: active) {
     :host {

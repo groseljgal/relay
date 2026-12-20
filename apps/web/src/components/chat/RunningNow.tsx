@@ -59,6 +59,7 @@ export function RunningNow() {
               mark={<Dot state="attention" />}
               label={m(THREAD_NOW_LABEL.attention)}
               value={String(waiting)}
+              rolls
               tone="warning"
             />
           </span>
@@ -69,6 +70,7 @@ export function RunningNow() {
               mark={<Dot state="working" />}
               label={m(THREAD_NOW_LABEL.working)}
               value={String(running)}
+              rolls
             />
           </span>
         ) : null}
