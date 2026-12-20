@@ -156,6 +156,11 @@ Projects are organizational boundaries, not filesystem sandboxes. `filesystem:re
 any file the server's OS user can read (for example, artifacts an agent writes in a temp directory,
 or a folder a worktree links in from outside it). Writes stay inside the workspace root, symlinks
 included; see [`WorkspaceFileSystem.ts`](../../apps/server/src/workspace/WorkspaceFileSystem.ts).
+The one exception is [`AgentInstructions.ts`](../../apps/server/src/workspace/AgentInstructions.ts):
+it also writes the account's own CLAUDE.md and AGENTS.md and Claude's memory of the project. Those
+files steer every agent that runs afterwards, so the write needs `settings:write` on top of
+`filesystem:write`, names a file from its listing, builds on the version that was read, and is no
+MCP tool.
 
 Signed asset URLs are bearer credentials for a single canonical file, rechecked by device/inode
 identity on serve ([`AssetAccess.ts`](../../apps/server/src/assets/AssetAccess.ts)). They never

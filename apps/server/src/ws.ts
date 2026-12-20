@@ -273,6 +273,7 @@ import * as WorkspaceEntries from "./workspace/WorkspaceEntries.ts";
 import * as WorkspaceFolders from "./workspace/WorkspaceFolders.ts";
 import * as LayoutCommandApprovalWrites from "./workspace/LayoutCommandApprovalWrites.ts";
 import * as TaskFolders from "./workspace/TaskFolders.ts";
+import * as AgentInstructions from "./workspace/AgentInstructions.ts";
 import * as KnownWorkspaces from "./workspace/KnownWorkspaces.ts";
 import * as WorkspaceFileSystem from "./workspace/WorkspaceFileSystem.ts";
 import { readWorkflowScript } from "./orchestration-v2/workflowScriptQuery.ts";
@@ -3447,6 +3448,7 @@ const layerWsRpc = (
         const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
         const workspaceEntries = yield* WorkspaceEntries.WorkspaceEntries;
         const workspaceFolders = yield* WorkspaceFolders.WorkspaceFolders;
+        const agentInstructions = yield* AgentInstructions.AgentInstructions;
         const taskFolders = yield* TaskFolders.TaskFolders;
         const layoutCommandApprovalWrites =
           yield* LayoutCommandApprovalWrites.LayoutCommandApprovalWrites;
@@ -4664,6 +4666,19 @@ const layerWsRpc = (
                   new ProjectWriteFileError({
                     cwd: input.cwd,
                     relativePath: input.relativePath,
+                    ...projectFileFailureContext(cause),
+                    cause,
+                  }),
+              ),
+            ),
+          [WS_METHODS.agentInstructionsList]: (input) => agentInstructions.list(input),
+          [WS_METHODS.agentInstructionsWrite]: (input) =>
+            agentInstructions.write(input).pipe(
+              Effect.mapError(
+                (cause) =>
+                  new ProjectWriteFileError({
+                    cwd: input.cwd,
+                    relativePath: input.path,
                     ...projectFileFailureContext(cause),
                     cause,
                   }),

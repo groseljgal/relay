@@ -250,6 +250,30 @@ export function createProjectEnvironmentAtoms<R, E>(
       scheduler: projectScheduler,
       concurrency: { mode: "serial", key: ({ environmentId }) => environmentId },
     }),
+    /** What agents are told in a project. `readFile` reads a file by its `path`. */
+    agentInstructions: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:projects:agent-instructions",
+      tag: WS_METHODS.agentInstructionsList,
+      staleTimeMs: 0,
+      refreshTrigger: ({ environmentId, input }) =>
+        projectFileWriteRevision(environmentId, input.cwd),
+    }),
+    /** Only for a person's explicit save. Fails with `changed_on_disk` like `writeFile`. */
+    writeAgentInstructions: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:projects:write-agent-instructions",
+      tag: WS_METHODS.agentInstructionsWrite,
+      scheduler: fileScheduler,
+      concurrency: {
+        mode: "serial",
+        key: ({ environmentId, input }) => JSON.stringify([environmentId, input.path]),
+      },
+      onSuccess: ({ environmentId, input }, registry) =>
+        Effect.sync(() => {
+          const revision = projectFileWriteRevision(environmentId, input.cwd);
+          if (registry.getNodes().has(revision)) registry.update(revision, (count) => count + 1);
+          fileMetadata.refreshPath(environmentId, input.path, registry);
+        }),
+    }),
     writeFile: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:projects:write-file",
       tag: WS_METHODS.projectsWriteFile,

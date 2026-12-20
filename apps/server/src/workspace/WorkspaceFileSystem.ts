@@ -172,6 +172,13 @@ export class WorkspaceFileSystem extends Context.Service<
       | WorkspacePaths.WorkspacePathOutsideRootError
       | KnownWorkspaces.UnknownWorkspaceError
     >;
+    /**
+     * Writes over exactly the version `baseSha256` names, with the version check and the lock of
+     * `writeFile`. It does not check where the file is: `realPath` must be resolved and allowed.
+     */
+    readonly replaceVettedFile: (
+      input: ProjectWriteFileInput & { readonly baseSha256: string; readonly realPath: string },
+    ) => Effect.Effect<void, WorkspaceFileSystemError>;
   }
 >()("t3/workspace/WorkspaceFileSystem") {}
 
@@ -811,7 +818,13 @@ export const make = Effect.gen(function* () {
     return { relativePath: target.relativePath };
   });
 
-  return WorkspaceFileSystem.of({ getMetadata, readFile, writeFile });
+  const replaceVettedFile: WorkspaceFileSystem["Service"]["replaceVettedFile"] = Effect.fn(
+    "WorkspaceFileSystem.replaceVettedFile",
+  )(function* ({ realPath, ...input }) {
+    yield* writeLocks.withLock(realPath, replaceFile(input, realPath));
+  });
+
+  return WorkspaceFileSystem.of({ getMetadata, readFile, writeFile, replaceVettedFile });
 });
 
 export const layer = Layer.effect(WorkspaceFileSystem, make);

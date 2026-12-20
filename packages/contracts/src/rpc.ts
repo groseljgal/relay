@@ -205,6 +205,11 @@ import {
   ReviewRevertError,
   ReviewUndoRevertInput,
 } from "./review.ts";
+import {
+  AgentInstructionsListInput,
+  AgentInstructionsListResult,
+  AgentInstructionsWriteInput,
+} from "./agentInstructions.ts";
 import { KeybindingsConfigError } from "./keybindings.ts";
 import { OrchestrationSearchThreadsError } from "./threadSearch.ts";
 import {
@@ -551,6 +556,8 @@ export const WS_METHODS = {
   projectsSearchContents: "projects.searchContents",
   projectsSearchEntries: "projects.searchEntries",
   projectsWriteFile: "projects.writeFile",
+  agentInstructionsList: "agentInstructions.list",
+  agentInstructionsWrite: "agentInstructions.write",
   projectsMutate: "projects.mutate",
   projectsEnsureScratch: "projects.ensureScratch",
   projectsCreateNew: "projects.createNew",
@@ -1858,6 +1865,17 @@ const WsProjectsWriteFileRpc = Rpc.make(WS_METHODS.projectsWriteFile, {
   error: Schema.Union([ProjectWriteFileError, EnvironmentAuthorizationError]),
 });
 
+const WsAgentInstructionsListRpc = Rpc.make(WS_METHODS.agentInstructionsList, {
+  payload: AgentInstructionsListInput,
+  success: AgentInstructionsListResult,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsAgentInstructionsWriteRpc = Rpc.make(WS_METHODS.agentInstructionsWrite, {
+  payload: AgentInstructionsWriteInput,
+  error: Schema.Union([ProjectWriteFileError, EnvironmentAuthorizationError]),
+});
+
 const WsProjectsMutateRpc = Rpc.make(WS_METHODS.projectsMutate, {
   payload: ProjectMutation,
   success: Project,
@@ -2973,6 +2991,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsCreateFromThreadRpc,
   WsThreadsMoveWorkspaceRpc,
   WsProjectsWriteFileRpc,
+  WsAgentInstructionsListRpc,
+  WsAgentInstructionsWriteRpc,
   WsProjectsMutateRpc,
   WsShellOpenInEditorRpc,
   WsFilesystemBrowseRpc,

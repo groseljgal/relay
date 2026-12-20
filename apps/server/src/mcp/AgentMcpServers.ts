@@ -3,12 +3,8 @@
  * to add them to T3's list. Read-only: T3 never writes a provider's config.
  */
 import {
-  ClaudeSettings,
-  CodexSettings,
   ProviderDriverKind,
-  type ProviderInstanceConfig,
   type ProviderInstanceConfigMap,
-  resolveProviderInstanceEnabled,
   type AgentMcpServer,
   type AgentMcpServerSource,
   McpServerTransport,
@@ -24,8 +20,7 @@ import * as Schema from "effect/Schema";
 import { parse as parseJsonc } from "jsonc-parser";
 import { parse as parseToml } from "smol-toml";
 
-import { resolveClaudeHomePath } from "../provider/Drivers/ClaudeHome.ts";
-import { resolveCodexHomeLayout } from "../provider/Drivers/CodexHomeLayout.ts";
+import { agentHomes } from "../provider/agentHomes.ts";
 import { deriveProviderInstanceConfigMap } from "../provider/ProviderInstanceRegistryHydration.ts";
 import * as ServerSettingsService from "../serverSettings.ts";
 import * as McpServerIcons from "./McpServerIcons.ts";
@@ -222,17 +217,6 @@ interface ConfigFile {
   readonly parse: (text: string) => ReadonlyArray<FoundMcpServer>;
 }
 
-const decodeClaudeSettings = Schema.decodeUnknownOption(ClaudeSettings);
-const decodeCodexSettings = Schema.decodeUnknownOption(CodexSettings);
-
-const enabledInstances = (
-  providerInstances: ProviderInstanceConfigMap,
-  driver: "claudeAgent" | "codex",
-) =>
-  Object.values(providerInstances).filter(
-    (instance) => instance.driver === driver && resolveProviderInstanceEnabled(instance),
-  );
-
 const configFiles = Effect.fn("AgentMcpServers.configFiles")(function* (
   providerInstances: ProviderInstanceConfigMap,
 ) {
@@ -243,39 +227,13 @@ const configFiles = Effect.fn("AgentMcpServers.configFiles")(function* (
     const value = env[variable]?.trim();
     return value === undefined || value.length === 0 ? path.join(home, fallback) : value;
   };
-  // An instance's own environment can move its home, as it does when T3 starts the agent.
-  const variable = (instance: ProviderInstanceConfig, name: string) => {
-    const value = instance.environment?.findLast((entry) => entry.name === name)?.value;
-    return (typeof value === "string" ? value : env[name])?.trim() ?? "";
-  };
-  const claudeFiles: Array<string> = [];
-  for (const instance of enabledInstances(providerInstances, "claudeAgent")) {
-    const config = decodeClaudeSettings(instance.config ?? {});
-    if (Option.isNone(config)) continue;
-    const configDir = variable(instance, "CLAUDE_CONFIG_DIR");
+  const homes = yield* agentHomes(providerInstances);
+  const claudeFiles = homes.claude.map(({ folder, isDefault }) =>
     // Without CLAUDE_CONFIG_DIR, Claude keeps .claude.json in the home folder, not ~/.claude.
-    const folder =
-      config.value.homePath.trim().length > 0 || configDir.length > 0
-        ? yield* resolveClaudeHomePath(config.value, { CLAUDE_CONFIG_DIR: configDir })
-        : home;
-    claudeFiles.push(path.join(folder, ".claude.json"));
-  }
-  const codexFiles: Array<string> = [];
-  for (const instance of enabledInstances(providerInstances, "codex")) {
-    const config = decodeCodexSettings(instance.config ?? {});
-    if (Option.isNone(config)) continue;
-    const codexHome = variable(instance, "CODEX_HOME");
-    // Managed Codex keeps its configured shared home and sets CODEX_HOME itself at launch.
-    const settings =
-      config.value.setupMode !== "managed" &&
-      config.value.homePath.trim().length === 0 &&
-      codexHome.length > 0
-        ? { ...config.value, homePath: codexHome }
-        : config.value;
-    // A shadow home links the shared home's config.toml.
-    const layout = yield* resolveCodexHomeLayout(settings);
-    codexFiles.push(path.join(layout.sharedHomePath, "config.toml"));
-  }
+    path.join(isDefault ? home : folder, ".claude.json"),
+  );
+  // A shadow home links the shared home's config.toml.
+  const codexFiles = homes.codex.map((folder) => path.join(folder, "config.toml"));
   const unique = (files: Array<string>) => [...new Set(files)];
   return [
     ...unique(claudeFiles).map((file) => ({

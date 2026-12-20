@@ -481,7 +481,7 @@ export class ProjectListEntriesError extends Schema.TaggedError<ProjectListEntri
 }
 
 // SHA-256 of the text `ProjectReadFileResult.contents` carries: UTF-8, without a byte order mark.
-const ProjectFileSha256 = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/));
+export const ProjectFileSha256 = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/));
 
 export const ProjectReadFileInput = Schema.Struct({
   cwd: TrimmedNonEmptyString,

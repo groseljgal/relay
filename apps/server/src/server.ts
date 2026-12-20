@@ -175,6 +175,7 @@ import * as LayoutCommandApprovals from "./workspace/LayoutCommandApprovals.ts";
 import * as LayoutCommandApprovalWrites from "./workspace/LayoutCommandApprovalWrites.ts";
 import * as TaskFolders from "./workspace/TaskFolders.ts";
 import * as TaskFolderStore from "./workspace/TaskFolderStore.ts";
+import * as AgentInstructions from "./workspace/AgentInstructions.ts";
 import * as KnownWorkspaces from "./workspace/KnownWorkspaces.ts";
 import * as WorkspaceFileSystem from "./workspace/WorkspaceFileSystem.ts";
 import * as WorkspacePaths from "./workspace/WorkspacePaths.ts";
@@ -626,6 +627,17 @@ const layerWorkspace = Layer.mergeAll(
   WorkspacePaths.layer,
   layerWorkspaceEntries,
   layerWorkspaceFileSystem,
+  AgentInstructions.layer.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        layerKnownWorkspaces,
+        layerWorkspaceEntries,
+        layerWorkspaceFileSystem,
+        GitVcsDriver.layer,
+      ),
+    ),
+    Layer.provide(layerServerSettings),
+  ),
   WorkspaceFolders.layer.pipe(
     Layer.provide(Layer.mergeAll(ProjectStore.layer, TaskFolderStore.layer, GitVcsDriver.layer)),
   ),
