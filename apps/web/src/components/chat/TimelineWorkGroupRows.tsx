@@ -25,7 +25,7 @@ import { workEntryDisplayIndicatesToolFailure } from "../../session-logic";
 import ChatMarkdown from "../ChatMarkdown";
 import { escapeAsterisksOutsideMath } from "~/markdown/wordsHast";
 import { assetMediaActionsSource } from "./ChatMarkdownMedia";
-import { ChevronDownIcon, ChevronRightIcon, Minimize2Icon, XIcon } from "lucide-react";
+import { ChevronRightIcon, Minimize2Icon, XIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
 import {
@@ -369,7 +369,6 @@ export function WorkDisclosure({
 }) {
   const gt = useGT();
   const count = agents?.running ?? 0;
-  const Chevron = expanded ? ChevronDownIcon : ChevronRightIcon;
   return (
     <button
       type="button"
@@ -389,7 +388,12 @@ export function WorkDisclosure({
           </>
         ) : null}
       </span>
-      <Chevron className="size-3.5 shrink-0" />
+      <ChevronRightIcon
+        className={cn(
+          "size-3.5 shrink-0 transition-transform duration-200 motion-reduce:transition-none",
+          expanded && "rotate-90",
+        )}
+      />
     </button>
   );
 }
@@ -651,8 +655,10 @@ function LiveActivityContent({
       }
       label={
         <span
+          key={typeof label === "string" ? label : undefined}
           className={cn(
             "block truncate",
+            active && "live-label",
             highlighted && "text-foreground",
             active && "live-tool-shine",
           )}

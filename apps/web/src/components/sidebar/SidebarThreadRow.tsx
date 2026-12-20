@@ -1853,7 +1853,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     <div
       className={cn(
         // A kept line holds its height with nothing on it.
-        "mt-0.5 flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip text-secondary-label text-xs",
+        "flex min-h-4 min-w-0 items-center gap-1.5 overflow-x-clip text-secondary-label text-xs",
+        variant === "folder-multiline" ? "mt-1" : "mt-0.5",
         // Clipped across only: the line can be shorter than the badge's reach below the icon.
         LINE_BADGE_ROOM_CLASS_NAME,
         titleLine === "bottom" &&
@@ -1889,7 +1890,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       metaLine !== null && multiline
         ? outline
           ? "[contain-intrinsic-size:auto_--spacing(10.5)]"
-          : "[contain-intrinsic-size:auto_--spacing(13.5)]"
+          : "[contain-intrinsic-size:auto_--spacing(16)]"
         : outline
           ? "[contain-intrinsic-size:auto_--spacing(6)]"
           : "[contain-intrinsic-size:auto_--spacing(9)]",
@@ -1969,7 +1970,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 rowSurfaceClassName,
                 outline && skipOffscreenClassName,
                 multiline
-                  ? "flex flex-col justify-center px-2.5 py-1.5"
+                  ? cn("flex flex-col justify-center px-2.5", outline ? "py-1.5" : "py-2.5")
                   : "flex h-9 items-center gap-2.5 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
                 outline ? "ps-3" : inFolder && "ps-9",

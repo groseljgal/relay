@@ -8,7 +8,6 @@ import {
   MessageSquareIcon,
   PencilIcon,
   RotateCwIcon,
-  XIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -195,7 +194,7 @@ export function SitesPage({
       >
         <div
           className={cn(
-            "drag-region flex h-(--workspace-topbar-height) shrink-0 items-center gap-3 ps-3 pe-1.5",
+            "drag-region flex h-(--workspace-topbar-height) shrink-0 items-center gap-3 border-b border-border ps-3 pe-1.5",
             COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
           )}
         >
@@ -250,9 +249,6 @@ export function SitesPage({
                 <MessageSquareIcon aria-hidden />
               </PageButton>
             )}
-            <PageButton label={gt`Close`} onClick={() => show(null)}>
-              <XIcon aria-hidden />
-            </PageButton>
           </div>
         </div>
         <div className="relative min-h-0 flex-1 overflow-clip">

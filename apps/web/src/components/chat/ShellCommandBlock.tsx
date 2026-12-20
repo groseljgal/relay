@@ -107,9 +107,9 @@ export function ShellCommandBlock({
   const m = useMessages();
   const code = withVisibleControlCharacters(command?.trim() ?? "");
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-code text-(length:--font-size-code,var(--text-xs)) select-text">
+    <div className="tool-panel overflow-hidden text-(length:--font-size-code,var(--text-xs)) select-text">
       {code || status ? (
-        <div className="flex items-baseline gap-2 bg-foreground/5 px-3 py-1.5">
+        <div className="tool-panel-head flex items-baseline gap-2 px-3 py-1.5">
           {code ? (
             <>
               <span aria-hidden className="font-mono text-muted-foreground select-none">
@@ -124,7 +124,7 @@ export function ShellCommandBlock({
       <div
         role="region"
         aria-label={m(msg("Output"))}
-        className="border-t border-border px-3 py-1.5 font-mono whitespace-pre-wrap wrap-anywhere first:border-t-0 empty:hidden"
+        className="px-3 py-2 font-mono whitespace-pre-wrap wrap-anywhere empty:hidden"
       >
         {children}
       </div>

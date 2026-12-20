@@ -636,6 +636,7 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "guest-links",
     title: msg("Guest links"),
     to: "/settings/labs",
+    cloudOnly: true,
     scope: "environment-defaults",
     searchTerms: [msg("beta share guest invite link teammate watch t3 connect tunnel")],
   },
@@ -1883,12 +1884,16 @@ export function useSearchableSetting() {
   };
 }
 
+/** T3 Code's own terminal command, and reports agents send to the T3 team. */
+const NOT_IN_RELAY: ReadonlySet<string> = new Set(["cli-command", "agent-feedback"]);
+
 export function filterAvailableSettingsSearchItems(
   availability: SettingsSearchAvailability,
 ): ReadonlyArray<SettingsSearchItem> {
   const items: ReadonlyArray<SettingsSearchItem> = SETTINGS_SEARCH_ITEMS;
   return items.filter(
     (item) =>
+      !NOT_IN_RELAY.has(item.id) &&
       (!item.cloudOnly || availability.hasCloudPublicConfig) &&
       (!item.environmentOnly || availability.hasEnvironment) &&
       (!item.providerSettingsOnly || availability.hasProviderSettingsEnvironment) &&

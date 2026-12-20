@@ -149,7 +149,7 @@ import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { registerAdvanceToNextThread } from "../advanceToNextThread";
 import { registerSettleAndAdvance, registerSnoozeAndAdvance } from "../settleAndAdvance";
 import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib/chatThreadActions";
-import { useClientSettings } from "../hooks/useSettings";
+import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import {
@@ -3874,7 +3874,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           />
         }
       />
-      <div className="-mt-2 flex min-h-0 flex-1">
+      <div className="relative -mt-2 flex min-h-0 flex-1">
         {boringSidebarEnabled ? (
           <SidebarProjectRail
             // Threads without a project are found through search.
@@ -3883,18 +3883,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             threads={threads}
             onOpen={openProject}
             onContextMenu={handleProjectFolderContextMenu}
-            onReorder={
-              manualProjectOrder
-                ? (group, target) =>
-                    useUiStateStore
-                      .getState()
-                      .reorderProjects(
-                        projectGroups,
-                        projectGroups.indexOf(group),
-                        projectGroups.indexOf(target),
-                      )
-                : undefined
-            }
+            onOpenAll={() => {
+              useSitesPageStore.getState().show(null);
+              setProjectScopeKeys([]);
+            }}
+            onReorder={(group, target) => {
+              // The first move keeps the order on show and makes it the user's own.
+              if (!manualProjectOrder)
+                void updateClientSettings({ sidebarProjectSortOrder: "manual" });
+              useUiStateStore
+                .getState()
+                .reorderProjects(
+                  projectGroups,
+                  projectGroups.indexOf(group),
+                  projectGroups.indexOf(target),
+                );
+            }}
             onAddProject={openAddProjectCommandPalette}
           >
             <SidebarUtilityMenu />
@@ -3904,7 +3908,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           className="flex min-w-0 flex-1 flex-col"
           data-one-project={shownProject === null ? undefined : ""}
         >
-          <h2 className="flex h-8.5 shrink-0 items-center ps-(--sidebar-content-inset) pe-3 pt-0.5">
+          <h2 className="flex h-11 shrink-0 items-center ps-(--sidebar-content-inset) pe-3">
             {shownProject === null ? (
               <span className="block truncate px-(--sidebar-row-content-inset) text-base font-semibold text-sidebar-foreground">
                 <T>All projects</T>

@@ -1,6 +1,6 @@
 import { cn } from "../../lib/utils";
 
-export const fileToolResultFrameClassName = "rounded-md border border-border/70 bg-muted/45";
+export const fileToolResultFrameClassName = "tool-panel overflow-hidden";
 
 export const fileToolResultTextClassName =
   "font-mono text-(length:--font-size-code,var(--text-2xs)) leading-relaxed select-text";

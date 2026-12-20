@@ -65,14 +65,14 @@ export function MarkdownCodeBlockFrame({
   return (
     <Wrapper
       dir="ltr"
-      className="chat-markdown-codeblock my-[0.65rem] text-start overflow-hidden rounded-lg border border-border/70 bg-secondary leading-snug dark:border-transparent dark:bg-input/32"
+      className="chat-markdown-codeblock my-[0.65rem] text-start overflow-hidden leading-snug"
       data-language={language}
       data-wrap={wrapped ? "true" : "false"}
     >
       <div
         {...headerProps}
         className={cn(
-          "chat-markdown-codeblock-header flex items-center justify-between gap-2 pt-1.5 pr-1.5 pb-0 pl-3 select-none",
+          "chat-markdown-codeblock-header flex items-center justify-between gap-2 py-1 pr-1 pl-3.5 select-none",
           headerProps?.className,
         )}
       >
@@ -91,6 +91,25 @@ export function MarkdownCodeBlockFrame({
     </Wrapper>
   );
 }
+
+const LANGUAGE_NAMES: Readonly<Record<string, string>> = {
+  bash: "Shell",
+  css: "CSS",
+  html: "HTML",
+  js: "JavaScript",
+  json: "JSON",
+  jsx: "JSX",
+  md: "Markdown",
+  py: "Python",
+  sh: "Shell",
+  sql: "SQL",
+  swift: "Swift",
+  ts: "TypeScript",
+  tsx: "TSX",
+  yaml: "YAML",
+  yml: "YAML",
+  zsh: "Shell",
+};
 
 function MarkdownCodeBlockTitleContent({
   fenceTitle,
@@ -116,17 +135,12 @@ function MarkdownCodeBlockTitleContent({
     return <span className="truncate">{language}</span>;
   }
   return (
-    <SharedTooltipTrigger
-      label={language}
-      render={
-        <span
-          className="inline-flex shrink-0 rounded-sm"
-          aria-label={gt`Language: ${{ language }}`}
-        />
-      }
-    >
+    <>
       <PierreEntryIcon pathValue={fileName} kind="file" theme={theme} className="size-3.5" />
-    </SharedTooltipTrigger>
+      <span className="truncate" aria-label={gt`Language: ${{ language }}`} role="img">
+        {LANGUAGE_NAMES[language] ?? language}
+      </span>
+    </>
   );
 }
 
@@ -198,7 +212,7 @@ export function MarkdownCodeBlock({
         />
       }
     >
-      {copied ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
+      {copied ? <CheckIcon className="copied-check size-3" /> : <CopyIcon className="size-3" />}
     </SharedTooltipTrigger>
   );
 
@@ -233,7 +247,7 @@ export function MarkdownCodeBlock({
               render={
                 <Button
                   type="button"
-                  variant={wrapped ? "secondary" : "ghost-muted"}
+                  variant="ghost-muted"
                   size="icon-xs"
                   aria-pressed={wrapped}
                   onClick={() => setWrapOverride(!wrapped)}

@@ -122,9 +122,7 @@ export function FileSearchResults(props: {
     props.results.flatMap((result) => (result.line === undefined ? [] : [result.preview ?? ""])),
   );
   return (
-    <div
-      className={cn("divide-y divide-border/60", fileToolResultFrameClassName, resultsClassName)}
-    >
+    <div className={cn("py-1", fileToolResultFrameClassName, resultsClassName)}>
       {groups.map((group) => {
         const lines = group.results.filter((result) => result.line !== undefined);
         const notes = group.results.flatMap((result) =>
@@ -137,7 +135,7 @@ export function FileSearchResults(props: {
           firstNote !== undefined &&
           !firstNote.includes("\n");
         return (
-          <section key={group.fileName} className="min-w-0 px-2.5 py-1.5">
+          <section key={group.fileName} className="min-w-0 px-3 py-1.5">
             <div className="flex min-w-0 items-baseline gap-2">
               <FileToolResultPath
                 path={formatWorkspaceRelativePath(group.fileName, props.workspaceRoot)}

@@ -67,6 +67,24 @@ describe("useActiveRowReveal", () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
+  it("measures a row that is still sliding into its place only once it stands", async () => {
+    const reveal = newReveal();
+    const keys = rowKeys(50);
+    await using screen = await render(
+      <RevealList reveal={reveal} rowKeys={keys} activeKey={null} />,
+      // No router: the route arrives as the activeKey prop.
+      { router: false },
+    );
+    const row = screen.getByText("thread-1", { exact: true }).element() as HTMLElement;
+    const slide = row.animate([{ transform: "translateY(600px)" }, { transform: "none" }], 200);
+
+    await screen.rerender(<RevealList reveal={reveal} rowKeys={keys} activeKey="thread-1" />);
+    await slide.finished;
+
+    await vi.waitFor(() => expect(reveal.pendingKey).toBeNull());
+    expect(screen.getByRole("list").element().scrollTop).toBe(0);
+  });
+
   it("reveals the active row when it mounts after the shells arrive", async () => {
     const reveal = newReveal();
     // The route already names the thread, but its environment's shells have not

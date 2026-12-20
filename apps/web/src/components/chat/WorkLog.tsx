@@ -39,7 +39,9 @@ export function WorkLogBlock({
 export function WorkLogList({ children }: { children: ReactNode }) {
   return (
     <GroupedRows value>
-      <div className="flex min-w-0 flex-col ps-4">{children}</div>
+      <div className="flex min-w-0 flex-col" data-work-list="">
+        {children}
+      </div>
     </GroupedRows>
   );
 }
@@ -59,6 +61,7 @@ type LineProps = Omit<ComponentProps<"div">, "className" | "style" | "children">
 function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowContent & LineProps) {
   return (
     <div
+      data-work-line=""
       {...lineProps}
       className={cn(
         "flex min-h-6 min-w-0 gap-1.5 text-sm leading-relaxed select-none [&_*]:select-none",
@@ -172,6 +175,7 @@ export function WorkLogDetails({
   return (
     <div
       ref={scrollerRef}
+      data-work-details={kind}
       onScroll={(event) => {
         const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
         atLiveEdgeRef.current = scrollHeight - scrollTop - clientHeight <= LIVE_EDGE_PX;

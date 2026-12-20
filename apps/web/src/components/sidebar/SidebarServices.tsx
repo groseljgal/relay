@@ -109,7 +109,8 @@ export function SidebarServices({
               isActive={service.id === shown && !isOnUtilityPage}
               onClick={() => {
                 if (isMobile) setOpenMobile(false);
-                show(service.id);
+                // The open one again goes back to the thread, as does any thread.
+                show(service.id === shown && !isOnUtilityPage ? null : service.id);
                 if (isOnUtilityPage) void navigateToMainApp();
               }}
               onContextMenu={(event) => {

@@ -36,6 +36,20 @@ function completeSidebarRouteReveal(reveal: SidebarRouteReveal): void {
   reveal.pendingKey = null;
 }
 
+function runningSlides(row: HTMLElement): Animation[] {
+  const slides: Animation[] = [];
+  for (let node: HTMLElement | null = row; node !== null; node = node.parentElement)
+    for (const animation of node.getAnimations())
+      if (
+        animation.playState === "running" &&
+        animation.effect?.getComputedTiming().iterations === 1 &&
+        animation.effect instanceof KeyframeEffect &&
+        animation.effect.getKeyframes().some((keyframe) => "transform" in keyframe)
+      )
+        slides.push(animation);
+  return slides;
+}
+
 // Each route change and each mount scroll to the open thread once. Render records
 // the route, so a thread left before its row mounted still counts as a change.
 // The row can mount after the route, once its shells arrive, so its ref scrolls.
@@ -89,6 +103,19 @@ export function useActiveRowReveal(
           stopWaiting?.();
           stopWaiting = null;
           frameId = requestAnimationFrame(attemptReveal);
+        });
+        return;
+      }
+      // Rows slide to their places when the list changes, and a sliding one measures where it is
+      // drawn. Scrolling to that would leave it out of view once it stands.
+      const slides = runningSlides(row);
+      if (slides.length > 0) {
+        let waiting = true;
+        stopWaiting = () => {
+          waiting = false;
+        };
+        void Promise.allSettled(slides.map((slide) => slide.finished)).then(() => {
+          if (waiting) frameId = requestAnimationFrame(attemptReveal);
         });
         return;
       }
