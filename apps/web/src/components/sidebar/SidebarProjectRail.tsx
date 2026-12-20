@@ -198,7 +198,7 @@ export function SidebarProjectRail({
       >
         <span aria-hidden className="project-mark" />
         <span className="rail-home grid size-9 place-items-center rounded-xl">
-          <RelayMark className="h-4.5 w-auto" />
+          <RelayMark className="size-5" />
         </span>
       </SharedTooltipTrigger>
       <DndContext

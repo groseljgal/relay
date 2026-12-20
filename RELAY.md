@@ -1,6 +1,6 @@
 # Relay
 
-Relay is a personal fork of [T3 Code](https://github.com/pingdotgg/t3code) (MIT). It lives on the `relay` branch; `upstream` is T3 Code and is never pushed to.
+Relay is a personal fork of [T3 Code](https://github.com/pingdotgg/t3code) (MIT). It lives on the `relay` branch; `upstream` is T3 Code and is never pushed to. `origin` is the public copy, [groseljgal/relay](https://github.com/groseljgal/relay), where the same branch is called `main`. It is pushed only when asked, and nothing private goes into a commit: no names of other projects, no local paths, no parked plans. GitHub Actions are switched off there, because the workflows are the ones that release T3 Code.
 
 ## Updating
 
@@ -22,6 +22,7 @@ Take T3 Code's side for behavior and Relay's side for the points below. A point 
 - **Agents.** Only Claude and Codex are offered (`builtInDrivers.ts`).
 - **Colors and shape.** `--frame`, `--background`, `--composer*` and `--popover` in `apps/web/src/index.css`: a black page, the sidebar one small step lighter, one blue (`--primary`). Page, side panel and terminal are cards with a 6px gap between them. That gap is also the divider you drag, marked by a short grip (`resize-grip.tsx`) and never by a line. No theme picker.
 - **Materials.** `apps/web/src/relay-skin.css` lays rims, shadows, corners, buttons, fields, menus, dialogs, tooltips, keys and switches over T3 Code's parts by their `data-slot`. The measures come from Affect UI's free components (MIT). It is outside any layer, so it wins without touching those files; a class with `!` still beats it. Change the look there, not in the parts.
+- **Notices** come from every project. T3 Code keeps those of other projects back while its sidebar is narrowed to one; here it always is.
 - **Nested corners.** The radius outside is the radius of the control in the corner plus the gap between them, everywhere. A bar of controls uses `bar-*` (`bar-1` is 4px of padding and the radius to match; set `--bar-inner` when its controls are not at `--control-radius`). Popups are 14 around rows of 9 with 5 between; dialogs are 18 around cards of 14. `apps/web/test/nestedCorners.ts` measures it in tests; give a new surface with a control in its corner a line there.
 - **Highlight under the pointer** is one shape that glides from row to row, never a fill on the row. Popups draw it on `.popup-scroll::before`. Everywhere else a list, tab row, switch or bar carries `data-glide` and its rows `data-glide-row` (the sidebar's own rows, toggles and command items are known already); the file tree has the same rule in `pierre-tree-theme.ts`. A new list gets the two attributes and no hover colour of its own.
 - **Type.** Allo, upright variable file only, in `apps/web/src/allo.css`.

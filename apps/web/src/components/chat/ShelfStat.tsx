@@ -62,7 +62,7 @@ export function ShelfStat({
   return (
     <>
       {mark}
-      <span className="text-muted-foreground @max-lg/composer-surface:hidden">{label}</span>
+      <span className="text-muted-foreground @max-2xl/composer-surface:hidden">{label}</span>
       {value === null ? null : (
         <span
           className={cn(

@@ -16,6 +16,9 @@
   --skin-glow-danger: #fdeceb;
   --skin-fill: rgb(0 0 0 / 5%);
   --skin-fill-pressed: rgb(0 0 0 / 8%);
+  /* On the sky behind the top of the sidebar, which shows through. */
+  --skin-sky-fill: rgb(255 255 255 / 55%);
+  --skin-sky-fill-hover: rgb(255 255 255 / 80%);
   --skin-control: #ffffff;
   --skin-control-hover: #fafafa;
   --skin-control-line: #e5e5e5;
@@ -52,6 +55,8 @@
   --skin-glow-danger: #3b1c18;
   --skin-fill: rgb(255 255 255 / 6%);
   --skin-fill-pressed: rgb(255 255 255 / 10%);
+  --skin-sky-fill: rgb(255 255 255 / 10%);
+  --skin-sky-fill-hover: rgb(255 255 255 / 16%);
   --skin-control: #232326;
   --skin-control-hover: #2a2a2d;
   --skin-control-line: rgb(255 255 255 / 10%);
@@ -986,14 +991,14 @@ main[data-slot="sidebar-inset"].md\:peer-data-\[variant\=inset\]\:rounded-xl {
 
 /* Every project, under Relay's own mark: a quiet tile, and the buttons' blue while it is open. */
 .rail-home {
-  background: var(--skin-control);
+  background: var(--skin-sky-fill);
   color: var(--sidebar-foreground);
   transition:
     background-color 160ms ease,
     color 160ms ease;
 
   [data-rail-tile]:hover > & {
-    background: var(--skin-control-hover);
+    background: var(--skin-sky-fill-hover);
   }
 
   [data-rail-tile][aria-current] > & {
