@@ -1,4 +1,3 @@
-import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
 import type {
@@ -8,7 +7,6 @@ import type {
   ScopedThreadRef,
 } from "@t3tools/contracts";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { leadsProject } from "@t3tools/shared/projectSettings";
 import { useNavigate } from "@tanstack/react-router";
 import { part, plural, T, useGT, Var } from "gt-react";
 import { GitForkIcon } from "lucide-react";
@@ -18,7 +16,6 @@ import { useComposerDraftStore } from "../../composerDraftStore";
 import { cn } from "../../lib/utils";
 import { useQuietThreadShells } from "../../state/entities";
 import { useEnvironmentQuery } from "../../state/query";
-import { serverEnvironment } from "../../state/server";
 import { reviewEnvironment } from "../../state/review";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { Button } from "../ui/button";
@@ -114,12 +111,7 @@ export function ConflictRadarRow({
         </span>
       </ThreadDetailsControl>
       {open ? (
-        <ConflictRadarDialog
-          environmentId={environmentId}
-          radar={radar}
-          threads={threads}
-          onClose={() => setOpen(false)}
-        />
+        <ConflictRadarDialog radar={radar} threads={threads} onClose={() => setOpen(false)} />
       ) : null}
     </>
   );
@@ -127,12 +119,10 @@ export function ConflictRadarRow({
 
 /** A row per file, a column per checkout. A line joins the checkouts Git cannot merge. */
 function ConflictRadarDialog({
-  environmentId,
   radar,
   threads,
   onClose,
 }: {
-  readonly environmentId: EnvironmentId;
   readonly radar: ReviewConflictRadarResult;
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly onClose: () => void;
@@ -142,12 +132,9 @@ function ConflictRadarDialog({
   const [selected, setSelected] = useState(() =>
     radar.files[0]?.outcome === "collides" ? radar.files[0].path : null,
   );
-  // The orchestrator changes no files itself, so nothing is handed to it here.
-  const settings = useAtomValue(serverEnvironment.settingsValueAtom(environmentId));
-  const workers = threads.filter(({ id }) => !settings || !leadsProject(settings, id));
   const threadOf = (checkout: string) => {
     const ids = radar.checkouts.find(({ path }) => path === checkout)?.threadIds ?? [];
-    return workers.find(({ id }) => ids.includes(id));
+    return threads.find(({ id }) => ids.includes(id));
   };
   // Only checkouts that share a file with another one.
   const shared = new Set(radar.files.flatMap(({ checkouts }) => checkouts));

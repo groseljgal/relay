@@ -124,15 +124,6 @@ describe("isAutoSettlementCandidate", () => {
     ).toBe(false);
   });
 
-  it("leaves a project's lead thread open until someone settles it", () => {
-    const thread = shell({});
-    const settles = (projectMasters: Readonly<Record<string, ThreadId>>) =>
-      ThreadSettlementService.maySettleAutomatically({ projectMasters }, thread, NOW_MS);
-    expect(settles({})).toBe(true);
-    expect(settles({ "/work/app": ThreadId.make("another-thread") })).toBe(true);
-    expect(settles({ "/work/app": thread.id })).toBe(false);
-  });
-
   it("keeps snoozed threads snoozed until a fresh failure or timer wake", () => {
     const snoozed = shell({
       snoozedUntil: at(60 * 60 * 1_000),

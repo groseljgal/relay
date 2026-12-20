@@ -4,7 +4,7 @@ import {
   turnItemUpdateCanEndBackgroundWork,
 } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import { resolveProjectScripts, settleProjectScript } from "@t3tools/shared/projectScripts";
-import { leadsProject, resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
 import {
   CommandId,
@@ -245,13 +245,6 @@ export function isAutoSettlementCandidate(
   return !threadHasQueuedTurnStart(thread, nowMs);
 }
 
-/** A project's lead thread stays open until someone settles it. */
-export const maySettleAutomatically = (
-  settings: Pick<import("@t3tools/contracts").ServerSettings, "projectMasters">,
-  thread: Parameters<typeof isAutoSettlementCandidate>[0],
-  nowMs: number,
-): boolean => !leadsProject(settings, thread.id) && isAutoSettlementCandidate(thread, nowMs);
-
 export const isSnoozed = ProjectionStore.isSnoozed;
 
 /**
@@ -429,14 +422,12 @@ export const make = Effect.gen(function* () {
     const candidates = threads.filter(
       (thread) =>
         (automaticSettlementEnabled || settlesWithoutTimer(thread)) &&
-        maySettleAutomatically(settings, thread, nowMs),
+        isAutoSettlementCandidate(thread, nowMs),
     );
 
     // Runs per candidate thread, thousands per sweep on busy servers; the sweep owns the span.
     const settleThread = Effect.fnUntraced(
       function* (thread: (typeof candidates)[number], pullRequest: SettlementPullRequest | null) {
-        // The sweep's pull request lookups take time, in which the thread can become the lead.
-        if (leadsProject(yield* settingsService.getSettings, thread.id)) return null;
         if (settlesWithoutTimer(thread)) {
           if (isSnoozed(thread, nowMs)) return null;
           if (yield* terminals.hasActiveSubprocess({ threadId: thread.id })) return null;

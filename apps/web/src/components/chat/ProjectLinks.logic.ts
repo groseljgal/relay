@@ -1,4 +1,4 @@
-import type { ProjectId, ProjectLink, RepositoryIdentity, ThreadId } from "@t3tools/contracts";
+import type { ProjectLink, RepositoryIdentity } from "@t3tools/contracts";
 import { isLoopbackHost } from "@t3tools/shared/preview";
 
 /** Links are saved per repository, so a worktree or a second checkout shares them. */
@@ -6,21 +6,6 @@ export const projectLinksKey = (project: {
   readonly workspaceRoot: string;
   readonly repositoryIdentity?: Pick<RepositoryIdentity, "canonicalKey"> | null | undefined;
 }) => project.repositoryIdentity?.canonicalKey ?? project.workspaceRoot;
-
-/**
- * Where the thread that leads the project is saved. It is found by the project it belongs to: the
- * key it was saved under is the folder, and becomes the repository once the folder gets a remote.
- */
-export function findProjectLeads<Thread extends { readonly projectId: ProjectId }>(
-  leads: Readonly<Record<string, ThreadId>>,
-  projectIds: ReadonlyArray<ProjectId>,
-  threadOf: (id: ThreadId) => Thread | null | undefined,
-): ReadonlyArray<{ readonly key: string; readonly thread: Thread }> {
-  return Object.entries(leads).flatMap(([key, id]) => {
-    const thread = threadOf(id);
-    return thread && projectIds.includes(thread.projectId) ? [{ key, thread }] : [];
-  });
-}
 
 const webUrl = (raw: string) => {
   if (!URL.canParse(raw)) return null;

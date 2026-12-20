@@ -41,7 +41,6 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
 import { useAtomValue } from "@effect/atom-react";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
-import { useIsProjectChat } from "../sidebar/projectChat";
 import { ProjectFavicon } from "../ProjectFavicon";
 import {
   WorkspaceBreadcrumb,
@@ -110,9 +109,6 @@ export const ChatHeader = memo(function ChatHeader({
   const breadcrumbContainerRef = useRef<HTMLDivElement>(null);
   const [collapseParentTitle, setCollapseParentTitle] = useState(false);
   const activeThreadRef = scopeThreadRef(activeThreadEnvironmentId, activeThreadId);
-  // A project's chat is the project, so it goes by its name alone.
-  const isProjectChat = useIsProjectChat(isServerThread ? activeThreadRef : null);
-  const shownTitle = isProjectChat && activeProjectName ? activeProjectName : activeThreadTitle;
   const canOperateThread = useEnvironmentScope(
     activeThreadEnvironmentId,
     AuthOrchestrationOperateScope,
@@ -230,7 +226,7 @@ export const ChatHeader = memo(function ChatHeader({
   const { openMenu, closeMenu } = useThreadActionMenu({
     threadRef: isServerThread ? activeThreadRef : null,
     projectCwd: activeProjectCwd,
-    onStartRename: isProjectChat ? undefined : startRename,
+    onStartRename: startRename,
     onFind: onFindInThread,
     canShareWithGuest,
     shortcutLabel: (command) => shortcutLabelForCommand(keybindings, command),
@@ -308,7 +304,7 @@ export const ChatHeader = memo(function ChatHeader({
         ariaLabel={gt`Thread breadcrumb`}
         className="flex-1 overflow-clip [overflow-clip-margin:2px]"
       >
-        {activeProject && !isProjectChat ? (
+        {activeProject ? (
           <>
             <WorkspaceBreadcrumbItem className="shrink">
               {onNewThreadInProject === undefined ? (
@@ -410,23 +406,14 @@ export const ChatHeader = memo(function ChatHeader({
                   aria-label={gt`Thread actions for ${{ title: activeThreadTitle }}`}
                   aria-haspopup="menu"
                   onClick={openMenuFromTitle}
-                  onDoubleClick={
-                    canOperateThread && !isProjectChat ? handleTitleDoubleClick : undefined
-                  }
+                  onDoubleClick={canOperateThread ? handleTitleDoubleClick : undefined}
                   className="group/thread-title inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-sm text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 />
               }
-              label={<div dir={textDirection(shownTitle)}>{shownTitle}</div>}
+              label={<div dir={textDirection(activeThreadTitle)}>{activeThreadTitle}</div>}
             >
-              {isProjectChat && activeProject ? (
-                <ProjectFavicon
-                  project={activeProject}
-                  fallbackProjects={iconFallbacks}
-                  className="me-0.5 size-3.5"
-                />
-              ) : null}
-              <h2 className="min-w-0" dir={textDirection(shownTitle)}>
-                <WorkspaceBreadcrumbText>{shownTitle}</WorkspaceBreadcrumbText>
+              <h2 className="min-w-0" dir={textDirection(activeThreadTitle)}>
+                <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
               </h2>
               <ChevronDownIcon
                 aria-hidden

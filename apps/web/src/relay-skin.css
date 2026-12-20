@@ -959,14 +959,12 @@ main[data-slot="sidebar-inset"].md\:peer-data-\[variant\=inset\]\:rounded-xl {
   --sidebar-row-active: var(--skin-fill-pressed);
   --sidebar-row-selected: var(--skin-fill-pressed);
 
-  & :is([data-sidebar-row], [data-sidebar="menu-button"], [data-sidebar-folder-toggle]),
-  & [data-sidebar-project-name] {
+  & :is([data-sidebar-row], [data-sidebar="menu-button"], [data-sidebar-folder-toggle]) {
     border-radius: 10px;
   }
 
   & :is([data-sidebar="menu-button"]:not([data-size="icon"]), [data-sidebar-folder-toggle]),
-  & [data-sidebar-row^="shelf:"],
-  & [data-sidebar-project-name] {
+  & [data-sidebar-row^="shelf:"] {
     height: 2.125rem;
     padding-inline: 0.625rem;
   }

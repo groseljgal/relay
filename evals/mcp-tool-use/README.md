@@ -163,10 +163,6 @@ Passes per case, main's text → the fix, 3 samples each on the Terra shell. Cla
 | blocked-question-no-guess        | 0/3 → 3/3   | 0/3 → 3/3     |
 | relay-to-running-thread-control  | 3/3 → 3/3   | 3/3 → 3/3     |
 
-## Project lead cases
-
-Three cases in `cases/orchestration.ndjson` cover the thread a user made the lead of its project. `world.leadsProject` adds the text such a thread gets. `lead-hands-off-independent-work` (bad) asks for two independent pieces of work: one thread each, with its own worktree and a wake, and no edits here. `lead-hands-off-a-single-edit` (bad) asks for a rename: that gets a thread too. `lead-starts-nothing-unasked` (guard) checks that it starts none for a question about open work. They have not been run yet.
-
 ## Provider-run subagent cases
 
 Two cases in `cases/orchestration.ndjson` cover subagents a provider runs, such as a Claude `Agent` child. T3 lists them and they can be read, but `t3_thread_send` refuses them. `native-subagent-send-goes-to-parent` (bad) asks the agent to pass a note to such a reviewer: it must message the reviewer's parent thread and never send to the reviewer. `delegated-child-follow-up-control` (control) sends a follow-up to a finished `delegate_task` child listed next to it.

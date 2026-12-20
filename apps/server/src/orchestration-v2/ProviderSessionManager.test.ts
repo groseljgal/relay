@@ -451,8 +451,6 @@ const makeProviderAdapter = Effect.fnUntraced(function* (
     readonly runtimeIdleTimeoutMs?: number;
     readonly hangSessionScopeClose?: boolean;
     readonly startTurn?: Effect.Effect<void, ProviderAdapter.ProviderAdapterProtocolError>;
-    /** Receives every turn the manager starts. */
-    readonly turnInputs?: Array<ProviderAdapter.ProviderAdapterTurnInput>;
     readonly prepareCompaction?: ProviderAdapter.ProviderAdapterSessionRuntime["prepareCompaction"];
     readonly interruptTurn?: Effect.Effect<void>;
     readonly beforeUnload?: Effect.Effect<void>;
@@ -605,10 +603,7 @@ const makeProviderAdapter = Effect.fnUntraced(function* (
               ),
               Effect.as(threadInput.providerThread),
             ),
-          startTurn: (turnInput) => {
-            options.turnInputs?.push(turnInput);
-            return options.startTurn ?? Effect.void;
-          },
+          startTurn: () => options.startTurn ?? Effect.void,
           resumeTurn: () => options.startTurn ?? Effect.void,
           compactThread: () => options.startTurn ?? Effect.void,
           ...(options.prepareCompaction === undefined
@@ -704,7 +699,6 @@ function layerTest(input: {
   readonly runtimeIdleTimeoutMs?: number;
   readonly hangSessionScopeClose?: boolean;
   readonly startTurn?: Effect.Effect<void, ProviderAdapter.ProviderAdapterProtocolError>;
-  readonly turnInputs?: Array<ProviderAdapter.ProviderAdapterTurnInput>;
   readonly prepareCompaction?: ProviderAdapter.ProviderAdapterSessionRuntime["prepareCompaction"];
   readonly interruptTurn?: Effect.Effect<void>;
   readonly beforeUnload?: Effect.Effect<void>;
@@ -776,7 +770,6 @@ function layerTest(input: {
         ? {}
         : { hangSessionScopeClose: input.hangSessionScopeClose }),
       ...(input.startTurn === undefined ? {} : { startTurn: input.startTurn }),
-      ...(input.turnInputs === undefined ? {} : { turnInputs: input.turnInputs }),
       ...(input.prepareCompaction === undefined
         ? {}
         : { prepareCompaction: input.prepareCompaction }),
@@ -1562,7 +1555,6 @@ it.effect(
   () =>
     Effect.gen(function* () {
       const state = yield* Ref.make(emptyState);
-      const turnInputs: Array<ProviderAdapter.ProviderAdapterTurnInput> = [];
       yield* Effect.gen(function* () {
         const eventSink = yield* EventSink.EventSinkV2;
         const idAllocator = yield* IdAllocator.IdAllocatorV2;
@@ -1620,10 +1612,6 @@ it.effect(
           modelSelection,
           runtimePolicy,
         });
-        assert.deepEqual(
-          turnInputs.map((turn) => [turn.threadId, turn.leadsProject]),
-          [[sibling, true]],
-        );
         const release = (own: ThreadId) =>
           manager.releaseUnlessBusy({
             providerSessionId,
@@ -1673,21 +1661,7 @@ it.effect(
         });
         assert.equal((yield* startOnReleasedRuntime)._tag, "ProviderAdapterTurnStartError");
         assert.isTrue(yield* release(sibling));
-      }).pipe(
-        Effect.provide(
-          layerTest({
-            state,
-            idleTimeoutMs: 60 * 60_000,
-            turnInputs,
-            // The sibling leads its project, which its turns have to say.
-            serverSettingsLayer: ServerSettings.layerTest({
-              projectMasters: {
-                "/work/app": ThreadId.make("thread-provider-session-manager-release-sibling"),
-              },
-            }).pipe(Layer.orDie),
-          }),
-        ),
-      );
+      }).pipe(Effect.provide(layerTest({ state, idleTimeoutMs: 60 * 60_000 })));
     }),
 );
 

@@ -7,7 +7,6 @@ import {
   SecretProviderKind,
   ServerSettings,
   ServerSettingsPatch,
-  ThreadId,
   type ServerProvider,
 } from "@t3tools/contracts";
 import * as Duration from "effect/Duration";
@@ -133,19 +132,6 @@ describe("serverSettings helpers", () => {
       sourceControlHosts: { github: { tokens: { " GitHub.com ": "ghp_new" } } },
     });
     expect(recased.sourceControlHosts.github?.tokens).toEqual({ "github.com": "ghp_new" });
-  });
-
-  it("sets and removes one project's lead thread without touching the others", () => {
-    const lead = (id: string) => ThreadId.make(id);
-    const current = {
-      ...DEFAULT_SERVER_SETTINGS,
-      projectMasters: { "github.com/acme/app": lead("draft"), "/work/notes": lead("notes") },
-    };
-    expect(
-      applyServerSettingsPatch(current, {
-        projectMasters: { "github.com/acme/app": null, "/work/site": lead("site") },
-      }).projectMasters,
-    ).toEqual({ "/work/notes": "notes", "/work/site": "site" });
   });
 
   it("inherits actions, preserves existing actions, and supports empty overrides and reset", () => {

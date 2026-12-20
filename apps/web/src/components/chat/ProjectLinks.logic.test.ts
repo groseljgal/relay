@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { ProjectId, ThreadId } from "@t3tools/contracts";
-
 import {
-  findProjectLeads,
   learnServicePage,
   parseLinkUrl,
   projectLinksKey,
@@ -89,24 +86,6 @@ describe("project services", () => {
     expect(parseLinkUrl("localhost:3000/admin")).toBe("http://localhost:3000/admin");
     for (const typed of ["", "vercel", "two words.com", "javascript:alert(1)", "file:///etc"])
       expect(parseLinkUrl(typed)).toBeNull();
-  });
-
-  it("finds the orchestrator of a folder that got a remote since, and no other project's", () => {
-    const thread = (id: string, projectId: string) => ({
-      id: ThreadId.make(id),
-      projectId: ProjectId.make(projectId),
-    });
-    const threads = [thread("mine", "app"), thread("other", "site")];
-    const leads = {
-      "/code/app": threads[0]!.id,
-      "/code/site": threads[1]!.id,
-      "/gone": ThreadId.make("gone"),
-    };
-    expect(
-      findProjectLeads(leads, [ProjectId.make("app")], (id) =>
-        threads.find((candidate) => candidate.id === id),
-      ).map(({ key, thread: { id } }) => [key, id]),
-    ).toEqual([["/code/app", "mine"]]);
   });
 
   it("keys links by repository, or by folder without one", () => {

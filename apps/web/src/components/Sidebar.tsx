@@ -1,5 +1,6 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
+import { contextMenuSourceOf } from "../contextMenuSource";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
 import { attachSidebarTree } from "../lib/sidebarTree";
 import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
@@ -276,10 +277,7 @@ import { SidebarProjectRail } from "./sidebar/SidebarProjectRail";
 import { isSidebarUtilityPage, useNavigateToMainApp } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
-import { readProjectChat, useProjectChat } from "./sidebar/projectChat";
-import { SidebarProjectName } from "./sidebar/SidebarProjectName";
 import { threadNeed } from "./threadsNow";
-import { findProjectLeads } from "./chat/ProjectLinks.logic";
 import { SidebarGroupLabel, SidebarServices } from "./sidebar/SidebarServices";
 import { useSitesPageStore } from "../sitesPageStore";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
@@ -1403,30 +1401,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
   const rowLayout = resolveSidebarRowLayout(storedRowLayout);
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
-  // In its project the chat is opened by the name above the list, so the list leaves it out.
-  const projectChatKeys = new Set(
-    boringSidebarEnabled && scopedProjectGroups.length === 1 && !scopedProjectGroups[0]!.isScratch
-      ? [...serverConfigs].flatMap(([environmentId, { settings }]) =>
-          // Only the one that is shown there: were two saved, the other stays in the list.
-          findProjectLeads(
-            settings.projectMasters,
-            scopedProjectGroups[0]!.memberProjectRefs
-              .filter((member) => member.environmentId === environmentId)
-              .map(({ projectId }) => projectId),
-            (id) =>
-              listedThreads.find(
-                (thread) => thread.environmentId === environmentId && thread.id === id,
-              ),
-          )
-            .slice(0, 1)
-            .map(({ thread }) => threadShellKey(thread)),
-        )
-      : [],
-  );
-  const rowThreads =
-    projectChatKeys.size === 0
-      ? listedThreads
-      : listedThreads.filter((thread) => !projectChatKeys.has(threadShellKey(thread)));
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
   const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
   const searchEnvironmentLabels =
@@ -1500,7 +1474,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const target = entry?.targetProject ?? group;
     void handleNewThread(scopeProjectRef(target.environmentId, target.id));
   });
-  const projectChat = useProjectChat();
   const handleProjectFolderContextMenu = useStableCallback(
     (
       group: SidebarProjectSnapshot,
@@ -1523,16 +1496,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       : { id: "pin", label: gt`Pin project`, icon: "pin" },
                   ]
                 : []),
-              ...(readProjectChat(group) === undefined
-                ? []
-                : [
-                    { id: "new-chat", label: gt`Start its chat over`, icon: "rotate-ccw" },
-                    {
-                      id: "release-chat",
-                      label: gt`Move its chat to the threads`,
-                      icon: "pin-off",
-                    },
-                  ]),
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
               ...(canPinProject(group) && !group.archived && !group.isScratch
                 ? [
@@ -1563,12 +1526,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "pin":
           case "unpin":
             setProjectGroupPinned(group, clicked.value === "pin");
-            return;
-          case "new-chat":
-            void projectChat.start(group);
-            return;
-          case "release-chat":
-            projectChat.release(group);
             return;
           case "project-settings":
             openProjectSettings(group);
@@ -1624,7 +1581,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     serverConfigs,
     connectedEnvironmentIds,
     optimisticDrop,
-    threads: rowThreads,
+    threads: listedThreads,
     delegatedUnderParent,
     routeRowThreadKey,
     departingThreadKey,
@@ -3535,7 +3492,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   readCanMoveThreads(threadRef.environmentId),
                 canTurnIntoProject: canTurnThreadIntoProject(threadRef),
                 canRename: !fromSearch,
-                leads: projectChat.leads(thread),
                 // With Labs off, an open window still offers its way back.
                 canPopout: threadPopoutsSupported && (threadPopoutWindowsEnabled || wasPoppedOut),
                 isPoppedOut: wasPoppedOut,
@@ -3579,9 +3535,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           return;
         }
         switch (clicked.value) {
-          case "lead":
-            projectChat.toggle(thread);
-            return;
           case "group":
             openThreadGroupDialog({ kind: "add", threads: [thread] });
             return;
@@ -3976,18 +3929,28 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           className="flex min-w-0 flex-1 flex-col"
           data-one-project={shownProject === null ? undefined : ""}
         >
-          <h2 className="flex h-11 shrink-0 items-center px-(--sidebar-content-inset)">
+          <h2 className="flex h-11 shrink-0 items-center ps-(--sidebar-content-inset) pe-3">
             {shownProject === null ? (
               <span className="block truncate px-(--sidebar-row-content-inset) text-base font-semibold text-sidebar-foreground">
                 <T>All projects</T>
               </span>
             ) : (
-              <SidebarProjectName
-                key={shownProject.projectKey}
-                project={shownProject}
-                openThread={openThreadRef}
-                onOpenMenu={handleProjectFolderContextMenu}
-              />
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-label={gt`Options for ${{ project: shownProject.displayName }}`}
+                className="flex h-7 max-w-full cursor-pointer items-center rounded-(--control-radius) px-(--sidebar-row-content-inset) text-base font-semibold text-sidebar-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                onClick={(event) => {
+                  const { left, bottom } = event.currentTarget.getBoundingClientRect();
+                  handleProjectFolderContextMenu(
+                    shownProject,
+                    { x: left, y: bottom + 4 },
+                    contextMenuSourceOf(event),
+                  );
+                }}
+              >
+                <span className="truncate">{shownProject.displayName}</span>
+              </button>
             )}
           </h2>
           <SidebarContent
@@ -4017,11 +3980,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   if (showRecentSearches) setSearchHighlightKey(null);
                 }}
               >
-                {shownProject === null ? null : (
-                  <>
-                    <SidebarServices project={shownProject} />
-                  </>
-                )}
+                {shownProject === null ? null : <SidebarServices project={shownProject} />}
               </SidebarGroup>
             }
           >

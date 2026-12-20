@@ -81,34 +81,11 @@ import { getTriggerDisplayModelName } from "./providerIconUtils";
 import { ProviderInstanceIcon, providerTextColor } from "./ProviderInstanceIcon";
 import { cn } from "~/lib/utils";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
-import { ThreadLiveRow } from "./ThreadLiveRow";
 import { subagentResumedSince } from "./V2LifecycleRow.logic";
 import { Button, InlineButton } from "../ui/button";
 import { T3Wordmark } from "../T3Wordmark";
 
 export type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
-
-/** A thread this answer started, as it stands now; its name alone once it is no longer loaded. */
-function StartedThread({
-  environmentId,
-  threadId,
-  onOpen,
-  fallback,
-}: {
-  readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
-  readonly onOpen: () => void;
-  readonly fallback: ReactNode;
-}) {
-  const thread = useThreadShell(scopeThreadRef(environmentId, threadId));
-  return thread === null ? (
-    fallback
-  ) : (
-    <div data-glide="" data-v2-item-type="thread_created" className="-mx-3">
-      <ThreadLiveRow thread={thread} onOpen={onOpen} />
-    </div>
-  );
-}
 
 export function V2LifecycleRow(props: {
   readonly item: OrchestrationV2TurnItem;
@@ -174,37 +151,30 @@ export function V2LifecycleRow(props: {
   if (item.type === "thread_created") {
     if (props.resourceSummary) {
       return (
-        <StartedThread
-          environmentId={props.environmentId}
-          threadId={item.targetThreadId}
-          onOpen={() => props.onOpenThread(item.targetThreadId)}
-          fallback={
-            <div
-              data-v2-item-type={item.type}
-              className="flex min-w-0 items-center gap-3 rounded-lg border border-border/60 p-3"
-            >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/60">
-                <MessageSquareIcon className="size-4 text-secondary-label" aria-hidden />
-              </span>
-              <span
-                className="min-w-0 flex-1 truncate text-sm font-medium"
-                dir={item.title ? textDirection(item.title) : undefined}
-              >
-                {item.title ?? gt`Created thread`}
-              </span>
-              <Button
-                size="xs"
-                variant="outline"
-                aria-label={
-                  item.title != null ? gt`Open ${{ title: item.title }}` : gt`Open created thread`
-                }
-                onClick={() => props.onOpenThread(item.targetThreadId)}
-              >
-                <T>Open chat</T>
-              </Button>
-            </div>
-          }
-        />
+        <div
+          data-v2-item-type={item.type}
+          className="flex min-w-0 items-center gap-3 rounded-lg border border-border/60 p-3"
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/60">
+            <MessageSquareIcon className="size-4 text-secondary-label" aria-hidden />
+          </span>
+          <span
+            className="min-w-0 flex-1 truncate text-sm font-medium"
+            dir={item.title ? textDirection(item.title) : undefined}
+          >
+            {item.title ?? gt`Created thread`}
+          </span>
+          <Button
+            size="xs"
+            variant="outline"
+            aria-label={
+              item.title != null ? gt`Open ${{ title: item.title }}` : gt`Open created thread`
+            }
+            onClick={() => props.onOpenThread(item.targetThreadId)}
+          >
+            <T>Open chat</T>
+          </Button>
+        </div>
       );
     }
     return (
