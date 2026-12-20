@@ -153,7 +153,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
                   setCutOffName(name.scrollWidth > name.clientWidth ? group.displayName : null),
                 );
               }}
-              className="min-w-0 flex-1 truncate text-sm font-medium text-sidebar-foreground/90"
+              className="min-w-0 flex-1 truncate text-sm font-semibold text-sidebar-foreground"
               dir={textDirection(group.displayName)}
             />
           }
@@ -198,7 +198,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         />
       </button>
       {/* Sits over the count, which hides on hover or focus, and left of the chevron. */}
-      <span className="absolute inset-y-0 right-6 flex items-center opacity-0 focus-within:opacity-100 group-hover/project-folder:opacity-100 pointer-coarse:opacity-100">
+      <span className="absolute inset-y-0 right-7 flex items-center opacity-0 focus-within:opacity-100 group-hover/project-folder:opacity-100 pointer-coarse:opacity-100">
         <SharedTooltipTrigger
           render={
             <Button

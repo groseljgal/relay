@@ -1,17 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
 import { FigmaIcon, FolderIcon, GithubIcon } from "lucide-react";
-import { type MouseEvent, useState } from "react";
-
-import { canOpenLinksInApp } from "../../browser/browserLinkTarget";
-import { useOpenInSystemBrowser } from "../../browser/useOpenInSystemBrowser";
-import { contextMenuSourceOf } from "../../contextMenuSource";
-import { readLocalApi } from "../../localApi";
-import { rightPanelHostRef, useRightPanelStore } from "../../rightPanelStore";
-import { useSitesPanelStore } from "../../sitesPanelStore";
+import { useState } from "react";
 import { serverEnvironment } from "../../state/server";
-import { useAtomCommand } from "../../state/use-atom-command";
 import type { Icon } from "../Icons";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { Button } from "../ui/button";
@@ -24,8 +16,6 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Input } from "../ui/input";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { stackedThreadToast, toastManager } from "../ui/toast";
 import {
   parseToolUrl,
   type ProjectTool,
@@ -36,12 +26,14 @@ import {
 
 export interface ToolsProject {
   readonly workspaceRoot: string;
+  readonly isScratch?: boolean | undefined;
   readonly repositoryIdentity?: Parameters<typeof resolveProjectTools>[0];
 }
 
 export function useProjectTools(environmentId: EnvironmentId, project: ToolsProject) {
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(environmentId));
-  const key = projectLinksKey(project);
+  // Every thread without a project has its own folder; they share one set of addresses.
+  const key = project.isScratch ? "no-project" : projectLinksKey(project);
   const saved = settings?.projectLinks[key];
   return { key, saved, tools: resolveProjectTools(project.repositoryIdentity, saved) };
 }
@@ -83,109 +75,26 @@ export function ComposerProjectName({
   return (
     <span className="flex h-6 min-w-0 items-center gap-1.5 px-1.75 text-sm sm:text-xs">
       {project.isScratch ? (
-        <FolderIcon aria-hidden className="size-3.5 shrink-0" />
+        <FolderIcon aria-hidden className="size-4 shrink-0" />
       ) : (
-        <ProjectFavicon project={project} className="size-3.5 shrink-0" />
+        <ProjectFavicon project={project} className="size-4 shrink-0" />
       )}
-      <span className="truncate">{project.isScratch ? <T>No project</T> : project.title}</span>
+      <span data-composer-label className="truncate">
+        {project.isScratch ? <T>No project</T> : project.title}
+      </span>
     </span>
   );
 }
 
-/** The sites this project lives on, beside its name. Each opens in their own panel. */
-export function ProjectLinks({
-  threadRef,
-  project,
-}: {
-  readonly threadRef: ScopedThreadRef;
-  readonly project: ToolsProject;
-}) {
-  const gt = useGT();
-  const updateSettings = useAtomCommand(serverEnvironment.updateSettings, {
-    label: "save project links",
-  });
-  const openInSystemBrowser = useOpenInSystemBrowser(threadRef.environmentId);
-  const [editing, setEditing] = useState<ProjectTool | null>(null);
-  const { key, saved, tools } = useProjectTools(threadRef.environmentId, project);
-  const { tool: shown, show } = useSitesPanelStore();
-
-  const openOutside = (tool: ProjectTool) =>
-    void openInSystemBrowser(tool.url).catch(() =>
-      toastManager.add(
-        stackedThreadToast({ type: "error", title: gt`Could not open ${{ site: tool.name }}` }),
-      ),
-    );
-  const open = (tool: ProjectTool) => {
-    if (!canOpenLinksInApp(threadRef)) return openOutside(tool);
-    if (tool.name === shown) return show(null);
-    // One panel beside the chat at a time; the previews keep their tabs for when they return.
-    useRightPanelStore.getState().close(rightPanelHostRef(threadRef));
-    show(tool.name);
-  };
-  const showOptions = async (event: MouseEvent<HTMLElement>, tool: ProjectTool) => {
-    event.preventDefault();
-    const picked = await readLocalApi()?.contextMenu.show(
-      [
-        { id: "browser", label: gt`Open in your browser`, icon: "globe" },
-        { id: "edit", label: gt`Change address`, icon: "pencil" },
-      ],
-      { x: event.clientX, y: event.clientY },
-      contextMenuSourceOf(event),
-    );
-    if (picked === "browser") openOutside(tool);
-    if (picked === "edit") setEditing(tool);
-  };
-
-  return (
-    <div className="flex shrink-0 items-center gap-0.5 max-sm:hidden">
-      {tools.map((tool) => {
-        const ToolIcon = TOOL_ICON[tool.name];
-        return (
-          <SharedTooltipTrigger
-            key={tool.name}
-            label={tool.name}
-            render={
-              <Button
-                size="icon-xs"
-                variant="ghost-muted"
-                aria-pressed={tool.name === shown}
-                data-pressed={tool.name === shown || undefined}
-                aria-label={gt`Open ${{ site: tool.name }}`}
-                onClick={() => open(tool)}
-                onContextMenu={(event) => void showOptions(event, tool)}
-              />
-            }
-          >
-            <ToolIcon aria-hidden />
-          </SharedTooltipTrigger>
-        );
-      })}
-      {editing ? (
-        <ToolAddressDialog
-          key={editing.name}
-          tool={editing}
-          onClose={() => setEditing(null)}
-          onSave={(url) => {
-            const rest = tools
-              .filter(({ name }) => name !== editing.name)
-              .flatMap(({ url }) => saved?.filter((link) => link.url === url) ?? []);
-            void updateSettings({
-              environmentId: threadRef.environmentId,
-              input: { patch: { projectLinks: { [key]: [...rest, { url }] } } },
-            });
-          }}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-function ToolAddressDialog({
+/** Sets which page of a site belongs to the project. Starts from the page now open. */
+export function ToolAddressDialog({
   tool,
+  inProject,
   onSave,
   onClose,
 }: {
   readonly tool: ProjectTool;
+  readonly inProject: boolean;
   readonly onSave: (url: string) => void;
   readonly onClose: () => void;
 }) {
@@ -211,7 +120,9 @@ function ToolAddressDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>{gt`${{ site: tool.name }} page of this project`}</DialogTitle>
+            <DialogTitle>
+              {inProject ? gt`${{ site: tool.name }} page of this project` : tool.name}
+            </DialogTitle>
           </DialogHeader>
           <DialogPanel>
             <Input

@@ -273,6 +273,8 @@ import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrom
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
+import { SidebarSites } from "./sidebar/SidebarSites";
+import { useSitesPageStore } from "../sitesPageStore";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
@@ -1442,7 +1444,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     {
                       id: "remove-project",
                       label: gt`Remove from sidebar`,
-                      icon: "eye-off",
+                      icon: "folder-minus",
                       separatorBefore: true,
                     },
                   ]
@@ -3755,6 +3757,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     shortcutLabelForCommand(keybindings, "chat.new") ??
     (canReuseCurrentProject ? shortcutLabelForCommand(keybindings, "chat.newLocal") : undefined);
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
+  // A site over the thread is the page on show, so its own row is the marked one.
+  const siteCoversThread = useSitesPageStore((state) => state.tool !== null && !state.chat);
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
@@ -3820,6 +3824,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
             />
+            <SidebarSites />
           </SidebarGroup>
         }
       >
@@ -4156,7 +4161,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               : null
                           }
                           wokeAt={threadWokeAt(thread, { now: snoozeNow })}
-                          isActive={routeRowThreadKey === threadKey}
+                          isActive={routeRowThreadKey === threadKey && !siteCoversThread}
                           revealRef={routeRowThreadKey === threadKey ? revealActiveRow : undefined}
                           isRouteThread={routeThreadKey === threadKey}
                           readOpensPullRequestsInRightPanel={readOpensPullRequestsInRightPanel}

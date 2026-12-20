@@ -15,7 +15,6 @@ export interface ChatCanvasPreview {
 }
 
 const GAP = 12;
-export const DETAILS_CARD_CLEARANCE = 32;
 
 export function resolveChatCanvasLayout({
   container,
@@ -39,12 +38,10 @@ export function resolveChatCanvasLayout({
   findBar?: PreviewMiniPlayerObstacles["detailsCard"];
 }) {
   const centeredWidth = Math.max(0, Math.min(maxChatWidth, container.width - padding * 2));
-  const laneRight = detailsCard
-    ? detailsCard.left - DETAILS_CARD_CLEARANCE
-    : container.width - padding;
+  // Beside a card, the chat is centered in what the card leaves, with the same padding on both sides.
+  const laneRight = (detailsCard?.left ?? container.width) - padding;
   const normalWidth = Math.max(0, Math.min(centeredWidth, laneRight - padding));
-  const canvasCenterLeft = (container.width - normalWidth) / 2;
-  const normalLeft = Math.max(padding, Math.min(canvasCenterLeft, laneRight - normalWidth));
+  const normalLeft = Math.max(padding, (padding + laneRight - normalWidth) / 2);
   let chat = {
     left: normalLeft,
     width: normalWidth,

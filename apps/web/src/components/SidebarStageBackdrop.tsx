@@ -1,9 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentIdentificationMode } from "@t3tools/contracts";
-import { useId } from "react";
+import { useId, useSyncExternalStore } from "react";
 
 import { APP_STAGE_LABEL } from "../branding";
 import { resolveServerBackedAppStageLabel } from "../branding.logic";
+import { getDocumentActivity, subscribeDocumentActivity } from "../lib/documentActivity";
 import { primaryServerConfigAtom } from "../state/server";
 
 export type SidebarStageBackdropVariant = "nightly" | "dev";
@@ -64,14 +65,24 @@ export function SidebarStageBackdrop({ variant }: { variant: SidebarStageBackdro
   );
 }
 
-/** A glow and a few stars in the window's corner. It fades out just past the sidebar's edge. */
+/** Moving light and a few stars along the window's top left. It ends above Search and runs out past the sidebar, behind the page. */
 export function NightSky() {
+  // It costs a tenth of a core while it moves, so it rests whenever another app is in front.
+  const inFront = useSyncExternalStore(
+    subscribeDocumentActivity,
+    () => getDocumentActivity().focused,
+  );
   return (
     <div
       aria-hidden
+      data-resting={inFront ? undefined : ""}
       data-stage-art="night-sky"
-      className="night-sky pointer-events-none absolute top-0 left-0 z-0 size-76 select-none overflow-hidden"
-    />
+      className="night-sky pointer-events-none absolute top-0 left-0 z-0 h-28 w-130 select-none overflow-hidden"
+    >
+      <span className="night-light" />
+      <span className="night-light" />
+      <span className="night-light" />
+    </div>
   );
 }
 

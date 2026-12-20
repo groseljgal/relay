@@ -53,6 +53,7 @@ import {
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { Button } from "~/components/ui/button";
 import { PanelTabCloseButton } from "~/components/ui/panel-tab-close-button";
+import { ResizeGrip } from "~/components/ui/resize-grip";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { readTextFromClipboard, writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { cn } from "~/lib/utils";
@@ -2091,18 +2092,21 @@ export default function ThreadTerminalDrawer({
 
   const resizeHandle = isPanel ? null : (
     <div
-      className="absolute inset-x-0 top-0 z-20 h-1.5 cursor-row-resize touch-none any-pointer-coarse:h-4"
+      data-terminal-divider
+      className="group/resize absolute inset-x-0 top-0 z-20 h-2 cursor-row-resize touch-none any-pointer-coarse:h-4"
       onPointerDown={handleResizePointerDown}
       onPointerMove={handleResizePointerMove}
       onPointerUp={handleResizePointerEnd}
       onPointerCancel={handleResizePointerEnd}
       onLostPointerCapture={handleResizePointerEnd}
-    />
+    >
+      <ResizeGrip orientation="horizontal" />
+    </div>
   );
 
   const drawerClassName = cn(
-    "relative flex min-w-0 flex-col overflow-hidden bg-background",
-    isPanel ? "h-full flex-1" : "z-45 shrink-0 border-t border-foreground/17",
+    "relative flex min-w-0 flex-col bg-background",
+    isPanel ? "h-full flex-1 overflow-hidden" : "z-45 shrink-0 border-t border-foreground/17",
   );
 
   if (normalizedTerminalIds.length === 0) {
@@ -2197,7 +2201,7 @@ export default function ThreadTerminalDrawer({
         </FloatingTerminalToolbar>
       )}
 
-      <div className="min-h-0 w-full flex-1">
+      <div className="min-h-0 w-full flex-1 overflow-clip rounded-[inherit]">
         <div
           className={cn(
             "flex h-full min-h-0 bg-(--terminal-background)",

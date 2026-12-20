@@ -362,8 +362,9 @@ import {
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
 import { ComposerModelSlotContext } from "./chat/composerModelSlot";
 import { ComposerShelf } from "./chat/ComposerShelf";
-import { ComposerProjectName, ProjectLinks } from "./chat/ProjectLinks";
-import { SitesPanel } from "./chat/SitesPanel";
+import { ComposerProjectName } from "./chat/ProjectLinks";
+import { SitesPage } from "./chat/SitesPage";
+import { useSitesPageStore } from "../sitesPageStore";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import { pendingDraftWork } from "./chat/pendingDraftWork";
 import {
@@ -1423,6 +1424,14 @@ export default function ChatView(props: ChatViewProps) {
   const rightPanelMaximized =
     !embedded && canMaximizeRightPanel && rightPanelState.maximized === true;
   const inlineRightPanelOwnsTitleBar = rightPanelOpen && !shouldUsePlanSidebarSheet;
+  const siteLayout = useSitesPageStore((state) =>
+    embedded || state.tool === null
+      ? undefined
+      : state.chat && !prefersPlanSidebarSheet
+        ? "beside"
+        : "page",
+  );
+  const threadCovered = rightPanelMaximized || siteLayout === "page";
   const [threadPanelPopoverHandle] = useState(PopoverCreateHandle);
   const [chatCanvasStore] = useState(createChatCanvasStore);
 
@@ -4150,6 +4159,7 @@ export default function ChatView(props: ChatViewProps) {
     <div
       ref={setWorkspaceLayoutElement}
       data-workspace-columns
+      data-site={siteLayout}
       className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
     >
       {embedded ? null : (
@@ -4161,14 +4171,14 @@ export default function ChatView(props: ChatViewProps) {
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
           rightPanelMaximized ? "w-0 flex-none" : "flex-1",
         )}
-        data-chat-column-maximized-away={rightPanelMaximized ? "true" : "false"}
+        data-chat-column-maximized-away={threadCovered ? "true" : "false"}
         data-chat-column
         style={
           {
             "--chat-header-height": embedded ? "0px" : "var(--workspace-topbar-height)",
           } as CSSProperties
         }
-        inert={rightPanelMaximized}
+        inert={threadCovered}
         onMouseUp={preventMiddleClickPasteOutsideEditable}
       >
         {embedded ? null : (
@@ -4179,7 +4189,7 @@ export default function ChatView(props: ChatViewProps) {
               "relative bg-background [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left] [[data-panel-animations=true]_&]:motion-safe:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:motion-safe:ease-out",
               isElectron
                 ? cn(
-                    "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
+                    "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-(--workspace-gutter)",
                     reserveTitleBarControlInset &&
                       !inlineRightPanelOwnsTitleBar &&
                       "wco:pr-(--workspace-native-controls-inset)",
@@ -4220,7 +4230,7 @@ export default function ChatView(props: ChatViewProps) {
           </header>
         )}
 
-        <div className="relative flex min-h-0 min-w-0 flex-1">
+        <div data-chat-body className="relative flex min-h-0 min-w-0 flex-1">
           <ThreadFindCanvas
             findOptions={{
               skills: timelineSkills,
@@ -4414,6 +4424,7 @@ export default function ChatView(props: ChatViewProps) {
               }}
               inert={isRevertingCheckpoint}
               data-chat-composer-overlay="true"
+              data-docked={isDraftHeroState ? undefined : ""}
               className={
                 isDraftHeroState
                   ? "pointer-events-none absolute inset-0 z-20 flex flex-col before:basis-[max(0px,calc(50%-5rem))] *:shrink-0 [@media(max-height:34rem)]:before:basis-[max(0px,calc(100%-12rem))]"
@@ -4696,12 +4707,6 @@ export default function ChatView(props: ChatViewProps) {
                                         {activeProject && !isDraftHeroState ? (
                                           <ComposerProjectName project={activeProject} />
                                         ) : null}
-                                        {activeProject && !activeProject.isScratch ? (
-                                          <ProjectLinks
-                                            threadRef={activeThreadRef ?? routeThreadRef}
-                                            project={activeProject}
-                                          />
-                                        ) : null}
                                       </div>
                                     }
                                     showBranchControls={isGitRepo}
@@ -4912,9 +4917,9 @@ export default function ChatView(props: ChatViewProps) {
         ) : null}
       </div>
 
-      {activeProject && !activeProject.isScratch && !embedded ? (
-        <SitesPanel
-          sheet={shouldUsePlanSidebarSheet}
+      {activeProject && !embedded ? (
+        <SitesPage
+          narrow={prefersPlanSidebarSheet}
           threadRef={activeThreadRef ?? routeThreadRef}
           project={activeProject}
           rightPanelOpen={rightPanelOpen}

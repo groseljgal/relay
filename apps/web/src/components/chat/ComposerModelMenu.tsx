@@ -107,7 +107,7 @@ export function ComposerModelMenu({
       role="menu"
       aria-label={gt`Choose model`}
       data-model-picker-content
-      className="flex max-h-(--available-height) w-64 flex-col overflow-y-auto overscroll-contain p-1"
+      className="popup-scroll flex max-h-(--available-height) w-64 flex-col py-1 ps-1 pe-0"
       // Capture, or the effort slider takes Up and Down for itself. Left and Right still move it.
       onKeyDownCapture={moveFocus}
     >

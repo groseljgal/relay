@@ -144,7 +144,7 @@ function DevServersRow({
   const inShelf = use(UsageShelfContext);
   return (
     <UsageRow
-      mark={<ServerIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />}
+      mark={<ServerIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
       label={
         inShelf
           ? gt({ context: "short for dev servers, before their number" })`Dev`

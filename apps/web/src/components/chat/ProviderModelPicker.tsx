@@ -326,6 +326,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
       props.isComposerOwned && "max-w-56",
     ),
     "data-chat-provider-model-picker-label": "true",
+    "data-model-words": "",
   } as const;
 
   const picker = (
@@ -469,7 +470,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
                 acpRegistryIconUrl={activeEntry.acpRegistryIconUrl}
                 showBadge={showInstanceBadge}
                 badgeText={instanceBadgeText}
-                className="h-4"
+                className={cn("h-4", size === "xs" && "me-0.5")}
                 size="compact"
                 // The control's -mx-0.5 on SVGs would let the tab cover more of the logo.
                 iconClassName={cn("size-4 mx-0!", props.activeProviderIconClassName)}

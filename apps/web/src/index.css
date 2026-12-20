@@ -111,7 +111,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
    */
   --control-radius: 0.5rem;
   --sidebar-content-inset: 0.5rem;
-  --sidebar-control-gap: 0.5rem;
+  --sidebar-control-gap: 0.625rem;
   --sidebar-icon-color: color-mix(
     in srgb,
     var(--contrast-sidebar-muted-foreground) 85%,
@@ -156,12 +156,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --font-size-prompt-touch: max(var(--font-size-prompt, 1rem), 16px);
   /* Horizontal gutter shared by the page header and the chat column, clear of
      the device's safe area. */
+  /* A 16px glyph in a 40px bar has 12px above it, so it gets 12px beside it too. */
   --workspace-gutter: 0.75rem;
   --workspace-gutter-start: calc(env(safe-area-inset-left) + var(--workspace-gutter));
   --workspace-gutter-end: calc(env(safe-area-inset-right) + var(--workspace-gutter));
 
   @variant sm {
-    --workspace-gutter: 1.25rem;
     --workspace-titlebar-control-size: 1.75rem;
   }
 
@@ -173,7 +173,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
   @variant dark {
     --appearance-contrast-target: white;
-    --frame: #222222;
+    /* One small step above the black page. */
+    --frame: #0c0c0c;
     --app-scrollbar-thumb: rgb(255 255 255 / 36%);
     --app-scrollbar-thumb-hover: rgb(255 255 255 / 45%);
     --glass-blur: 16px;
@@ -690,6 +691,24 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 /* Virtualizers own their native scroll element, so they cannot use ScrollArea's
    viewport fade. Keep the scrollbar lane opaque while sharing the same fade
    contract across those lists. */
+/* A popup's own scroller. The bar lives in the 4px between the rows and the edge, which is kept free
+   whether or not the list scrolls, so rows never move when it appears. Pair with `ps-1 pe-0`. */
+@utility popup-scroll {
+  --app-scrollbar-width: 4px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+
+  &::-webkit-scrollbar-track {
+    margin-block: 8px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-inline-end: 1px solid transparent;
+    background-clip: padding-box;
+  }
+}
+
 @utility virtualized-scroll-fade {
   -webkit-mask-image: var(--virtualized-scroll-fade-mask), linear-gradient(black, black);
   mask-image: var(--virtualized-scroll-fade-mask), linear-gradient(black, black);
@@ -730,30 +749,54 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 }
 
-/* Two sheets of stars fade out of step over a still glow. A smooth, endless fade repaints at the
-   display's full rate and cost a third of a core at rest, so they move in steps, for a while after
-   opening and then only while the pointer is in the sidebar. The mask alone shapes the light,
-   easing to nothing well inside the box so no edge ever shows. */
+/* Northern light along the top of the window: three lights that drift past each other, under two
+   sheets of stars. An endless smooth animation redraws at the display's full rate and cost a third
+   of a core at rest, so everything moves in steps of an eighth of a second, all on the same beat: an
+   animation off the beat adds redraws of its own. Only transform and opacity change. The masks let the light run out to nothing, so no edge ever shows. */
 @utility night-sky {
   --night-star: rgb(255 255 255 / 85%);
-  --night-glow: rgb(45 103 242 / 58%);
-  background-color: var(--night-glow);
-  mask-image: radial-gradient(
-    circle 19rem at 0 0,
-    black,
-    rgb(0 0 0 / 84%) 12%,
-    rgb(0 0 0 / 66%) 24%,
-    rgb(0 0 0 / 47%) 36%,
-    rgb(0 0 0 / 30%) 49%,
-    rgb(0 0 0 / 16%) 62%,
-    rgb(0 0 0 / 6.5%) 76%,
-    rgb(0 0 0 / 1.5%) 89%,
-    transparent
+  mask-image:
+    linear-gradient(
+      to bottom,
+      black,
+      rgb(0 0 0 / 78%) 22%,
+      rgb(0 0 0 / 46%) 46%,
+      rgb(0 0 0 / 18%) 68%,
+      rgb(0 0 0 / 5%) 86%,
+      transparent
+    ),
+    linear-gradient(to right, black 40%, rgb(0 0 0 / 55%) 66%, rgb(0 0 0 / 15%) 88%, transparent);
+  mask-composite: intersect;
+  /* Past the sidebar it shows only in the window's frame, around the page's rounded corner. */
+  clip-path: shape(
+    from 0 0,
+    hline to 100%,
+    vline to var(--frame-gap),
+    hline to calc(var(--sidebar-width) + var(--frame-radius)),
+    arc to var(--sidebar-width) calc(var(--frame-gap) + var(--frame-radius)) of var(--frame-radius)
+      ccw,
+    vline to 100%,
+    hline to 0,
+    close
   );
 
   @variant not-dark {
     --night-star: rgb(26 69 209 / 50%);
-    --night-glow: rgb(96 152 245 / 42%);
+    opacity: 0.55;
+  }
+
+  &[data-resting]::before,
+  &[data-resting]::after,
+  &[data-resting] > * {
+    animation-play-state: paused !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before,
+    &::after {
+      animation: none;
+      opacity: 0.6;
+    }
   }
 
   &::before,
@@ -763,7 +806,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     inset: 0;
     background-repeat: no-repeat;
     background-size: 20rem 6rem;
-    animation: night-sky-twinkle 5s steps(8, jump-none) 5 alternate both;
+    animation: night-sky-twinkle 5s steps(8, jump-none) infinite alternate both;
   }
 
   &::before {
@@ -780,21 +823,105 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       radial-gradient(circle at 196px 47px, var(--night-star) 0.6px, transparent 1.2px),
       radial-gradient(circle at 224px 44px, var(--night-star) 0.5px, transparent 1.1px),
       radial-gradient(circle at 301px 12px, var(--night-star) 0.6px, transparent 1.2px);
-    animation-duration: 7.3s;
+    animation-duration: 7s;
     animation-delay: -3s;
   }
+}
 
-  [data-app-sidebar]:hover &::before,
-  [data-app-sidebar]:hover &::after {
-    animation-iteration-count: infinite;
+@utility night-light {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--light),
+    color-mix(in srgb, var(--light) 62%, transparent) 34%,
+    color-mix(in srgb, var(--light) 26%, transparent) 62%,
+    color-mix(in srgb, var(--light) 7%, transparent) 84%,
+    transparent
+  );
+  will-change: transform;
+
+  &:nth-child(1) {
+    --light: rgb(38 84 236 / 92%);
+    inset: -110% auto auto -22%;
+    width: 78%;
+    height: 220%;
+    animation: night-drift-right 13s infinite alternate both;
+  }
+  &:nth-child(2) {
+    --light: rgb(52 60 228 / 78%);
+    inset: -120% auto auto 22%;
+    width: 80%;
+    height: 215%;
+    animation: night-drift-left 17s infinite alternate both;
+  }
+  &:nth-child(3) {
+    --light: rgb(122 184 255 / 72%);
+    inset: -78% auto auto 2%;
+    width: 42%;
+    height: 118%;
+    animation: night-drift-across 11s infinite alternate both;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    &::before,
-    &::after {
-      animation: none;
-      opacity: 0.6;
-    }
+    animation: none;
+  }
+}
+
+/* Slow at both ends and quicker between, in steps: an easing curve cannot be stepped itself. */
+@keyframes night-drift-right {
+  from {
+    transform: translateX(-4%);
+    animation-timing-function: steps(26);
+  }
+  25% {
+    transform: translateX(1%) scale(1.03);
+    animation-timing-function: steps(52);
+  }
+  75% {
+    transform: translateX(17%) scale(1.12, 1.06);
+    animation-timing-function: steps(26);
+  }
+  to {
+    transform: translateX(22%) scale(1.15, 1.08);
+  }
+}
+@keyframes night-drift-left {
+  from {
+    transform: translateX(8%) scale(1.1, 1);
+    animation-timing-function: steps(34);
+  }
+  25% {
+    transform: translateX(4%) scale(1.07, 1);
+    animation-timing-function: steps(68);
+  }
+  75% {
+    transform: translateX(-14%) scale(0.98, 1.08);
+    animation-timing-function: steps(34);
+  }
+  to {
+    transform: translateX(-18%) scale(0.95, 1.1);
+  }
+}
+@keyframes night-drift-across {
+  from {
+    transform: translateX(-12%);
+    opacity: 0.45;
+    animation-timing-function: steps(22);
+  }
+  25% {
+    transform: translateX(4%);
+    opacity: 0.7;
+    animation-timing-function: steps(44);
+  }
+  75% {
+    transform: translateX(62%);
+    opacity: 1;
+    animation-timing-function: steps(22);
+  }
+  to {
+    transform: translateX(78%);
+    opacity: 0.8;
   }
 }
 
@@ -1491,12 +1618,12 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   @variant dark {
     color-scheme: dark;
     /* Each step up is a little lighter: page, card, popover, then the composer and your messages. */
-    --background: #141414;
-    --surface-raised: #1b1b1b;
+    --background: #000;
+    --surface-raised: #111111;
     --foreground: var(--color-neutral-100);
-    --card: #1b1b1b;
+    --card: #111111;
     --card-foreground: var(--color-neutral-100);
-    --popover: #222222;
+    --popover: #181818;
     --popover-foreground: var(--color-neutral-100);
     --primary: #2d67f2;
     --secondary: --alpha(var(--color-white) / 3%);
@@ -1505,11 +1632,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --muted-foreground: var(--color-neutral-400);
     --accent: --alpha(var(--color-white) / 4%);
     --accent-foreground: var(--color-neutral-100);
-    --message-surface: #262626;
-    --composer: #262626;
-    --composer-shelf: #1b1b1b;
-    --composer-control: #404040;
-    --composer-control-hover: #525252;
+    --message-surface: #1e1e1e;
+    --composer: #1c1c1c;
+    --composer-shelf: #101010;
+    --composer-control: #333333;
+    --composer-control-hover: #454545;
     --error: color-mix(in srgb, var(--color-red-500) 90%, var(--color-white));
     --error-foreground: var(--color-red-400);
     --tool-error-icon: #fca5a5;
@@ -1624,7 +1751,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     /* 52px of title bar, less the gap above and below, keeps every control level with the traffic lights. */
     --workspace-topbar-height: 40px;
     --workspace-controls-top: var(--frame-gap);
-    --workspace-controls-right: calc(env(safe-area-inset-right) + 0.75rem + var(--frame-gap));
+    /* 28px buttons in the 40px bar have 6px above them, so 6px beside them: 5 here, 1 in their margin. */
+    --workspace-controls-right: calc(env(safe-area-inset-right) + 5px + var(--frame-gap));
     height: calc(100dvh - 2 * var(--frame-gap));
     margin: var(--frame-gap);
     border-radius: var(--frame-radius);
@@ -1647,12 +1775,60 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     background: var(--background);
     border-radius: var(--frame-radius);
   }
+  /* A site beside the thread: the thread keeps a width on the right, the site takes the rest. */
+  main[data-cards] > [data-workspace-columns] > [data-chat-column] {
+    margin-inline-start: auto;
+    max-width: 100%;
+  }
+  main[data-cards] > [data-site="beside"] > [data-chat-column] {
+    --resizable-width: inherit;
+    max-width: var(--resizable-width);
+  }
+  [data-panel-animations="true"]
+    main[data-cards]
+    > [data-workspace-columns]:not([data-site])
+    > [data-chat-column] {
+    transition:
+      max-width var(--panel-animation-duration) var(--ease-out),
+      background-color var(--panel-animation-duration) var(--ease-out);
+  }
+  [data-sites-page] {
+    border-radius: var(--frame-radius);
+  }
+  /* An open terminal is a card under the thread, with the same gap, corners and grip as a panel. */
+  main[data-cards] [data-chat-column] {
+    transition: background-color var(--panel-animation-duration) var(--ease-out);
+  }
+  main[data-cards] [data-chat-column]:has(> [data-terminal-dock="open"]) {
+    background: var(--frame);
+  }
+  main[data-cards] [data-chat-body] {
+    background: var(--background);
+    /* Only the bottom corners: the minimap reaches up over the top bar. */
+    clip-path: inset(-100px 0 0 0 round 0);
+    transition: clip-path var(--panel-animation-duration) var(--ease-out);
+  }
+  main[data-cards] [data-chat-column]:has(> [data-terminal-dock="open"]) > [data-chat-body] {
+    clip-path: inset(-100px 0 0 0 round var(--frame-radius));
+  }
+  main[data-cards] [data-terminal-dock] > div {
+    padding-top: var(--frame-gap);
+    background: var(--frame);
+  }
+  main[data-cards] [data-terminal-owner="drawer"] {
+    border-width: 0;
+    border-radius: var(--frame-radius);
+  }
+  main[data-cards] [data-terminal-divider] {
+    top: calc(-1 * var(--frame-gap));
+    height: var(--frame-gap);
+  }
   /* The chat's toggles belong to its own corner, whatever opens beside it. Containing layout is
      what places fixed controls in this column instead of the window. */
   main[data-cards] > [data-workspace-columns] > [data-chat-column] {
     contain: layout;
     --workspace-controls-top: 0px;
-    --workspace-controls-right: 0.75rem;
+    --workspace-controls-right: 5px;
   }
   main[data-cards] [data-preview-panel-mode="inline"] {
     border-width: 0;
@@ -1663,12 +1839,81 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     overflow: clip;
     border-radius: inherit;
   }
+  /* The content is a pixel short to leave room for a border, which a card does not have. */
+  main[data-cards] [data-preview-panel-mode="inline"] > div:last-child > div {
+    width: var(--resizable-width) !important;
+  }
+  /* A card is resized by the gap before it. */
+  main[data-cards] [data-preview-panel-mode="inline"] > [role="separator"] {
+    left: calc(-1 * var(--frame-gap));
+    width: var(--frame-gap);
+  }
   main[data-cards] [data-preview-panel-mode="inline"][data-workspace-unavailable],
   main[data-cards] [data-preview-panel-maximized="true"] {
     margin-inline-start: 0;
   }
   [data-panel-animations="true"] main[data-cards] [data-preview-panel-mode="inline"] {
     transition-property: width, margin;
+  }
+}
+
+/* A site fades in over the thread, and gives way on the right when the thread shows beside it. */
+[data-sites-page] {
+  --resizable-width: inherit;
+  transition:
+    opacity var(--transition-duration-glyph) var(--ease-out),
+    right var(--panel-animation-duration) var(--ease-out);
+
+  &[data-beside] {
+    right: calc(var(--resizable-width) + var(--frame-gap));
+  }
+  &[data-sites-page="closed"] {
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity var(--transition-duration-quick) var(--ease-out),
+      visibility var(--transition-duration-quick);
+  }
+  @starting-style {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none !important;
+  }
+}
+/* While a divider is dragged, what it moves follows the pointer, and a page beside it lets go of it. */
+:root:has([role="separator"]:active) {
+  [data-sites-page] {
+    transition: none;
+  }
+  webview {
+    pointer-events: none;
+  }
+}
+
+/* Icons are 16px with a 1.5px line wherever T3 Code draws them at 12 to 14 with a thinner one. Set
+   here once, so its updates bring no small ones back. Marks inside badges, keys and checkboxes
+   keep the size of what they sit in. */
+svg.lucide {
+  stroke-width: 2.25;
+}
+svg.lucide-ellipsis {
+  stroke-width: 3;
+}
+svg:is(.size-3, .size-3\.25, .size-3\.5):not(
+    [data-slot="badge"] *,
+    [data-slot="kbd"] *,
+    [data-slot^="checkbox"] *,
+    [role="checkbox"] *
+  ) {
+  width: calc(var(--spacing) * 4);
+  height: calc(var(--spacing) * 4);
+}
+
+/* Where a toast in the corner would reach a docked composer, it sits above it instead of over Send. */
+@media (max-width: 112rem) {
+  [data-chat-composer-overlay][data-docked] [data-slot="composer-shell"] {
+    anchor-name: --docked-composer;
   }
 }
 
@@ -3130,20 +3375,20 @@ code {
   @media (min-width: 640px) {
     .chat-composer-lane {
       padding-inline-start: calc(
-        env(safe-area-inset-left) + 3rem + var(--chat-lane-inset-start, 0px)
+        env(safe-area-inset-left) + 2rem + var(--chat-lane-inset-start, 0px)
       );
-      padding-inline-end: calc(env(safe-area-inset-right) + 3rem + var(--chat-lane-inset-end, 0px));
+      padding-inline-end: calc(env(safe-area-inset-right) + 2rem + var(--chat-lane-inset-end, 0px));
     }
     .messages-timeline-scroll {
       --scroll-clip-bottom: max(0px, calc(var(--chat-composer-overlay-height, 0px) - 0.5rem));
     }
     [data-chat-canvas] .messages-timeline-scroll {
       padding-inline-start: calc(
-        3rem + var(--chat-conversation-inset) + var(--chat-lane-inset-start, 0px) -
+        2rem + var(--chat-conversation-inset) + var(--chat-lane-inset-start, 0px) -
           var(--chat-timeline-gutter, 0px)
       );
       padding-inline-end: calc(
-        3rem + var(--chat-conversation-inset) + var(--chat-lane-inset-end, 0px) -
+        2rem + var(--chat-conversation-inset) + var(--chat-lane-inset-end, 0px) -
           var(--chat-timeline-gutter, 0px)
       );
     }

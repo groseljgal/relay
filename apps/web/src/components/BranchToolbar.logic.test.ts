@@ -2,6 +2,8 @@ import { EnvironmentId, ProviderInstanceId, RunId, type VcsRef } from "@t3tools/
 import { describe, expect, it } from "vite-plus/test";
 import { dedupeRemoteBranchesWithLocalMatches } from "@t3tools/shared/git";
 import {
+  type ContextStripFit,
+  resolveContextStripFit,
   isWorktreeChangeBlocked,
   resolveBranchSelectionTarget,
   resolveDraftEnvModeAfterBranchChange,
@@ -292,5 +294,26 @@ describe("resolveConfirmedSelectedRef", () => {
     expect(resolveConfirmedSelectedRef(listed, refs === null ? null : { refs }).worktreePath).toBe(
       expected,
     );
+  });
+});
+
+describe("resolveContextStripFit", () => {
+  const at = (availableWidth: number, fit: ContextStripFit = "full") =>
+    resolveContextStripFit({ fit, neededWidth: 300, modelWordsWidth: 60, availableWidth });
+
+  it("gives up the model's words first and the other labels last", () => {
+    expect([300, 299, 240, 239].map((width) => at(width))).toEqual([
+      "full",
+      "mark",
+      "mark",
+      "icons",
+    ]);
+  });
+
+  it("brings them back only once there is room to spare", () => {
+    expect(at(250, "icons")).toBe("icons");
+    expect(at(256, "icons")).toBe("mark");
+    expect(at(310, "mark")).toBe("mark");
+    expect(at(316, "mark")).toBe("full");
   });
 });

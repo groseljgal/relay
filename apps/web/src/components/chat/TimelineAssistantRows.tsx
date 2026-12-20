@@ -214,8 +214,8 @@ function AssistantForkButton({
       render={
         <Button
           type="button"
-          size="xs"
-          variant="ghost"
+          size="icon-xs"
+          variant="ghost-muted"
           disabled={busy}
           onClick={() => {
             setBusy(true);
@@ -232,7 +232,7 @@ function AssistantForkButton({
         </>
       }
     >
-      <GitForkIcon className={cn("size-3", busy && "motion-safe:animate-pulse")} />
+      <GitForkIcon className={cn("size-4", busy && "motion-safe:animate-pulse")} />
     </SharedTooltipTrigger>
   );
 }
@@ -287,20 +287,23 @@ function AssistantMessageMeta({
       {projectedItem && projectedItem.item.status !== "completed" ? (
         <AssistantStatusBadge status={projectedItem.item.status} />
       ) : null}
-      <AssistantCopyButton
-        message={message}
-        showCopyButton={showCopyButton}
-        streaming={copyStreaming}
-      />
-      {projectedItem?.item.type === "assistant_message" ? (
-        <AssistantForkButton projectedItem={projectedItem} />
-      ) : null}
-      {!message.streaming && projectedItem ? (
-        <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
-      ) : null}
-      {!copyStreaming && message.text?.trim() && (
-        <ReadAloudButton id={`${ctx.routeThreadKey}:${message.id}`} text={message.text} />
-      )}
+      {/* The first mark starts where the text does; its button reaches 4px further. */}
+      <div data-message-actions className="-ms-1 flex items-center gap-0.5 empty:hidden">
+        <AssistantCopyButton
+          message={message}
+          showCopyButton={showCopyButton}
+          streaming={copyStreaming}
+        />
+        {projectedItem?.item.type === "assistant_message" ? (
+          <AssistantForkButton projectedItem={projectedItem} />
+        ) : null}
+        {!message.streaming && projectedItem ? (
+          <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
+        ) : null}
+        {!copyStreaming && message.text?.trim() && (
+          <ReadAloudButton id={`${ctx.routeThreadKey}:${message.id}`} text={message.text} />
+        )}
+      </div>
       {!message.streaming && (
         <SharedTooltipTrigger
           render={<p className="text-muted-foreground text-xs tabular-nums" />}
@@ -345,7 +348,7 @@ function AssistantReplyButton({ message, itemId }: { message: ChatMessage; itemI
       render={
         <Button
           type="button"
-          size="xs"
+          size="icon-xs"
           variant="ghost-muted"
           onClick={reply}
           aria-label={gt`Reply to this response`}
@@ -357,7 +360,7 @@ function AssistantReplyButton({ message, itemId }: { message: ChatMessage; itemI
         </>
       }
     >
-      <ReplyIcon className="size-3" />
+      <ReplyIcon className="size-4" />
     </SharedTooltipTrigger>
   );
 }

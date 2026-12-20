@@ -181,12 +181,10 @@ function VirtualizedComboboxListInner({
     readonly height: number | null;
     readonly topFade: boolean;
     readonly bottomFade: boolean;
-    readonly overflows: boolean;
   }>({
     height: null,
     topFade: false,
     bottomFade: false,
-    overflows: estimatedContentHeight > MAX_LIST_HEIGHT,
   });
 
   const prevSearchRef = useRef((searchQuery ?? "").trim());
@@ -216,18 +214,15 @@ function VirtualizedComboboxListInner({
     const nextHeight = contentLength > 0 ? Math.min(contentLength, MAX_LIST_HEIGHT) : null;
     const nextTopFade = !metrics.isAtStart;
     const nextBottomFade = !metrics.isAtEnd;
-    const nextOverflows = contentLength > MAX_LIST_HEIGHT || nextTopFade || nextBottomFade;
     setLayoutState((current) =>
       current.height === nextHeight &&
       current.topFade === nextTopFade &&
-      current.bottomFade === nextBottomFade &&
-      current.overflows === nextOverflows
+      current.bottomFade === nextBottomFade
         ? current
         : {
             height: nextHeight,
             topFade: nextTopFade,
             bottomFade: nextBottomFade,
-            overflows: nextOverflows,
           },
     );
   });
@@ -262,10 +257,9 @@ function VirtualizedComboboxListInner({
           onLayout={updateMetrics}
           onReady={updateMetrics}
           style={LIST_STYLE}
-          contentContainerClassName={layoutState.overflows ? "ps-1 pe-0" : "px-1"}
+          contentContainerClassName="ps-1 pe-0"
           className={cn(
-            "min-h-0 h-full overflow-x-hidden overscroll-y-contain [&::-webkit-scrollbar-track]:my-1",
-            layoutState.overflows && "scrollbar-gutter-stable",
+            "popup-scroll h-full min-h-0",
             getVirtualizedScrollFadeClassName({
               top: layoutState.topFade,
               bottom: layoutState.bottomFade,

@@ -125,6 +125,11 @@ function PopoverPopup({
                 ? "py-1 [--viewport-inline-padding:--spacing(2)]"
                 : popoverViewportPaddingClassName[padding],
               !tooltipStyle && "not-data-transitioning:overflow-y-auto",
+              // The bar takes its 4px from the padding, so the content stays put when it appears.
+              !tooltipStyle &&
+                variant !== "panel" &&
+                padding !== "none" &&
+                "not-data-transitioning:popup-scroll not-data-transitioning:pe-[calc(var(--viewport-inline-padding)-4px)] has-data-[slot=calendar]:[scrollbar-gutter:auto]",
               variant === "panel" &&
                 "overflow-visible py-2 [--viewport-inline-padding:--spacing(2)]",
             )}

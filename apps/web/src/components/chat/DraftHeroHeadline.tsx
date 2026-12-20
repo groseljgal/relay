@@ -418,10 +418,10 @@ function DraftHeroProjectPicker({
             <ProjectFavicon
               project={activeGroup}
               fallbackProjects={groupIconFallbacks(activeGroup.memberProjects, activeGroup)}
-              className="size-3.5 shrink-0"
+              className="size-4 shrink-0"
             />
           ) : (
-            <FolderIcon aria-hidden className="size-3.5" />
+            <FolderIcon aria-hidden className="size-4" />
           )}
           {/* A second truncating box in here would cut the name's descenders. */}
           <ComposerContextLabel>{triggerLabel}</ComposerContextLabel>

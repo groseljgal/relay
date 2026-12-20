@@ -34,6 +34,7 @@ const TOOLS = [
   { name: "Figma", host: "figma.com", home: "https://www.figma.com/files" },
 ] as const;
 export type ProjectToolName = (typeof TOOLS)[number]["name"];
+export const PROJECT_TOOL_NAMES: ReadonlyArray<ProjectToolName> = TOOLS.map(({ name }) => name);
 export interface ProjectTool {
   readonly name: ProjectToolName;
   readonly url: string;

@@ -20,17 +20,20 @@ Take T3 Code's side for behavior and Relay's side for the points below. A point 
 
 - **Name.** Sources keep saying "T3 Code"; `scripts/lib/relay-brand.ts` renames it at build time. Never rename by hand.
 - **Agents.** Only Claude and Codex are offered (`builtInDrivers.ts`).
-- **Colors and shape.** `--frame`, `--background`, `--composer*` and `--popover` in `apps/web/src/index.css`, page content as cards, one blue (`--primary`). No theme picker.
+- **Colors and shape.** `--frame`, `--background`, `--composer*` and `--popover` in `apps/web/src/index.css`: a black page, the sidebar one small step lighter, one blue (`--primary`). Page, side panel and terminal are cards with a 6px gap between them. That gap is also the divider you drag, marked by a short grip (`resize-grip.tsx`) and never by a line. No theme picker.
 - **Type.** Allo, upright variable file only, in `apps/web/src/allo.css`.
-- **Icons.** Files in `apps/web/src/icons` replace lucide's icon of the same name everywhere (`apps/web/vite/relayIcons.ts`). To change one, replace its file.
+- **Icons.** Files in `apps/web/src/icons` replace lucide's icon of the same name everywhere (`apps/web/vite/relayIcons.ts`). To change one, replace its file. T3 Code draws most of them at 12 and 14px; one rule in `index.css` (`svg.lucide`) makes them 16px with a 1.5px line, so nothing has to be edited where they are used.
+- **Insets.** In a bar, what stands at either end is as far from the side as from the top: 12px in a 40px bar. A narrow page keeps 32px on both sides. With the details card open, the chat is centered in what the card leaves.
+- **Scrolling popups** use `popup-scroll`: the bar lives in the 4px edge that is there anyway, so rows never move when it appears.
+- **Toasts** come up bottom right, above a docked composer.
 - **Popups.** Menus, pickers, selects, popovers and tooltips share `dropdown-glass` and `popup-motion`. They slide 4px and fade, 250 ms in and 150 ms out, and never scale.
 - **Motion from script** uses `useEnterOnChange`; marks that replace each other use `animate-mark-in`.
 - **Panel motion is on by default here** and off in T3 Code, so its tests do not cover what moves. The composer must leave the middle once per send (`isWorking` for `resolveDraftHeroState` in `ChatView.tsx`): down, up and down again crashes Chromium's renderer.
-- **Sky in the sidebar's corner** moves in steps, for a while after opening and under the pointer. A smooth endless fade cost a third of a core at rest.
-- **Composer.** One-line pill that grows (`ComposerSurface.tsx`), with the stats shelf above it (`ComposerShelf.tsx`) and project, sites, model and permissions below.
+- **Light along the top of the sidebar** (`NightSky`) moves in steps on one shared beat and rests while another app is in front. Anything smooth or off the beat redraws at the display's rate: a third of a core at rest.
+- **Composer.** One-line pill that grows (`ComposerSurface.tsx`), with the stats shelf above it (`ComposerShelf.tsx`) and project, model and permissions below. When the row gets narrow, the model keeps only its mark first, then the other labels go.
 - **Model menu.** `ComposerModelMenu.tsx`, short on purpose. T3 Code's full picker still serves Settings.
 - **Usage** counts up: every number is what is used, never what is left.
-- **Sites.** GitHub, Vercel, Supabase and Figma open in `SitesPanel.tsx`, apart from previews.
+- **Sites.** GitHub, Vercel, Supabase and Figma are rows in the sidebar (`SidebarSites.tsx`). Each opens as a page over the thread (`SitesPage.tsx`), never as a tab beside previews, with no switcher inside. The thread can show beside it, on the right.
 - **Right-click in the browser** adds a page, element or selection to the chat (`AttachContext.ts`). The place in the page comes from `before-mouse-event`; `context-menu` gives the place in the window.
 - **Limits.** A thread whose agent runs out of its limit continues on the other one.
 - **Mac apps.** Claude uses `native/mac-control`, Codex its own Computer Use. Both ask before each app.

@@ -549,7 +549,7 @@ function AutomationMessageRow({
               timestampFormat={ctx.timestampFormat}
               alwaysVisible
             />
-            <div className="flex items-center gap-0.5">
+            <div data-message-actions className="-me-1 flex items-center gap-0.5">
               {typeof revertTurnCount === "number" && (
                 <RevertUserMessageButton turnCount={revertTurnCount} messageId={row.message.id} />
               )}
@@ -1092,7 +1092,10 @@ function UserTimelineRow({
           m,
         )}
       </SharedTooltipTrigger>
-      <div className={cn("flex items-center gap-0.5", floatActions && "flex-wrap justify-end")}>
+      <div
+        data-message-actions
+        className={cn("-me-1 flex items-center gap-0.5", floatActions && "flex-wrap justify-end")}
+      >
         {typeof revertTurnCount === "number" && (
           <RevertUserMessageButton turnCount={revertTurnCount} messageId={row.message.id} />
         )}
@@ -1437,8 +1440,8 @@ function RevertUserMessageButton({
       render={
         <Button
           type="button"
-          size="xs"
-          variant="ghost"
+          size="icon-xs"
+          variant="ghost-muted"
           disabled={activity.isRevertingCheckpoint || activity.isWorking}
           onClick={() => ctx.onRevertToTurnCount(turnCount, messageId)}
           aria-label={gt`Edit from here`}
@@ -1450,7 +1453,7 @@ function RevertUserMessageButton({
         </>
       }
     >
-      <PencilIcon className="size-3" />
+      <PencilIcon className="size-4" />
     </SharedTooltipTrigger>
   );
 }

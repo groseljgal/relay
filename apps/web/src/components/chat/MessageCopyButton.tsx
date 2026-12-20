@@ -14,7 +14,7 @@ export const MessageCopyButton = memo(function MessageCopyButton({
   label: labelProp,
   icon: Icon = CopyIcon,
   extraFlavors,
-  size = "xs",
+  size = "icon-xs",
   variant = "outline",
   className,
 }: {
@@ -56,7 +56,7 @@ export const MessageCopyButton = memo(function MessageCopyButton({
         </>
       }
     >
-      {isCopied ? <CheckIcon className="size-3 text-primary" /> : <Icon className="size-3" />}
+      {isCopied ? <CheckIcon className="size-4 text-primary" /> : <Icon className="size-4" />}
     </SharedTooltipTrigger>
   );
 });

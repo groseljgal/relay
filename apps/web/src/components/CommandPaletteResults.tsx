@@ -183,9 +183,9 @@ export function CommandPaletteVirtualizedResults(props: CommandPaletteVirtualize
         onReady={updateScrollFade}
         // Legend counts style padding (not class padding) in its size, end state and row positions.
         style={{ paddingTop: 8, paddingBottom: 8 }}
-        contentContainerClassName="px-2"
+        contentContainerClassName="ps-2 pe-1"
         className={cn(
-          "min-h-0 scroll-py-6 overflow-x-hidden overscroll-y-contain [&::-webkit-scrollbar-track]:my-2",
+          "popup-scroll min-h-0 scroll-py-6",
           getVirtualizedScrollFadeClassName(scrollFade),
         )}
       />

@@ -1,5 +1,4 @@
 import type { PreviewMiniPlayerFrame } from "../preview/previewMiniPlayerLayout";
-import { DETAILS_CARD_CLEARANCE } from "./chatCanvasLayout";
 
 export const THREAD_DETAILS_CARD_GAP = 12;
 
@@ -36,8 +35,7 @@ export function resolveThreadDetailsCardLayout({
   // The transition ends are sampled once, so a resize mid-animation can leave them
   // wider than the container is now.
   const fitWidth = Math.min(narrowestWidth, container.width);
-  if (fitWidth - width - gap - DETAILS_CARD_CLEARANCE - lane.padding < lane.minChatWidth)
-    return null;
+  if (fitWidth - width - gap - lane.padding * 2 < lane.minChatWidth) return null;
   const y = gap + topInset;
   const height =
     overlapsDetailsCard && frame && frame.x + frame.width > x - gap && frame.x < x + width + gap

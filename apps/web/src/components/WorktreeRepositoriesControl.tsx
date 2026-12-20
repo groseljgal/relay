@@ -105,7 +105,7 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
         aria-label={gt`Repositories in the new worktree: ${{ selection: selection.label }}`}
         data-composer-context-control
       >
-        <FolderGitIcon className="size-3 shrink-0" aria-hidden />
+        <FolderGitIcon className="size-4 shrink-0" aria-hidden />
         <ComposerContextLabel>{selection.label}</ComposerContextLabel>
       </MenuTrigger>
       <MenuPopup align="start" side="top" {...composerFloatingLayerProps}>

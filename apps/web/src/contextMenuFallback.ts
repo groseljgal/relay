@@ -6,7 +6,7 @@ import { focusedThreadPopout } from "./threadPopoutStore";
 
 /** The app's own drawings, as markup. Menus are plain DOM, so they cannot use the components. */
 const ICONS = import.meta.glob<string>(
-  "./icons/{archive,check,chevron-right,circle-check,clock,copy,eye-off,folder,folder-plus,folder-tree,git-branch,globe,hash,list-tree,mail-open,message-square,message-square-plus,monitor-up,pencil,pin,pin-off,play,refresh-cw,settings,square-arrow-out-up-right,text-search,timer,trash-2,ungroup,user-plus}.svg",
+  "./icons/{archive,check,chevron-right,circle-check,clock,copy,folder,folder-minus,folder-plus,folder-tree,git-branch,globe,hash,list-tree,mail-open,message-square,message-square-plus,monitor-up,pencil,pin,pin-off,play,refresh-cw,settings,square-arrow-out-up-right,text-search,timer,trash-2,ungroup,user-plus}.svg",
   { query: "?raw", import: "default", eager: true },
 );
 
@@ -298,10 +298,8 @@ export function showContextMenuFallback<T extends string>(
       menu.tabIndex = -1;
 
       const inner = document.createElement("div");
-      inner.className =
-        "max-h-[calc(100vh-0.5rem)] min-w-0 max-w-sm overflow-y-auto overflow-x-hidden p-1";
-      inner.style.cssText =
-        "max-height:calc(100vh - 0.5rem);min-width:0;max-width:24rem;overflow-x:hidden;overflow-y:auto;padding:0.25rem;";
+      inner.className = "popup-scroll max-h-[calc(100vh-0.5rem)] min-w-0 max-w-sm py-1 ps-1 pe-0";
+      inner.style.cssText = "max-height:calc(100vh - 0.5rem);min-width:0;max-width:24rem;";
 
       for (const item of entries) {
         if (item.separatorBefore === true && inner.children.length > 0) {

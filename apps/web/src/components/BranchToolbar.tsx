@@ -50,7 +50,8 @@ import {
   type EnvMode,
   type EnvironmentOption,
   type PreviousWorktreeSeed,
-  resolveContextStripLabelsCompact,
+  type ContextStripFit,
+  resolveContextStripFit,
   resolveCurrentWorkspaceLabel,
   resolveEnvModeLabel,
   resolveLockedWorkspaceLabel,
@@ -320,7 +321,7 @@ const RunContextSelector = memo(function RunContextSelector({
           : workspaceLabel
       }
     >
-      <WorkspaceIcon className={isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-3 shrink-0"} />
+      <WorkspaceIcon className={isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-4 shrink-0"} />
     </SharedTooltipTrigger>
   );
   const environmentIcon = (
@@ -330,7 +331,7 @@ const RunContextSelector = memo(function RunContextSelector({
     >
       {autoEnvironmentLabel ? (
         <ScaleIcon
-          className={isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-3 shrink-0"}
+          className={isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-4 shrink-0"}
           aria-hidden="true"
         />
       ) : (
@@ -338,7 +339,7 @@ const RunContextSelector = memo(function RunContextSelector({
           kind={activeEnvironment?.machine ?? "server"}
           // Wide machine glyphs need a little more box to match the square row icons.
           className={
-            isPanel ? cn(THREAD_DETAILS_PANEL_ICON_CLASS, "-mx-px size-4.5") : "size-3 shrink-0"
+            isPanel ? cn(THREAD_DETAILS_PANEL_ICON_CLASS, "-mx-px size-4.5") : "size-4 shrink-0"
           }
         />
       )}
@@ -625,15 +626,15 @@ function animateLabelWidths(
 }
 
 /**
- * Whether the strip's labels must collapse to icons. The strip is measured when
+ * How much of its text the strip has room for. The strip is measured when
  * it, a control group or a hosted control resizes, when its text or children
  * change, and when fonts load, which covers everything the widths depend on.
  */
-function useLabelsOverflow(): readonly [
+function useContextStripFit(): readonly [
   attach: (element: HTMLDivElement | null) => (() => void) | undefined,
-  overflows: boolean,
+  fit: ContextStripFit,
 ] {
-  const [overflows, setOverflows] = useState(false);
+  const [fit, setFit] = useState<ContextStripFit>("full");
 
   const attach = (current: HTMLDivElement | null) => {
     if (!current) return;
@@ -641,7 +642,11 @@ function useLabelsOverflow(): readonly [
 
     const measure = () => {
       // The committed attribute, not render state, so a stale closure cannot misread it.
-      const compact = current.hasAttribute("data-compact");
+      const fit: ContextStripFit = current.hasAttribute("data-compact")
+        ? "icons"
+        : current.hasAttribute("data-model-mark")
+          ? "mark"
+          : "full";
       const stripWidth = current.clientWidth;
       if (stripWidth === 0) return;
       const stripStyle = getComputedStyle(current);
@@ -682,18 +687,26 @@ function useLabelsOverflow(): readonly [
       for (const label of current.querySelectorAll<HTMLElement>("[data-composer-label]")) {
         needed += Math.max(0, labelTextWidth(label, range) - label.getBoundingClientRect().width);
       }
-      const nextOverflows = resolveContextStripLabelsCompact({
-        compact,
+      let modelWordsWidth = 0;
+      for (const words of current.querySelectorAll<HTMLElement>("[data-model-words]")) {
+        const gap = Number.parseFloat(getComputedStyle(words.parentElement ?? words).columnGap);
+        modelWordsWidth += words.offsetWidth + (gap || 0);
+      }
+      // Out of flow while only the mark shows, so the groups above did not count them.
+      if (fit !== "full") needed += modelWordsWidth;
+      const nextFit = resolveContextStripFit({
+        fit,
         neededWidth: needed,
+        modelWordsWidth,
         availableWidth: available,
       });
-      if (nextOverflows === compact) return;
+      if (nextFit === fit) return;
       const previousRects = new Map(
         Array.from(current.querySelectorAll<HTMLElement>(COMPOSER_CONTEXT_LABEL_SELECTOR)).map(
           (label) => [label, label.getBoundingClientRect()] as const,
         ),
       );
-      flushSync(() => setOverflows(nextOverflows));
+      flushSync(() => setFit(nextFit));
       animateLabelWidths(previousRects, labelAnimations);
     };
 
@@ -730,7 +743,7 @@ function useLabelsOverflow(): readonly [
     };
   };
 
-  return [attach, overflows] as const;
+  return [attach, fit] as const;
 }
 
 export const BranchToolbar = memo(function BranchToolbar({
@@ -837,7 +850,7 @@ export const BranchToolbar = memo(function BranchToolbar({
     activeEnvironment: activeEnvironmentOption,
     canPickEnvironment: hasMultipleEnvironments,
   });
-  const [attachStrip, labelsOverflow] = useLabelsOverflow();
+  const [attachStrip, stripFit] = useContextStripFit();
   const plainProjectBaseBranch = useWorktreeBaseBranch(activeProject ?? null);
 
   if (!activeProject) return null;
@@ -924,8 +937,12 @@ export const BranchToolbar = memo(function BranchToolbar({
   return (
     <ComposerSurface.ContextStrip
       ref={attachStrip}
-      data-compact={labelsOverflow ? "" : undefined}
-      className={cn("gap-1 text-xs font-normal text-foreground/70 dark:text-muted-foreground")}
+      data-compact={stripFit === "icons" ? "" : undefined}
+      data-model-mark={stripFit === "full" ? undefined : ""}
+      className={cn(
+        "gap-1 text-xs font-normal text-foreground/70 dark:text-muted-foreground",
+        "[&_[data-model-words]]:transition-opacity [&_[data-model-words]]:duration-quick data-model-mark:[&_[data-model-words]]:pointer-events-none data-model-mark:[&_[data-model-words]]:absolute data-model-mark:[&_[data-model-words]]:w-max data-model-mark:[&_[data-model-words]]:opacity-0 data-model-mark:[&_[data-model-words]]:transition-none data-model-mark:[&_[data-chat-provider-model-picker]]:min-w-0",
+      )}
     >
       {leading}
       {showPickers ? (

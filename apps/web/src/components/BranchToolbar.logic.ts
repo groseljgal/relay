@@ -114,6 +114,30 @@ export function resolveContextStripLabelsCompact(input: {
     : input.neededWidth > input.availableWidth;
 }
 
+export type ContextStripFit = "full" | "mark" | "icons";
+
+/**
+ * What the strip gives up as it narrows: first the words of the model picker, which leaves the
+ * agent's mark, then every other label beside an icon.
+ */
+export function resolveContextStripFit(input: {
+  fit: ContextStripFit;
+  neededWidth: number;
+  modelWordsWidth: number;
+  availableWidth: number;
+}): ContextStripFit {
+  const { fit, neededWidth, modelWordsWidth, availableWidth } = input;
+  if (!resolveContextStripLabelsCompact({ compact: fit !== "full", neededWidth, availableWidth }))
+    return "full";
+  return resolveContextStripLabelsCompact({
+    compact: fit === "icons",
+    neededWidth: neededWidth - modelWordsWidth,
+    availableWidth,
+  })
+    ? "icons"
+    : "mark";
+}
+
 export function resolveEnvModeLabel(mode: EnvMode, resolve: MessageResolver = mSource): string {
   return mode === "worktree" ? resolve(msg("New worktree")) : resolve(msg("Current checkout"));
 }
