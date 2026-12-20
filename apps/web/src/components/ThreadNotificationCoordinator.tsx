@@ -11,6 +11,7 @@ import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entitie
 import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
 import { monitorHoldsWakeCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
 import type { ClientSettings } from "@t3tools/contracts/settings";
+import { leadsProject } from "@t3tools/shared/projectSettings";
 import * as Option from "effect/Option";
 import type { AtomRegistry } from "effect/reactivity";
 import {
@@ -23,6 +24,7 @@ import {
 import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
 import { isWindowsPlatform } from "../lib/utils";
 import { environmentSummaries } from "../state/presentation";
+import { environmentServerConfigsAtom } from "../state/server";
 import { environmentShell } from "../state/shell";
 import { environmentThreadShells } from "../state/threads";
 import {
@@ -212,6 +214,19 @@ export function startThreadNotifications(
     const threadRef = { environmentId, threadId: thread.id };
     // A thread watched in its own focused window needs no toast or OS notification.
     if (isThreadPopoutFocused(threadRef)) return;
+    // The project's open chat lists its threads, and a toast would lie over the row it is about.
+    const watchedInChat =
+      active.environmentId === environmentId &&
+      active.threadId !== undefined &&
+      leadsProject(
+        registry.get(environmentServerConfigsAtom).get(environmentId)?.settings ?? {
+          projectMasters: {},
+        },
+        active.threadId,
+      ) &&
+      watched.get(environmentId)?.previous.get(active.threadId)?.thread.projectId ===
+        thread.projectId;
+    if (watchedInChat && document.visibilityState === "visible" && document.hasFocus()) return;
     if (
       inAppNotificationsEnabled &&
       document.visibilityState === "visible" &&

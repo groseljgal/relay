@@ -731,7 +731,16 @@ export function TopStatusIcon(props: {
   const Icon = TOP_STATUS_ICONS[props.icon];
   // Icons center on the line box; Inter's caps sit half a pixel above its middle.
   return (
-    <Icon aria-hidden className={cn("size-3.5 shrink-0 -translate-y-[0.5px]", props.className)} />
+    <Icon
+      aria-hidden
+      // Stands still off screen and for reduced motion, like every other turning mark.
+      ref={props.icon === "working" ? observeVisibleAnimation : undefined}
+      className={cn(
+        "size-3.5 shrink-0 -translate-y-[0.5px]",
+        props.icon === "working" && "motion-safe:visible-animate-spin",
+        props.className,
+      )}
+    />
   );
 }
 
@@ -853,18 +862,35 @@ export function resolveSidebarThreadStatus(
   return { status, topStatus, isWoke, isUnread };
 }
 
-export function ThreadTopStatusLabel(props: {
-  topStatus: NonNullable<ReturnType<typeof resolveSidebarThreadStatus>["topStatus"]>;
-  status: ThreadListStatus;
-  thread: Pick<SidebarThreadSummary, "environmentId" | "latestRun" | "runtime">;
+type WorkingThread = Pick<SidebarThreadSummary, "environmentId" | "latestRun" | "runtime">;
+
+/** How long it has worked or waited on its own work, ticking. Nothing for any other state. */
+export function ThreadWorkingDuration({
+  thread,
+  status,
+}: {
+  readonly thread: WorkingThread;
+  readonly status: ThreadListStatus;
 }) {
-  const { topStatus, status, thread } = props;
-  const durationStart =
+  const startedAt =
     status === "preparing" || status === "working"
       ? resolveWorkingStartedAt(thread)
       : status === "waiting"
         ? (thread.latestRun?.completedAt ?? null)
         : null;
+  return startedAt === null ? null : (
+    <span aria-hidden>
+      <WorkingDuration environmentId={thread.environmentId} startedAt={startedAt} />
+    </span>
+  );
+}
+
+export function ThreadTopStatusLabel(props: {
+  topStatus: NonNullable<ReturnType<typeof resolveSidebarThreadStatus>["topStatus"]>;
+  status: ThreadListStatus;
+  thread: WorkingThread;
+}) {
+  const { topStatus, status, thread } = props;
   return (
     <span className={cn("inline-flex items-center gap-1 font-medium", topStatus.className)}>
       <TopStatusIcon icon={topStatus.icon} />
@@ -872,11 +898,7 @@ export function ThreadTopStatusLabel(props: {
           BackgroundThreadAnnouncer and the open thread's
           timeline speak status changes instead. */}
       {topStatus.label}
-      {durationStart !== null ? (
-        <span aria-hidden>
-          <WorkingDuration environmentId={thread.environmentId} startedAt={durationStart} />
-        </span>
-      ) : null}
+      <ThreadWorkingDuration thread={thread} status={status} />
     </span>
   );
 }
@@ -1868,7 +1890,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {pendingSync ? (
           <PendingSyncLabel />
         ) : topStatus ? (
-          <span className={cn("font-medium", topStatus.className)}>{topStatus.label}</span>
+          <ThreadTopStatusLabel topStatus={topStatus} status={status} thread={thread} />
         ) : hasUnsentDraft ? (
           <span data-testid={`sidebar-draft-indicator-${thread.id}`}>
             <T context="state of a thread: written but not sent">Draft</T>
@@ -1979,7 +2001,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         ) : null}
         <ThreadHoverCardTrigger
           card={detailsTooltip}
-          disabled={isRenaming || snoozeMenuOpen || sortable?.isDragging || props.preview}
+          // The row and the page say all of it; a card beside the list only covers them.
+          disabled
           render={
             <div
               ref={rowRef}
@@ -2162,6 +2185,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       controlsTakeRoom,
                       showSnoozeButton && "has-[:focus-visible]:static",
                       snoozeMenuOpen && "pointer-events-auto static opacity-100",
+                      // 4px from the row's top and end, so its corner and theirs share a center.
+                      variant === "folder-multiline" && "-mr-1.5 -translate-y-1",
                     )}
                   >
                     {showSnoozeButton ? (
@@ -2225,7 +2250,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     >
       <ThreadHoverCardTrigger
         card={detailsTooltip}
-        disabled={isRenaming || snoozeMenuOpen || sortable?.isDragging || props.preview}
+        // The row and the page say all of it; a card beside the list only covers them.
+        disabled
         render={
           <div
             ref={rowRef}
@@ -2511,6 +2537,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
       {...fileDropHandlers}
     >
       <ThreadHoverCardTrigger
+        disabled
         card={
           <SidebarThreadTooltip
             thread={checkoutThread}

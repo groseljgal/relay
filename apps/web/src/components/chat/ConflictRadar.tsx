@@ -223,7 +223,7 @@ function ConflictRadarDialog({
                       <th scope="row" className="max-w-0 text-left font-normal">
                         <button
                           type="button"
-                          className="flex h-9 w-full min-w-0 cursor-pointer items-center gap-2.5 px-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                          className="flex h-9 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-2 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                           aria-pressed={entry.path === selected}
                           onClick={() => setSelected(entry.path)}
                         >

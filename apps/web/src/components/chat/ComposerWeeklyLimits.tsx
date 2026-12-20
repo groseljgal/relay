@@ -85,7 +85,7 @@ export function ComposerWeeklyLimits({
             />
           ))}
         </div>
-        <div className="p-1 pt-2">
+        <div data-popup-rows="">
           <button
             type="button"
             className="flex h-8 w-full cursor-pointer items-center justify-between rounded-md px-2 text-sm text-muted-foreground outline-none transition-colors duration-150 hover:bg-foreground/[0.09] hover:text-foreground focus-visible:bg-foreground/[0.09] focus-visible:text-foreground"

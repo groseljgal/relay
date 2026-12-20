@@ -121,7 +121,7 @@ export const SidebarHostPressureWarning = memo(function SidebarHostPressureWarni
             <p id={dismissLabelId} className="text-xs text-muted-foreground">
               <T>Dismiss notice</T>
             </p>
-            <div className="-mx-2 mt-1 flex flex-col">
+            <div data-popup-rows="" className="-mx-3 mt-1 -mb-2 flex flex-col">
               {canHideUntilClear ? (
                 <Button variant="ghost" size="compact" onClick={() => hide("untilClear")}>
                   <CircleCheckIcon />

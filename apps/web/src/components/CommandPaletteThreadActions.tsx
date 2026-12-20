@@ -32,7 +32,6 @@ import {
   Trash2Icon,
   Undo2Icon,
   UserPlusIcon,
-  WaypointsIcon,
 } from "lucide-react";
 
 import { useThreadActionMenu } from "../hooks/useThreadActionMenu";
@@ -76,7 +75,6 @@ const ICONS: Record<string, LucideIcon> = {
   "user-plus": UserPlusIcon,
   "square-pen": SquarePenIcon,
   "text-search": TextSearchIcon,
-  waypoints: WaypointsIcon,
 };
 
 // The palette has its own rows for these, and no inline title editor for rename.

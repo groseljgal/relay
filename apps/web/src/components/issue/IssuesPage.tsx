@@ -772,7 +772,7 @@ export function IssuesPage() {
             </WorkspaceBreadcrumb>
             <div className="min-w-0 flex-1" />
             <div
-              className="flex items-center gap-1 [-webkit-app-region:no-drag]"
+              className="-me-1.5 flex items-center gap-1 [-webkit-app-region:no-drag]"
               data-workspace-titlebar-controls
             >
               <PanelLayoutControls

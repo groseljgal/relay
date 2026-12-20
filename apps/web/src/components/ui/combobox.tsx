@@ -115,8 +115,8 @@ function ComboboxSearchInput({
   ...props
 }: React.ComponentProps<typeof ComboboxInput> & { pending?: boolean }) {
   return (
-    <label className="block min-w-0 shrink-0 cursor-text px-1 pt-1">
-      <div className="relative rounded-lg bg-foreground/[0.06] px-2">
+    <label className="block min-w-0 shrink-0 cursor-text px-[5px] pt-[5px]">
+      <div className="relative rounded-[9px] bg-foreground/[0.06] px-2">
         <SearchIcon
           aria-hidden="true"
           className="pointer-events-none absolute top-2 left-2 size-4 shrink-0 text-muted-foreground/70"

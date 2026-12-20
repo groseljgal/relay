@@ -624,7 +624,12 @@ export function ComposerEffortPicker({
           ) ?? true
         }
       >
-        <div data-glide="" className="flex w-72 flex-col p-1" data-model-picker-effort="">
+        <div
+          data-glide=""
+          data-popup-rows=""
+          className="flex w-72 flex-col"
+          data-model-picker-effort=""
+        >
           <ComposerModelOptions traits={traits} />
           {hasComposerModelExtras(traits, m) ? <ComposerModelExtras traits={traits} /> : null}
         </div>

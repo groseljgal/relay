@@ -45,6 +45,12 @@ export function threadsNow(
     .sort((a, b) => ORDER[a.state] - ORDER[b.state] || b.since.localeCompare(a.since));
 }
 
+/** 0 when it waits for the user, 1 while it works, 2 for the rest. Lists keep these apart. */
+export const threadNeed = (thread: Parameters<typeof resolveSidebarFolderDot>[0][number]) => {
+  const state = resolveSidebarFolderDot([thread]);
+  return state === "attention" || state === "failed" ? 0 : state === "working" ? 1 : 2;
+};
+
 /** What changed for the user while they were away: it came to its state after they left. */
 export const changedSince = (
   now: ReadonlyArray<ThreadNow>,

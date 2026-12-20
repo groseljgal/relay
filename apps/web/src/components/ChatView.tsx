@@ -360,6 +360,8 @@ import {
   type ComposerPromptHistory,
 } from "./chat/composerPromptHistory";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
+import { ProjectChatThreads } from "./chat/ThreadLiveRow";
+import { useIsProjectChat } from "./sidebar/projectChat";
 import { ComposerModelSlotContext } from "./chat/composerModelSlot";
 import { ComposerShelf } from "./chat/ComposerShelf";
 import { ComposerProjectName } from "./chat/ProjectLinks";
@@ -2045,9 +2047,11 @@ export default function ChatView(props: ChatViewProps) {
   const [composerModelSlot, setComposerModelSlot] = useState<HTMLElement | null>(null);
   const draftHeroDockRequested =
     activeThreadKey !== null && dockedDraftHeroThreadKey === activeThreadKey;
+  const isProjectChat = useIsProjectChat(isServerThread ? activeThreadRef : null);
   const isDraftHeroState = resolveDraftHeroState({
-    isLocalDraftThread,
-    hasTimelineEntries: draftTimelineEntries.length > 0,
+    // A project's chat starts like a new thread, though it exists from the first press on.
+    isLocalDraftThread: isLocalDraftThread || (isProjectChat && activeThreadShell?.itemCount === 0),
+    hasTimelineEntries: timelineEntries.length > 0,
     // A send into a new worktree first checks the project's setup commands, before it names its
     // agent. The composer moves once, with the message: moving for the check too sent it down,
     // up and down again within 100 ms, which also crashes Chromium's renderer.
@@ -4350,7 +4354,20 @@ export default function ChatView(props: ChatViewProps) {
                     : {})}
                   {...(onOpenWorktreeSetupTerminal ? { onOpenWorktreeSetupTerminal } : {})}
                   isPreparingWorktree={isPreparingWorktree}
-                  footer={timelineFooter}
+                  footer={
+                    isProjectChat && !isDraftHeroState && activeThreadShell ? (
+                      <>
+                        {timelineFooter}
+                        <div className="messages-timeline-row-frame">
+                          <div className="chat-content-lane">
+                            <ProjectChatThreads chat={activeThreadShell} inConversation />
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      timelineFooter
+                    )
+                  }
                   footerStatus={
                     shownThreadSyncPhase === null ? null : (
                       <ThreadSyncStatus phase={shownThreadSyncPhase} />
@@ -4435,7 +4452,7 @@ export default function ChatView(props: ChatViewProps) {
               data-docked={isDraftHeroState ? undefined : ""}
               className={
                 isDraftHeroState
-                  ? "pointer-events-none absolute inset-0 z-20 flex flex-col before:basis-[max(0px,calc(50%-5rem))] *:shrink-0 [@media(max-height:34rem)]:before:basis-[max(0px,calc(100%-12rem))]"
+                  ? "pointer-events-none absolute inset-0 z-20 flex flex-col before:basis-[max(0px,calc(50%-5rem))] has-data-project-threads:before:basis-[max(0px,calc(50%-13rem))] *:shrink-0 [@media(max-height:34rem)]:before:basis-[max(0px,calc(100%-12rem))]"
                   : "pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-1.5 sm:pt-2"
               }
             >
@@ -4455,12 +4472,18 @@ export default function ChatView(props: ChatViewProps) {
                             : undefined
                         }
                       >
-                        <DraftHeroHeadline
-                          draftId={draftId}
-                          activeProjectRef={activeProjectRef}
-                          activeProjectTitle={activeProject?.title ?? null}
-                          projectSlot={composerProjectSlot}
-                        />
+                        {isProjectChat ? (
+                          <h1 className="w-full text-balance text-center font-medium text-2xl text-foreground sm:text-3xl">
+                            {gt`What's next for ${{ project: activeProject?.title ?? "" }}?`}
+                          </h1>
+                        ) : (
+                          <DraftHeroHeadline
+                            draftId={draftId}
+                            activeProjectRef={activeProjectRef}
+                            activeProjectTitle={activeProject?.title ?? null}
+                            projectSlot={composerProjectSlot}
+                          />
+                        )}
                       </div>
                     </div>
                   ) : null}
@@ -4712,7 +4735,7 @@ export default function ChatView(props: ChatViewProps) {
                                           ref={setComposerProjectSlot}
                                           className="flex min-w-0 empty:hidden"
                                         />
-                                        {activeProject && !isDraftHeroState ? (
+                                        {activeProject && (!isDraftHeroState || isProjectChat) ? (
                                           <ComposerProjectName project={activeProject} />
                                         ) : null}
                                       </div>
@@ -4782,7 +4805,14 @@ export default function ChatView(props: ChatViewProps) {
                           </div>
                         </ComposerSurface.Shell>
                       </ComposerModelSlotContext>
-                      {isDraftHeroState && composerBannerItems.length > 0 ? (
+                      {isDraftHeroState && isProjectChat && activeThreadShell ? (
+                        <div className="absolute inset-x-0 top-full flex flex-col gap-1 pt-6">
+                          {composerBannerItems.length > 0 ? (
+                            <ComposerBannerStack items={composerBannerItems} detached />
+                          ) : null}
+                          <ProjectChatThreads chat={activeThreadShell} />
+                        </div>
+                      ) : isDraftHeroState && composerBannerItems.length > 0 ? (
                         // Out of flow, like the headline, so a notice never moves the centered composer.
                         // Short windows keep the notice in flow so it can use the space above.
                         <div className="absolute inset-x-0 top-full flex flex-col gap-1 pt-4 [@media(max-height:34rem)]:static">

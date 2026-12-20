@@ -222,12 +222,19 @@
   [data-slot="combobox-popup"],
   [data-context-menu],
   [data-slot="select-popup"],
-  [data-slot="select-popup"] > .dropdown-glass
+  [data-slot="select-popup"] > .dropdown-glass,
+  [data-slot="popover-popup"].dropdown-glass
 ) {
   border-radius: 14px;
 }
-[data-slot="popover-popup"].dropdown-glass {
-  border-radius: 16px;
+/* What a popover holds in rows stands like the rows of a menu. */
+[data-slot="popover-popup"] [data-popup-rows] {
+  --glide-radius: 9px;
+  padding: 5px;
+
+  & > :is(button, label, a) {
+    border-radius: 9px;
+  }
 }
 
 /* Rows: 34px, 10px beside the text, 5px from the popup's edge, and 14 less 5 for their corners. */
@@ -235,7 +242,8 @@
     [data-slot="menu-popup"],
     [data-slot="select-popup"],
     [data-context-menu],
-    [data-slot="popover-popup"]
+    [data-slot="popover-popup"],
+    [data-slot="combobox-popup"]
   )
   .popup-scroll {
   --app-scrollbar-width: 5px;
@@ -247,6 +255,10 @@
   [data-model-picker-content].popup-scroll
 ) {
   padding: 5px 0 5px 5px;
+}
+/* Base UI hides a select's bar, and with it the space the bar would have kept. */
+[data-slot="select-list"].base-ui-disable-scrollbar {
+  padding-inline-end: 5px;
 }
 [data-slot="combobox-list"] {
   &:not(:empty, :has(.popup-scroll)) {
@@ -275,9 +287,13 @@
   padding-inline: 10px;
   border-radius: var(--popup-row-radius, 9px);
 }
-/* The search window is a dialog: 20px corners, and its rows 8px in from them. */
+/* The composer's list stands 8px inside a 20px drawer, the search window's 8px inside an 18px one. */
 [data-slot="command-list"] {
   --popup-row-radius: 12px;
+
+  [data-slot="command-dialog-popup"] & {
+    --popup-row-radius: 10px;
+  }
 }
 
 /* Labels and icons stand on the same line as the text of the rows. */
@@ -456,16 +472,23 @@
 
 /* ---------- Dialogs: a card on a tray, the actions on the tray ---------- */
 
-.dialog-glass {
+/* Its buttons have 10px corners and stand 8px inside, so the window turns 18. */
+.dialog-glass.rounded-2xl {
   border-width: 0;
+  border-radius: 18px;
   box-shadow: var(--skin-dialog-shadow);
+}
+@media (max-width: 40rem) {
+  .dialog-glass.max-sm\:rounded-none {
+    border-radius: 0;
+  }
 }
 :is([data-slot="dialog-popup"], [data-slot="alert-dialog-popup"]):has(
     [data-slot$="dialog-header"]
   ):has([data-slot$="dialog-footer"]) {
-  --dialog-card: 16px;
+  --dialog-card: 14px;
   padding: 4px;
-  border-radius: 20px;
+  border-radius: 18px;
   background: var(--skin-tray);
 
   & [data-slot$="dialog-header"] {
@@ -682,6 +705,12 @@
   }
 }
 
+main[data-slot="sidebar-inset"].md\:peer-data-\[variant\=inset\]\:rounded-xl {
+  @media (min-width: 48rem) {
+    border-radius: var(--frame-radius);
+  }
+}
+
 /* Cards in a page: their own rim instead of a border, and the larger corner. */
 [data-slot="settings-group"].border,
 [data-slot="card"] {
@@ -689,6 +718,17 @@
   border-radius: 16px;
   background: var(--card);
   box-shadow: 0 0 0 1px var(--skin-ring);
+}
+/* The rows at its ends follow the card's corner, less its 1px border. */
+[data-slot="settings-group"].border {
+  & :is(.rounded-t-xl, .first\:rounded-t-xl:first-child) {
+    border-start-start-radius: 15px;
+    border-start-end-radius: 15px;
+  }
+  & :is(.rounded-b-xl, .last\:rounded-b-xl:last-child):not([data-panel-open]) {
+    border-end-start-radius: 15px;
+    border-end-end-radius: 15px;
+  }
 }
 
 /* ---------- Composer and messages ---------- */
@@ -760,7 +800,7 @@
   height: calc(100% - 12px);
   max-height: calc(100% - 12px);
   border-width: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: var(--skin-dialog-shadow);
   overflow: clip;
 }
@@ -915,53 +955,18 @@
   --sidebar-row-selected: var(--skin-fill-pressed);
 
   & :is([data-sidebar-row], [data-sidebar="menu-button"], [data-sidebar-folder-toggle]),
-  & h2 button {
+  & [data-sidebar-project-name] {
     border-radius: 10px;
   }
 
   & :is([data-sidebar="menu-button"]:not([data-size="icon"]), [data-sidebar-folder-toggle]),
   & [data-sidebar-row^="shelf:"],
-  & h2 button {
+  & [data-sidebar-project-name] {
     height: 2.125rem;
     padding-inline: 0.625rem;
   }
 
-  /* The orchestrator brings its own space below. */
-  & [data-sidebar="group"]:has(> [data-sidebar-orchestrator]) {
-    padding-bottom: 0;
-  }
-
-  /* The orchestrator is a place, not a thread: it alone is filled at rest, and its icon has the
-     app's blue. The icon and the name stand on the same lines as those of the services above. */
-  & [data-sidebar-orchestrator] {
-    display: flex;
-    align-items: center;
-    gap: 0.625rem;
-    width: 100%;
-    height: 3.25rem;
-    margin-block: 0.75rem;
-    padding-inline: 0.625rem;
-    border-radius: 10px;
-    background: var(--skin-fill);
-    text-align: start;
-    outline: none;
-    transition: background-color 180ms ease;
-
-    & > svg {
-      width: 1rem;
-      height: 1rem;
-      flex-shrink: 0;
-      color: var(--primary);
-    }
-    &:hover,
-    &[aria-current] {
-      background: var(--skin-fill-pressed);
-    }
-    &:focus-visible {
-      box-shadow: inset 0 0 0 2px var(--ring);
-    }
-  }
-
+  /* 10 less the 4px around them. */
   & [data-sidebar-row] button {
     border-radius: 6px;
 
@@ -1481,9 +1486,10 @@
 
     /* At rest a point; a bar where the file was changed. */
     & > span:first-child {
-      position: relative;
+      position: absolute;
       z-index: 1;
-      display: inline-block;
+      inset: 0;
+      margin: auto;
       width: 4px;
       height: 4px;
       border-radius: 4px;
@@ -1508,6 +1514,11 @@
       height: 1px;
       inset-inline: 0;
       background: var(--warning);
+    }
+
+    /* A thread the line only passes has no point on it. */
+    &[data-line="through"]:not([data-changed]) > span:first-child {
+      visibility: hidden;
     }
 
     &[data-line="start"]::before {

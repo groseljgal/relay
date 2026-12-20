@@ -170,7 +170,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   @variant md {
     --frame-gap: 6px;
     /* Concentric with the 16px corner of a macOS window. */
-    --frame-radius: 12px;
+    /* A bar's buttons (8px) stand 6px inside it. */
+    --frame-radius: 14px;
   }
 
   @variant dark {
@@ -693,6 +694,14 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 /* Virtualizers own their native scroll element, so they cannot use ScrollArea's
    viewport fade. Keep the scrollbar lane opaque while sharing the same fade
    contract across those lists. */
+/* A bar of buttons. Its corner is the buttons' own plus what lies between, so the two cannot drift
+   apart: `bar-1` pads 4px and turns 12, `bar-0.5` pads 2px and turns 10. Give it a shadow or a ring,
+   never a border, which would lie between them too. */
+@utility bar-* {
+  --bar-gap: calc(var(--spacing) * --value(number));
+  padding: var(--bar-gap);
+  border-radius: calc(var(--bar-inner, var(--control-radius)) + var(--bar-gap));
+}
 /* A popup's own scroller. The bar lives in the 4px between the rows and the edge, which is kept free
    whether or not the list scrolls, so rows never move when it appears. Pair with `ps-1 pe-0`. */
 @utility popup-scroll {
@@ -1484,7 +1493,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     transparent,
     var(--foreground) var(--appearance-contrast-border-boost)
   );
-  --composer-shelf: var(--color-zinc-50);
+  --composer-shelf: #ededf0;
   --composer-control: var(--color-zinc-200);
   --composer-control-hover: var(--color-zinc-300);
   --message-foreground: var(--foreground);
@@ -1555,7 +1564,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --accent-foreground: var(--color-neutral-100);
     --message-surface: #1f1f22;
     --composer: #19191b;
-    --composer-shelf: #0e0e10;
+    --composer-shelf: #161618;
     --composer-control: #2f2f33;
     --composer-control-hover: #3a3a3f;
     --error: color-mix(in srgb, var(--color-red-500) 90%, var(--color-white));

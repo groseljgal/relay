@@ -25,7 +25,7 @@ export function ThreadDetailsSection({
       // A row can still render nothing (a fresh draft quiets Git actions), so an empty section
       // collapses, and only a section after one with content closes up to it.
       className={cn(
-        "px-2 pt-2 pb-2.5 has-[>div:last-child:empty]:hidden",
+        "p-2 has-[>div:last-child:empty]:hidden",
         separated && "[section:not(:has(>div:last-child:empty))~&]:pt-0.5",
       )}
     >

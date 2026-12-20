@@ -536,7 +536,7 @@ export function UsagePage() {
   return (
     <AppRouteModal label={gt`Usage`} actionsRef={modalActionsRef}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="@container/usage-header flex min-h-12 shrink-0 items-center gap-1 ps-4 pe-2.5">
+        <header className="@container/usage-header flex min-h-11 shrink-0 items-center gap-1 ps-4 pe-2">
           {topbarContent}
           <AppRouteModalClose />
         </header>

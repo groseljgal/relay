@@ -114,7 +114,8 @@ export function FontFamilyPicker({
   const [listHeight, setListHeight] = useState(288);
   const handleMetricsChange = () => {
     const metrics = listRef.current?.getState();
-    if (metrics) setListHeight(Math.min(metrics.contentLength, 288));
+    // 5px above and below the rows, as in every popup.
+    if (metrics) setListHeight(Math.min(metrics.contentLength + 10, 288));
   };
   const scrollRef = useLegendListRef(listRef, handleMetricsChange);
   const enumeration = useFontEnumeration();
@@ -217,7 +218,7 @@ export function FontFamilyPicker({
           </ComboboxEmpty>
           {/* Short windows cap the popup; every level down to the list must shrink or rows are clipped unreachably. */}
           <div className="relative flex min-h-0 max-h-72 w-full flex-1 flex-col overflow-hidden">
-            <ComboboxListVirtualized className="flex min-h-0 flex-col">
+            <ComboboxListVirtualized flush className="flex min-h-0 flex-col">
               <LegendList<string>
                 ref={scrollRef}
                 data={items}
@@ -233,7 +234,7 @@ export function FontFamilyPicker({
                 onScroll={handleMetricsChange}
                 onLayout={handleMetricsChange}
                 onReady={handleMetricsChange}
-                className="min-h-0"
+                className="popup-scroll min-h-0"
                 style={{ height: listHeight }}
               />
             </ComboboxListVirtualized>

@@ -1,6 +1,5 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
-import { contextMenuSourceOf } from "../contextMenuSource";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
 import { attachSidebarTree } from "../lib/sidebarTree";
 import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
@@ -277,8 +276,9 @@ import { SidebarProjectRail } from "./sidebar/SidebarProjectRail";
 import { isSidebarUtilityPage, useNavigateToMainApp } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
-import { SidebarOrchestrator } from "./sidebar/SidebarOrchestrator";
-import { useProjectLead } from "./sidebar/projectLead";
+import { readProjectChat, useProjectChat } from "./sidebar/projectChat";
+import { SidebarProjectName } from "./sidebar/SidebarProjectName";
+import { threadNeed } from "./threadsNow";
 import { findProjectLeads } from "./chat/ProjectLinks.logic";
 import { SidebarGroupLabel, SidebarServices } from "./sidebar/SidebarServices";
 import { useSitesPageStore } from "../sitesPageStore";
@@ -613,8 +613,12 @@ function useSidebarThreads(input: {
     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
-  const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
-    partition;
+  const { pinnedThreads, workingThreads, snoozedThreads, settledThreads } = partition;
+  // By project, what waits for the user comes first and what works stands together under it.
+  const activeThreads =
+    folderGroups === null
+      ? partition.activeThreads
+      : partition.activeThreads.toSorted((a, b) => threadNeed(a) - threadNeed(b));
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
     scopes: resolveOlderSettledScopes({
@@ -695,6 +699,7 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
+    activeThreads,
     workingShelfEnabled,
     threads,
     searchableThreads:
@@ -1398,8 +1403,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
   const rowLayout = resolveSidebarRowLayout(storedRowLayout);
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
-  // In its project the orchestrator has a row of its own above the others.
-  const orchestratorKeys = new Set(
+  // In its project the chat is opened by the name above the list, so the list leaves it out.
+  const projectChatKeys = new Set(
     boringSidebarEnabled && scopedProjectGroups.length === 1 && !scopedProjectGroups[0]!.isScratch
       ? [...serverConfigs].flatMap(([environmentId, { settings }]) =>
           // Only the one that is shown there: were two saved, the other stays in the list.
@@ -1419,9 +1424,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       : [],
   );
   const rowThreads =
-    orchestratorKeys.size === 0
+    projectChatKeys.size === 0
       ? listedThreads
-      : listedThreads.filter((thread) => !orchestratorKeys.has(threadShellKey(thread)));
+      : listedThreads.filter((thread) => !projectChatKeys.has(threadShellKey(thread)));
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
   const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
   const searchEnvironmentLabels =
@@ -1495,6 +1500,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const target = entry?.targetProject ?? group;
     void handleNewThread(scopeProjectRef(target.environmentId, target.id));
   });
+  const projectChat = useProjectChat();
   const handleProjectFolderContextMenu = useStableCallback(
     (
       group: SidebarProjectSnapshot,
@@ -1517,6 +1523,16 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       : { id: "pin", label: gt`Pin project`, icon: "pin" },
                   ]
                 : []),
+              ...(readProjectChat(group) === undefined
+                ? []
+                : [
+                    { id: "new-chat", label: gt`Start its chat over`, icon: "rotate-ccw" },
+                    {
+                      id: "release-chat",
+                      label: gt`Move its chat to the threads`,
+                      icon: "pin-off",
+                    },
+                  ]),
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
               ...(canPinProject(group) && !group.archived && !group.isScratch
                 ? [
@@ -1547,6 +1563,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "pin":
           case "unpin":
             setProjectGroupPinned(group, clicked.value === "pin");
+            return;
+          case "new-chat":
+            void projectChat.start(group);
+            return;
+          case "release-chat":
+            projectChat.release(group);
             return;
           case "project-settings":
             openProjectSettings(group);
@@ -3441,7 +3463,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   );
 
-  const projectLead = useProjectLead();
   const handleThreadContextMenu = useStableCallback(
     (
       threadRef: ScopedThreadRef,
@@ -3514,7 +3535,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   readCanMoveThreads(threadRef.environmentId),
                 canTurnIntoProject: canTurnThreadIntoProject(threadRef),
                 canRename: !fromSearch,
-                leads: projectLead.leads(thread),
+                leads: projectChat.leads(thread),
                 // With Labs off, an open window still offers its way back.
                 canPopout: threadPopoutsSupported && (threadPopoutWindowsEnabled || wasPoppedOut),
                 isPoppedOut: wasPoppedOut,
@@ -3559,7 +3580,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         }
         switch (clicked.value) {
           case "lead":
-            projectLead.toggleLead(thread);
+            projectChat.toggle(thread);
             return;
           case "group":
             openThreadGroupDialog({ kind: "add", threads: [thread] });
@@ -3955,28 +3976,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           className="flex min-w-0 flex-1 flex-col"
           data-one-project={shownProject === null ? undefined : ""}
         >
-          <h2 className="flex h-11 shrink-0 items-center ps-(--sidebar-content-inset) pe-3">
+          <h2 className="flex h-11 shrink-0 items-center px-(--sidebar-content-inset)">
             {shownProject === null ? (
               <span className="block truncate px-(--sidebar-row-content-inset) text-base font-semibold text-sidebar-foreground">
                 <T>All projects</T>
               </span>
             ) : (
-              <button
-                type="button"
-                aria-haspopup="menu"
-                aria-label={gt`Options for ${{ project: shownProject.displayName }}`}
-                className="flex h-7 max-w-full cursor-pointer items-center rounded-(--control-radius) px-(--sidebar-row-content-inset) text-base font-semibold text-sidebar-foreground outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                onClick={(event) => {
-                  const { left, bottom } = event.currentTarget.getBoundingClientRect();
-                  handleProjectFolderContextMenu(
-                    shownProject,
-                    { x: left, y: bottom + 4 },
-                    contextMenuSourceOf(event),
-                  );
-                }}
-              >
-                <span className="truncate">{shownProject.displayName}</span>
-              </button>
+              <SidebarProjectName
+                key={shownProject.projectKey}
+                project={shownProject}
+                openThread={openThreadRef}
+                onOpenMenu={handleProjectFolderContextMenu}
+              />
             )}
           </h2>
           <SidebarContent
@@ -4009,13 +4020,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 {shownProject === null ? null : (
                   <>
                     <SidebarServices project={shownProject} />
-                    {shownProject.isScratch ? null : (
-                      <SidebarOrchestrator
-                        key={shownProject.projectKey}
-                        project={shownProject}
-                        openThread={openThreadRef}
-                      />
-                    )}
                   </>
                 )}
               </SidebarGroup>
@@ -4552,15 +4556,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               const folderRow = sidebarFolderRowId(folder.group.projectKey);
                               const showMore = !folder.collapsed && folder.hiddenThreads.length > 0;
                               items.push(
-                                shownProject !== null ? (
-                                  folder.threads.length === 0 ? null : (
-                                    <li key="project-threads" className="list-none">
-                                      <SidebarGroupLabel>
-                                        <T>Threads</T>
-                                      </SidebarGroupLabel>
-                                    </li>
-                                  )
-                                ) : (
+                                shownProject !== null ? null : (
                                   <SidebarProjectFolderHeader
                                     key={`project-folder:${folder.group.projectKey}`}
                                     group={folder.group}
@@ -4580,7 +4576,31 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                   />
                                 ),
                               );
-                              for (const thread of folder.threads) {
+                              for (const [index, thread] of folder.threads.entries()) {
+                                const need = threadNeed(thread);
+                                const before = folder.threads[index - 1];
+                                if (
+                                  shownProject !== null &&
+                                  (before === undefined || threadNeed(before) !== need)
+                                )
+                                  items.push(
+                                    <li
+                                      key={`project-need:${need}`}
+                                      className={cn("list-none", index > 0 && "mt-3")}
+                                    >
+                                      <SidebarGroupLabel>
+                                        {need === 0 ? (
+                                          <T context="heading: threads that wait for the user">
+                                            Needs you
+                                          </T>
+                                        ) : need === 1 ? (
+                                          <T context="sidebar section">Working</T>
+                                        ) : (
+                                          <T>Threads</T>
+                                        )}
+                                      </SidebarGroupLabel>
+                                    </li>,
+                                  );
                                 items.push(renderThreadRow(thread, "active", folderRow));
                               }
                               if (showMore || folder.canShowLess) {

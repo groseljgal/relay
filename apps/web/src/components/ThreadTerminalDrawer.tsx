@@ -1511,7 +1511,7 @@ interface ThreadTerminalDrawerProps {
 
 function FloatingTerminalToolbar({ children }: { children: ReactNode }) {
   return (
-    <div data-terminal-toolbar className="pointer-events-none absolute right-2 top-2 z-20">
+    <div data-terminal-toolbar className="pointer-events-none absolute top-[5px] right-[5px] z-20">
       <div className="pointer-events-auto inline-flex items-center overflow-hidden rounded-md border border-border/80 bg-background shadow-xs">
         {children}
       </div>

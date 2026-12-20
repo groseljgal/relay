@@ -112,7 +112,7 @@ export interface ThreadActionMenuState {
   readonly isPoppedOut?: boolean;
   /** False where no inline title editor is rendered, such as sidebar search results. */
   readonly canRename?: boolean;
-  /** Whether it leads its project. Left out where that cannot be changed. */
+  /** Whether it is its project's chat. Left out where that cannot be changed. */
   readonly leads?: boolean | undefined;
   readonly grouped?: boolean;
   /** The groups this thread can join. */
@@ -421,7 +421,7 @@ function threadMenuGroups(
             id: "lead" as const,
             label: state.leads
               ? resolve(msg("Make it an ordinary thread"))
-              : resolve(msg("Make it the orchestrator")),
+              : resolve(msg("Make it the project's chat")),
           },
         ]),
     ...grouping,

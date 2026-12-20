@@ -457,7 +457,7 @@ function ToastBodyContent({
           </div>
         ) : null}
       </div>
-      <div className="absolute top-2 right-2 flex h-7 items-center gap-0.5">
+      <div className="absolute top-2 right-2 flex h-6 items-center gap-0.5">
         {copyErrorText !== null ? <CopyErrorButton text={copyErrorText} /> : null}
         <Button
           aria-label={gt`Dismiss notification`}
@@ -672,7 +672,7 @@ function Toasts({ position }: { position: ToastPosition }) {
           return (
             <Toast.Root
               className={cn(
-                "dropdown-glass absolute z-[calc(9999-var(--toast-index))] w-full overflow-visible select-none rounded-[14px] text-popover-foreground shadow-xl shadow-black/25 [transition:transform_.5s_cubic-bezier(.22,1,.36,1),opacity_.5s,height_.15s] motion-reduce:transition-none",
+                "dropdown-glass absolute z-[calc(9999-var(--toast-index))] w-full overflow-visible select-none rounded-2xl text-popover-foreground shadow-xl shadow-black/25 [transition:transform_.5s_cubic-bezier(.22,1,.36,1),opacity_.5s,height_.15s] motion-reduce:transition-none",
                 "data-[position*=right]:right-0 data-[position*=right]:left-auto",
                 "data-[position*=left]:right-auto data-[position*=left]:left-0",
                 "data-[position*=center]:right-0 data-[position*=center]:left-0",
