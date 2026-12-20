@@ -1,6 +1,6 @@
 # Relay
 
-Relay is a personal fork of [T3 Code](https://github.com/pingdotgg/t3code) (MIT). It lives on the `relay` branch; `upstream` is T3 Code and is never pushed to. `origin` is the public copy, [groseljgal/relay](https://github.com/groseljgal/relay), where the same branch is called `main`. It is pushed only when asked, and nothing private goes into a commit: no names of other projects, no local paths, no parked plans. GitHub Actions are switched off there, because the workflows are the ones that release T3 Code.
+Relay is a personal fork of [T3 Code](https://github.com/pingdotgg/t3code) (MIT). It lives on the `relay` branch; `upstream` is T3 Code and is never pushed to. `origin` is the public copy, [groseljgal/relay](https://github.com/groseljgal/relay), where `relay` is the default branch and `main` stays T3 Code's. It is pushed only when asked, and nothing private goes into a commit: no names of other projects, no local paths, no parked plans. GitHub Actions are switched off there, because the workflows are the ones that release T3 Code.
 
 ## Updating
 
