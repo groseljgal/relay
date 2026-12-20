@@ -214,6 +214,12 @@ export function createReviewEnvironmentAtoms<R, E>(
       tag: WS_METHODS.reviewGetBranchCommits,
       staleTimeMs: 5_000,
     }),
+    /** Which files the repository's open threads changed in more than one checkout. Read on demand. */
+    conflictRadar: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:review:conflict-radar",
+      tag: WS_METHODS.reviewGetConflictRadar,
+      staleTimeMs: 5_000,
+    }),
     diffPreview,
     /**
      * Call before refreshing a preview for a user Refresh: once it settles, its loaded patches

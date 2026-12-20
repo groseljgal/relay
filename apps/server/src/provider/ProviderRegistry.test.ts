@@ -667,6 +667,11 @@ it.layer(
             input: { hint: "Objective, or pause, resume, clear" },
           },
           {
+            name: "review",
+            description: "Review uncommitted changes, a branch or a commit",
+            input: { hint: "--base <branch>, --commit <sha>, or what to look for" },
+          },
+          {
             name: "feedback",
             description: "Send this thread and Codex logs to OpenAI",
             input: { hint: "Describe the issue (optional)" },
@@ -769,7 +774,7 @@ it.layer(
         assert.strictEqual(status.status, "error");
         assert.deepStrictEqual(
           status.slashCommands.map((command) => command.name),
-          ["compact", "goal", "feedback"],
+          ["compact", "goal", "review", "feedback"],
         );
       }),
     );
@@ -780,7 +785,7 @@ it.layer(
 
         assert.deepStrictEqual(
           status.slashCommands.map((command) => command.name),
-          ["compact", "goal", "feedback"],
+          ["compact", "goal", "review", "feedback"],
         );
       }),
     );

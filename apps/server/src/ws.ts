@@ -4958,6 +4958,7 @@ const layerWsRpc = (
               .pipe(Effect.tap(() => refreshStatusForCwd(input.cwd))),
           [WS_METHODS.reviewGetBranchCommits]: (input) => review.getBranchCommits(input),
           [WS_METHODS.reviewGetDiffFileContents]: (input) => review.getDiffFileContents(input),
+          [WS_METHODS.reviewGetConflictRadar]: (input) => review.getConflictRadar(input),
           [WS_METHODS.reviewRevertChange]: (input) =>
             review.revertChange(input).pipe(Effect.tap(() => refreshStatusForCwd(input.cwd))),
           [WS_METHODS.reviewUndoRevert]: (input) =>

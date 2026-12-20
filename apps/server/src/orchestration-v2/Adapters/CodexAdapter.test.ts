@@ -2556,6 +2556,89 @@ describe("CodexAdapter compaction, hooks, audio, effort & thread resume", () => 
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
+  it.effect("runs /review through the review RPC with the run's permissions", () =>
+    Effect.gen(function* () {
+      const { harness, thread, controller } = yield* openCodexHarness({
+        scenario: "native-review",
+        client: {
+          onRequest: (method, params, ctrl, fallback) => {
+            if (method === "thread/settings/update") return Effect.succeed({});
+            if (method !== "review/start") return fallback();
+            const { threadId } = params as { readonly threadId: string };
+            const turnId = "review-turn";
+            const turn = {
+              id: turnId,
+              items: [],
+              itemsView: "notLoaded",
+              status: "inProgress",
+              error: null,
+              startedAt: 1_782_622_440,
+              completedAt: null,
+              durationMs: null,
+            };
+            return ctrl
+              .schedule(
+                Effect.gen(function* () {
+                  yield* ctrl.emitTurnStarted({ threadId, turnId });
+                  const item = {
+                    type: "exitedReviewMode",
+                    id: "review-item",
+                    review:
+                      "One bug.\n\nReview comment:\n\n- [P1] Keep the lock — /elsewhere/a.ts:3-4\n  It is released twice.",
+                  };
+                  yield* ctrl.emitItem({ phase: "started", threadId, turnId, item });
+                  yield* ctrl.emitItem({ phase: "completed", threadId, turnId, item });
+                  yield* ctrl.completeTurn({ threadId, turnId, status: "completed" });
+                }),
+              )
+              .pipe(Effect.as({ turn, reviewThreadId: threadId }));
+          },
+        },
+      });
+      const { terminal } = yield* thread.turn("/review --base main", {
+        runtimePolicy: { ...CODEX_TEST_RUNTIME_POLICY, runtimeMode: "approval-required" },
+      });
+      assert.equal(terminal.status, "completed");
+
+      const requests = controller.requests();
+      const settings = requests.findIndex((request) => request.method === "thread/settings/update");
+      const review = requests.findIndex((request) => request.method === "review/start");
+      assert.isTrue(settings !== -1 && settings < review);
+      assert.containSubset(requests[settings]?.params, {
+        approvalPolicy: "untrusted",
+        sandboxPolicy: { type: "readOnly" },
+      });
+      assert.containSubset(requests[review]?.params, {
+        target: { type: "baseBranch", branch: "main" },
+      });
+      assert.isFalse(requests.some((request) => request.method === "turn/start"));
+      const item = harness
+        .eventsOf("turn_item.updated")
+        .flatMap(({ turnItem }) => (turnItem.type === "dynamic_tool" ? [turnItem] : []))
+        .at(-1);
+      assert.containSubset(item?.codeReview, {
+        format: "findings",
+        findings: [{ file: "/elsewhere/a.ts", line: 3, endLine: 4, severity: "high" }],
+      });
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
+  it.effect("does not review when Codex refuses the run's permissions", () =>
+    Effect.gen(function* () {
+      const { thread, controller } = yield* openCodexHarness({
+        scenario: "review-without-permissions",
+        client: {
+          onRequest: (method, _params, _ctrl, fallback) =>
+            method === "thread/settings/update"
+              ? Effect.fail(codexRpcError(method, -32_601, "Method not found"))
+              : fallback(),
+        },
+      });
+      assert.isTrue(Exit.isFailure(yield* thread.startTurn("/review").pipe(Effect.exit)));
+      assert.isFalse(controller.requests().some((request) => request.method === "review/start"));
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
   it.effect.each([
     { itemType: "contextCompaction" as const, outcome: "failed" as const },
     { itemType: "webSearch" as const, outcome: "completed" as const },

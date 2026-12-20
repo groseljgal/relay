@@ -7,6 +7,7 @@ import {
 import { pipe } from "effect/Function";
 import * as DocumentText from "../../provider/DocumentText.ts";
 import { brokenRuntimeError } from "../../provider/providerCompatibility.ts";
+import { codexCodeReview, parseCodexReviewCommand } from "../codeReviewFindings.ts";
 import {
   revertCodexThread,
   revertCodexThreadAfterTurn,
@@ -2401,6 +2402,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
 ) {
   const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
+  const hostPath = yield* Path.Path;
   // The elicitation handler shows T3 Code's own requests and passes on the person's answer to each.
   yield* mcpSessions.showsApprovalRequests(adapterOptions.instanceId);
   const gatewaySignInRequired = (threadId: ThreadId, server: string) =>
@@ -5310,6 +5312,55 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
           },
         );
 
+        /** The checkout's root as configured and as the disk names it: reviewers write either. */
+        const readRepositoryRoots = Effect.fn("CodexAdapter.readRepositoryRoots")(function* (
+          cwd: string | null,
+        ) {
+          if (cwd === null) return [];
+          const physical = yield* fileSystem.realPath(cwd).pipe(Effect.orElseSucceed(() => cwd));
+          return yield* Effect.forEach([...new Set([cwd, physical])], (start) =>
+            Effect.gen(function* () {
+              for (let folder = start; ; folder = hostPath.dirname(folder)) {
+                const isRoot = yield* fileSystem
+                  .exists(hostPath.join(folder, ".git"))
+                  .pipe(Effect.orElseSucceed(() => false));
+                if (isRoot) return folder;
+                if (hostPath.dirname(folder) === folder) return start;
+              }
+            }),
+          );
+        });
+
+        const emitCodeReviewItem = Effect.fn("CodexAdapter.emitCodeReviewItem")(function* (
+          context: ActiveCodexTurnContext,
+          item: Extract<
+            CodexSchema.V2ItemCompletedNotification__ThreadItem,
+            { type: "exitedReviewMode" }
+          >,
+        ) {
+          const { node, turnItem } = yield* buildDynamicToolArtifacts(context, {
+            type: "dynamicToolCall",
+            id: item.id,
+            tool: "review",
+            status: "completed",
+            arguments: parseCodexReviewCommand(context.input.message) ?? {},
+          });
+          const roots = yield* readRepositoryRoots(context.input.runtimePolicy.cwd);
+          yield* emitProviderEvent({ type: "node.updated", driver: CODEX_PROVIDER, node });
+          yield* emitProviderEvent({
+            type: "turn_item.updated",
+            driver: CODEX_PROVIDER,
+            turnItem:
+              turnItem.type === "dynamic_tool"
+                ? {
+                    ...turnItem,
+                    title: "Code review",
+                    codeReview: codexCodeReview(item.review, roots),
+                  }
+                : turnItem,
+          });
+        });
+
         const emitImageGenerationItem = Effect.fn("CodexAdapter.emitImageGenerationItem")(
           function* (
             context: ActiveCodexTurnContext,
@@ -6717,6 +6768,11 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                 "completed",
                 DateTime.makeUnsafe(payload.completedAtMs),
               );
+              return;
+            }
+
+            if (payload.item.type === "exitedReviewMode") {
+              yield* emitCodeReviewItem(context, payload.item);
               return;
             }
 
@@ -8543,7 +8599,8 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             terminal.status !== "failed" ||
             context.subagent !== null ||
             (context.input.message.attachments.length === 0 &&
-              context.input.message.text.trim().toLowerCase() === "/compact")
+              context.input.message.text.trim().toLowerCase() === "/compact") ||
+            parseCodexReviewCommand(context.input.message) !== null
           )
             return false;
 
@@ -9146,6 +9203,16 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               codexInput,
             );
             const continuation = turnContinuations.get(threadId);
+            const reviewTarget =
+              codexInput.length === 0 ? null : parseCodexReviewCommand(turnInput.message);
+            if (reviewTarget !== null) {
+              // review/start carries no settings, and a review must not run with more access than
+              // the run has. The generated type of this request knows the service tier only.
+              const { input: _input, additionalContext: _context, ...settings } = turnStartParams;
+              yield* client.raw
+                .request("thread/settings/update", settings)
+                .pipe(withAppServerDeadline("thread/settings/update"));
+            }
             // An orphan turn can start, and the goal can end or change, at any point before the
             // request. So this reads both again after each wait and marks the request sent in the
             // same step as the last read.
@@ -9184,24 +9251,32 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
                       turnInput.modelSelection.model,
                     );
             }
-            pendingTurn.hasPrompt = input.length > 0;
+            // Codex records no user message for a review, so there is none to wait for.
+            pendingTurn.hasPrompt = input.length > 0 && reviewTarget === null;
             pendingTurn.startSent = true;
             const turnTrigger = pendingTurn.hasPrompt ? codexTurnTrigger(turnInput) : undefined;
-            const started = yield* client
-              .request("turn/start", {
-                ...turnStartParams,
-                input,
-                ...(turnTrigger === undefined ? {} : { turnTrigger }),
-                // Retries and continuations resend no prompt, so they carry no steers to confirm.
-                ...(turnInput.message.carriedSteerMessageIds === undefined || input.length === 0
-                  ? {}
-                  : { clientUserMessageId: turnInput.message.messageId }),
-              })
-              .pipe(withAppServerDeadline("turn/start"), (request) =>
-                continuation === undefined
-                  ? request
-                  : Effect.raceFirst(request, Deferred.await(continuation.unloaded)),
-              );
+            const started = yield* (
+              reviewTarget === null
+                ? client
+                    .request("turn/start", {
+                      ...turnStartParams,
+                      input,
+                      ...(turnTrigger === undefined ? {} : { turnTrigger }),
+                      // Retries and continuations resend no prompt, so they carry no steers to confirm.
+                      ...(turnInput.message.carriedSteerMessageIds === undefined ||
+                      input.length === 0
+                        ? {}
+                        : { clientUserMessageId: turnInput.message.messageId }),
+                    })
+                    .pipe(withAppServerDeadline("turn/start"))
+                : client
+                    .request("review/start", { threadId, target: reviewTarget, delivery: "inline" })
+                    .pipe(withAppServerDeadline("review/start"))
+            ).pipe((request) =>
+              continuation === undefined
+                ? request
+                : Effect.raceFirst(request, Deferred.await(continuation.unloaded)),
+            );
             const previousTurn =
               previousTurns.get(started.turn.id) ??
               (yield* Ref.get(activeTurns)).get(started.turn.id);
