@@ -123,7 +123,7 @@ export function SidebarServices({
             </SidebarMenuButton>
             <span className="absolute inset-y-0 end-1 flex items-center opacity-0 focus-within:opacity-100 group-hover/service:opacity-100 pointer-coarse:opacity-100">
               <SharedTooltipTrigger
-                label={gt`Change name or address`}
+                label={gt`Edit name and address`}
                 render={
                   <Button
                     size="icon-xs"

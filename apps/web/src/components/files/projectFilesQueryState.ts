@@ -14,11 +14,14 @@ import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import type { MessageResolver } from "~/i18n/messages";
+import { getDocumentActivity } from "~/lib/documentActivity";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { useFilesystemReadAccess } from "~/state/filesystem";
 import { projectEnvironment } from "~/state/projects";
 import { useProjectPathSearch } from "~/state/queries";
 import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
+import { executeAtomQuery, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { fileContentSha256 } from "./fileContentRevision";
 
 const EMPTY_PROJECT_FILE_PATH = "";
 const EMPTY_PROJECT_ENTRIES_QUERY_ATOM = Atom.make(
@@ -35,13 +38,37 @@ export function optimisticFileAtom(
   return projectEnvironment.optimisticFile({ environmentId, cwd, relativePath });
 }
 
+interface UnsavedFile {
+  readonly unmount: () => void;
+  /** What the disk may hold if nobody else wrote: the version the draft builds on, and any write whose reply was lost. */
+  bases: ReadonlyArray<string>;
+}
+
 // Dirty contents must survive a closed preview, including failed or unauthorized saves.
-const unsavedFileMounts = new Map<ReturnType<typeof optimisticFileAtom>, () => void>();
+const unsavedFiles = new Map<ReturnType<typeof optimisticFileAtom>, UnsavedFile>();
 
 function releaseUnsavedFile(atom: ReturnType<typeof optimisticFileAtom>): void {
-  const unmount = unsavedFileMounts.get(atom);
-  unsavedFileMounts.delete(atom);
-  unmount?.();
+  const unsaved = unsavedFiles.get(atom);
+  unsavedFiles.delete(atom);
+  unsaved?.unmount();
+}
+
+export function getUnsavedProjectFileBases(
+  environmentId: EnvironmentId,
+  cwd: string,
+  relativePath: string,
+): ReadonlyArray<string> {
+  return unsavedFiles.get(optimisticFileAtom(environmentId, cwd, relativePath))?.bases ?? [];
+}
+
+export function addUnsavedProjectFileBase(
+  environmentId: EnvironmentId,
+  cwd: string,
+  relativePath: string,
+  contents: string,
+): void {
+  const unsaved = unsavedFiles.get(optimisticFileAtom(environmentId, cwd, relativePath));
+  if (unsaved) unsaved.bases = [...unsaved.bases, contents];
 }
 
 interface ProjectQueryState<A> {
@@ -83,15 +110,17 @@ export function getProjectFileQueryAtom(
   });
 }
 
+/** `baseContents` is the saved text the edit was made in; a draft keeps the one it started from. */
 export function setProjectFileQueryData(
   environmentId: EnvironmentId,
   cwd: string,
   relativePath: string,
   contents: string,
+  baseContents: string,
 ): void {
   const atom = optimisticFileAtom(environmentId, cwd, relativePath);
-  if (!unsavedFileMounts.has(atom)) {
-    unsavedFileMounts.set(atom, appAtomRegistry.mount(atom));
+  if (!unsavedFiles.has(atom)) {
+    unsavedFiles.set(atom, { unmount: appAtomRegistry.mount(atom), bases: [baseContents] });
   }
   appAtomRegistry.set(atom, {
     saved: false,
@@ -140,6 +169,8 @@ export function confirmProjectFileQueryData(
   contents: string,
 ): boolean {
   const atom = optimisticFileAtom(environmentId, cwd, relativePath);
+  const unsaved = unsavedFiles.get(atom);
+  if (unsaved) unsaved.bases = [contents];
   const optimisticFile = appAtomRegistry.get(atom);
   if (optimisticFile?.data.contents !== contents) return false;
 
@@ -185,6 +216,55 @@ function errorMessage(cause: unknown, resolve: MessageResolver): string | null {
 }
 
 const isProjectReadFileError = Schema.is(ProjectReadFileError);
+
+const OPEN_FILE_CHECK_INTERVAL_MS = 2_000;
+
+/**
+ * Reads an open file again once another program changed, removed or restored it, which no event
+ * reports. `contents` is the version on screen, or null when the last read found no file. A check
+ * names that version, so the answer carries the text only when it is another one.
+ */
+export function followProjectFile(
+  environmentId: EnvironmentId,
+  cwd: string,
+  relativePath: string,
+  contents: string | null,
+): () => void {
+  const stop = new AbortController();
+  const query = getProjectFileQueryAtom(environmentId, cwd, relativePath);
+  let check: ReturnType<typeof getProjectFileQueryAtom> | undefined;
+  let checking = false;
+  const timer = setInterval(() => {
+    if (checking || !getDocumentActivity().visible) return;
+    checking = true;
+    check ??=
+      contents === null
+        ? query
+        : projectEnvironment.readFile({
+            environmentId,
+            input: { cwd, relativePath, knownSha256: fileContentSha256(contents) },
+          });
+    void executeAtomQuery(appAtomRegistry, check, {
+      refresh: true,
+      reportFailure: false,
+      reportDefect: false,
+      signal: stop.signal,
+    }).then((result) => {
+      checking = false;
+      if (stop.signal.aborted || contents === null) return;
+      const changed =
+        result._tag === "Success"
+          ? // An older server answers with the contents either way.
+            result.value.unchanged !== true && result.value.contents !== contents
+          : isProjectReadFileError(squashAtomCommandFailure(result));
+      if (changed) appAtomRegistry.refresh(query);
+    });
+  }, OPEN_FILE_CHECK_INTERVAL_MS);
+  return () => {
+    clearInterval(timer);
+    stop.abort();
+  };
+}
 
 /** `revision` is the workspace mutation id; a new one refetches the listing. */
 export function useProjectEntriesQuery(

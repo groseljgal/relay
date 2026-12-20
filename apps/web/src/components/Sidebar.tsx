@@ -416,7 +416,7 @@ const EMPTY_THREADS: readonly EnvironmentThreadShell[] = [];
 const EMPTY_DRAFT_IDS: readonly DraftId[] = [];
 
 const REVEAL_ROW_CLASS_NAME =
-  "flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default";
+  "flex h-8.5 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default";
 const SETTLED_SHELF_EXPANDED_KEY = "t3code:sidebar:settled-expanded";
 const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
 const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
@@ -1299,10 +1299,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? asLaunchingThread(thread)
             : thread,
         );
+  // A project's thread is its open row from the click on, not only once the route has loaded, so
+  // the rows around it take their places at once.
+  const [openingThread, setOpeningThread] = useState<{
+    readonly ref: ScopedThreadRef;
+    readonly from: string | null;
+  } | null>(null);
+  if (openingThread !== null && openingThread.from !== routeThreadKey) setOpeningThread(null);
+  const openThreadRef = openingThread?.ref ?? routeThreadRef;
   const routeRowThreadKey =
-    routeThreadRef === null
+    openThreadRef === null
       ? null
-      : scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, threads));
+      : scopedThreadKey(resolveListedAncestorThreadRef(openThreadRef, threads));
   // The open draft's first send names its thread in place; a finalized draft reached by
   // navigation resolves through its redirect instead, and still reveals.
   const routeKeyInPlace = routeDraftThread?.promotedTo != null;
@@ -2485,7 +2493,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ?.querySelector('[data-testid="sidebar-row-card"]')
             ?.closest("li")
             ?.getBoundingClientRect().height ?? 82 * scale) -
-          36 * scale
+          34 * scale
         : 0;
     const hints =
       Number(
@@ -2505,7 +2513,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       // and the room the list gains for the labels.
       reach:
         2 * labelHeight +
-        hints * (36 * scale + 1) +
+        hints * (34 * scale + 1) +
         cardGrowth -
         (firstShelf ? Number.parseFloat(getComputedStyle(firstShelf).marginTop) : 0) -
         (viewport && dragScrollRef.current
@@ -3826,6 +3834,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         (best, thread) => (best === null || visitedAt(thread) > visitedAt(best) ? thread : best),
         null,
       );
+    setOpeningThread(
+      last && { ref: scopeThreadRef(last.environmentId, last.id), from: routeThreadKey },
+    );
     useSitesPageStore
       .getState()
       .changeProject(() =>
@@ -3889,16 +3900,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               useSitesPageStore.getState().show(null);
               setProjectScopeKeys([]);
             }}
-            onReorder={(group, target) => {
+            onReorder={(ordered) => {
               // The first move keeps the order on show and makes it the user's own.
               if (!manualProjectOrder)
                 void updateClientSettings({ sidebarProjectSortOrder: "manual" });
+              const next = [...ordered];
               useUiStateStore
                 .getState()
-                .reorderProjects(
-                  projectGroups,
-                  projectGroups.indexOf(group),
-                  projectGroups.indexOf(target),
+                .orderProjects(
+                  projectGroups.map((group) => (ordered.includes(group) ? next.shift()! : group)),
                 );
             }}
             onAddProject={openAddProjectCommandPalette}
@@ -4510,6 +4520,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                     group={folder.group}
                                     collapsed={folder.collapsed}
                                     hiddenThreads={folder.hiddenThreads}
+                                    empty={
+                                      folder.threads.length + folder.hiddenThreads.length === 0
+                                    }
                                     onDragProject={
                                       manualProjectOrder ? setDraggedProjectKey : undefined
                                     }

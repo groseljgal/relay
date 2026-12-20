@@ -2,6 +2,7 @@ import type { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 
 import { ComposerWeeklyLimits } from "./ComposerWeeklyLimits";
+import { RunningNow } from "./RunningNow";
 import { UsageShelfContext } from "./ShelfStat";
 import { ThreadDetailsMachineLoad } from "./ThreadDetailsMachineLoad";
 import { ThreadDetailsContext } from "./ThreadDetailsUsage";
@@ -28,6 +29,7 @@ export function ComposerShelf({
             <ComposerWeeklyLimits environmentId={environmentId} driver={driver} />
           </div>
           <div className="flex min-w-0 items-center gap-4">
+            <RunningNow />
             <ThreadDetailsMachineLoad environmentId={environmentId} />
           </div>
         </div>

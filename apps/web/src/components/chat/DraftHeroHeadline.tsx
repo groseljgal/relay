@@ -11,7 +11,7 @@ import {
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { T, useGT } from "gt-react";
-import { FolderIcon, FolderPlusIcon, ListTreeIcon, MessageSquareDashedIcon } from "lucide-react";
+import { FolderPlusIcon, ListTreeIcon, MessageSquareDashedIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -421,7 +421,7 @@ function DraftHeroProjectPicker({
               className="size-4 shrink-0"
             />
           ) : (
-            <FolderIcon aria-hidden className="size-4" />
+            <MessageSquareDashedIcon aria-hidden className="size-4" />
           )}
           {/* A second truncating box in here would cut the name's descenders. */}
           <ComposerContextLabel>{triggerLabel}</ComposerContextLabel>

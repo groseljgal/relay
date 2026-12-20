@@ -27,12 +27,7 @@ import { ComposerModelSlotContext } from "./composerModelSlot";
 import { resolveComposerTraitsInput } from "./composerProviderState";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import {
-  ComposerModelExtras,
-  ComposerModelOptions,
-  describeComposerEffort,
-  hasComposerModelExtras,
-} from "./ComposerModelEffort";
+import { ComposerEffortPicker, describeComposerEffort } from "./ComposerModelEffort";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
 import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
 
@@ -191,6 +186,7 @@ export function ComposerControlsBar(props: {
         },
       ]
     : [];
+  const popupAlign = composerControlsCollapsed && !modelSlot ? "start" : "end";
   // Its own element, so typing (which rebuilds the controls around it) leaves it cached.
   const composerModelPicker = (
     <ComposerModelPicker
@@ -199,7 +195,7 @@ export function ComposerControlsBar(props: {
       compact={false}
       isComposerOwned
       // The trigger grows away from this edge when its model or effort label changes.
-      popupAlign={composerControlsCollapsed && !modelSlot ? "start" : "end"}
+      popupAlign={popupAlign}
       disabled={providerCatalogPending || isSendBusy}
       multipleModelsEnabled={multipleModelsEnabled}
       multipleModelSelections={multipleModelSelections}
@@ -227,17 +223,8 @@ export function ComposerControlsBar(props: {
         MODEL_TRIGGER_STATES,
         pickerSize === "xs" ? "min-w-13 shrink text-sm! sm:text-xs!" : "min-w-13",
       )}
-      triggerSuffix={effort.suffix}
-      triggerDetail={effort.detail}
-      triggerShortcuts={
-        pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"
-      }
-      modelOptions={traitsInput ? <ComposerModelOptions traits={traitsInput} /> : null}
-      modelExtras={
-        traitsInput && hasComposerModelExtras(traitsInput, m) ? (
-          <ComposerModelExtras traits={traitsInput} />
-        ) : null
-      }
+      {...(pickerOwnsModeShortcut ? { triggerShortcuts: "composer.mode" } : {})}
+      shortMenu
       terminalOpen={terminalOpen}
       open={modelPickerOpen}
       instanceIndicatorBackground={
@@ -253,6 +240,21 @@ export function ComposerControlsBar(props: {
       onOpenProviderSetup={onOpenProviderSetup}
       {...(onAddProvider ? { onAddProvider } : {})}
     />
+  );
+  const modelControls = (
+    <>
+      {composerModelPicker}
+      {traitsInput ? (
+        <ComposerEffortPicker
+          traits={traitsInput}
+          suffix={effort.suffix}
+          detail={effort.detail}
+          size={pickerSize}
+          align={popupAlign}
+          disabled={providerCatalogPending || isSendBusy}
+        />
+      ) : null}
+    </>
   );
   return showProviderUnavailable ? (
     <ComposerControl
@@ -271,7 +273,7 @@ export function ComposerControlsBar(props: {
     </ComposerControl>
   ) : (
     <>
-      {modelSlot ? createPortal(composerModelPicker, modelSlot) : composerModelPicker}
+      {modelSlot ? createPortal(modelControls, modelSlot) : modelControls}
 
       <>
         {restingBlockDefs.map((def, index) => {

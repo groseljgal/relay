@@ -480,12 +480,17 @@ export class ProjectListEntriesError extends Schema.TaggedError<ProjectListEntri
   }
 }
 
+// SHA-256 of the text `ProjectReadFileResult.contents` carries: UTF-8, without a byte order mark.
+const ProjectFileSha256 = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/));
+
 export const ProjectReadFileInput = Schema.Struct({
   cwd: TrimmedNonEmptyString,
   // Workspace-relative or absolute host path; only workspace-relative paths are writable.
   relativePath: Schema.NonEmptyString.check(Schema.isMaxLength(PROJECT_FILE_PATH_MAX_LENGTH)),
   // Optional files can be absent without failing the read.
   allowMissing: Schema.optional(Schema.Boolean),
+  // The version the reader already has; the answer leaves its contents out while the file holds it.
+  knownSha256: Schema.optional(ProjectFileSha256),
 });
 export type ProjectReadFileInput = typeof ProjectReadFileInput.Type;
 
@@ -498,6 +503,8 @@ export const ProjectReadFileResult = Schema.Struct({
   exists: Schema.optional(Schema.Boolean),
   // True when a link takes a workspace path outside the root, where writes are refused.
   readOnly: Schema.optional(Schema.Boolean),
+  // True when the file still holds `knownSha256`; `contents` is then empty.
+  unchanged: Schema.optional(Schema.Boolean),
 });
 export type ProjectReadFileResult = typeof ProjectReadFileResult.Type;
 
@@ -506,6 +513,7 @@ export const ProjectFileFailure = Schema.Literals([
   "resolved_path_outside_root",
   "path_not_file",
   "binary_file",
+  "changed_on_disk",
   "operation_failed",
 ]);
 export type ProjectFileFailure = typeof ProjectFileFailure.Type;
@@ -562,6 +570,9 @@ export const ProjectWriteFileInput = Schema.Struct({
   cwd: TrimmedNonEmptyString,
   relativePath: Schema.NonEmptyString.check(Schema.isMaxLength(PROJECT_FILE_PATH_MAX_LENGTH)),
   contents: Schema.String,
+  // The version the new contents build on; the write fails with `changed_on_disk` when the file
+  // holds another one. Without it, as from older clients, the write replaces whatever is there.
+  baseSha256: Schema.optional(ProjectFileSha256),
 });
 export type ProjectWriteFileInput = typeof ProjectWriteFileInput.Type;
 

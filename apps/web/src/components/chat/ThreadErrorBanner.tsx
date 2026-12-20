@@ -1,19 +1,16 @@
 import type { OrchestrationV2ProviderFailureClass } from "@t3tools/contracts";
 import {
   CHATGPT_USAGE_LIMIT_CODE,
+  CHATGPT_USAGE_URL,
   CHATGPT_WORKSPACE_ADMIN_REQUEST,
   CHATGPT_WORKSPACE_USAGE_LIMIT_CODE,
 } from "@t3tools/shared/usageLimits";
-import { getMessages, msg, T, useGT } from "gt-react";
-import { memo } from "react";
+import { getMessages, msg, useGT } from "gt-react";
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
-import { Alert, AlertAction, AlertDescription } from "../ui/alert";
-import { Button } from "../ui/button";
+import { useNotice } from "../../hooks/useNotice";
+import { ensureLocalApi } from "../../localApi";
 import { toastManager } from "../ui/toast";
-import { CircleAlertIcon, XIcon } from "lucide-react";
 import { OpenAI } from "../Icons";
-import { ChatGptUsageButton } from "../settings/ChatGptUsageButton";
-import { ExpandableText } from "../settings/ExpandableText";
 
 export function copyAdminRequest() {
   void writeTextToClipboard(CHATGPT_WORKSPACE_ADMIN_REQUEST, {
@@ -84,68 +81,55 @@ export function isThreadErrorBannerDismissedForSession(bannerKey: string | null)
   return bannerKey !== null && sessionDismissedThreadErrorBannerKeys.has(bannerKey);
 }
 
-export const ThreadErrorBanner = memo(function ThreadErrorBanner({
+/** Says in the corner what stopped the thread. */
+export function useThreadErrorNotice({
   error,
-  onDismiss,
   errorClass,
   errorCode,
+  onDismiss,
 }: {
   error: string | null;
-  errorClass?: OrchestrationV2ProviderFailureClass | null;
-  errorCode?: string | null;
-  onDismiss?: () => void;
+  errorClass: OrchestrationV2ProviderFailureClass | null;
+  errorCode: string | null;
+  onDismiss: () => void;
 }) {
   const gt = useGT();
-  if (!error) return null;
-  const workspaceLimit = errorCode === CHATGPT_WORKSPACE_USAGE_LIMIT_CODE;
-  const chatGptLimit = workspaceLimit || errorCode === CHATGPT_USAGE_LIMIT_CODE;
-  const variant = errorClass === "usage_limit" || chatGptLimit ? "warning" : "error";
-  return (
-    <div className="pointer-events-auto mx-auto w-fit max-w-[min(48rem,calc(100%-2rem))] pt-3">
-      <Alert variant={variant} surface="glass" controlAlignment="first-line" data-variant={variant}>
-        {chatGptLimit ? (
-          <OpenAI className="size-4 text-foreground!" aria-hidden="true" />
-        ) : (
-          <CircleAlertIcon />
-        )}
-        <AlertDescription>
-          {chatGptLimit ? (
-            <div className="space-y-1">
-              <p className="font-medium">
-                <T>ChatGPT usage limit reached</T>
-              </p>
-              {workspaceLimit ? (
-                <p>
-                  {gt`You've reached your workspace's limit for using your ChatGPT plan in other apps. Copy a request to ask your workspace admin for increased usage limits.`}
-                </p>
-              ) : null}
-            </div>
-          ) : (
-            <ExpandableText text={error} collapsedText={getThreadErrorBannerMessage(error)} />
-          )}
-        </AlertDescription>
-        {(chatGptLimit || onDismiss) && (
-          <AlertAction>
-            {workspaceLimit ? (
-              <Button variant="default" size="sm" onClick={copyAdminRequest}>
-                <T>Copy request for admin</T>
-              </Button>
-            ) : chatGptLimit ? (
-              <ChatGptUsageButton variant="default" size="sm" />
-            ) : null}
-            {onDismiss ? (
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={gt`Dismiss error`}
-                onClick={onDismiss}
-              >
-                <XIcon />
-              </Button>
-            ) : null}
-          </AlertAction>
-        )}
-      </Alert>
-    </div>
-  );
-});
+  useNotice(error === null ? null : `${errorCode}\u0000${error}`, "", () => {
+    const text = error ?? "";
+    const workspaceLimit = errorCode === CHATGPT_WORKSPACE_USAGE_LIMIT_CODE;
+    if (workspaceLimit || errorCode === CHATGPT_USAGE_LIMIT_CODE) {
+      return {
+        type: "warning",
+        title: gt`ChatGPT usage limit reached`,
+        onDismiss,
+        data: { leadingIcon: <OpenAI className="size-4" aria-hidden="true" /> },
+        ...(workspaceLimit
+          ? {
+              description: gt`You've reached your workspace's limit for using your ChatGPT plan in other apps. Copy a request to ask your workspace admin for increased usage limits.`,
+              actionProps: { children: gt`Copy request for admin`, onClick: copyAdminRequest },
+            }
+          : {
+              actionProps: {
+                children: gt`Manage usage`,
+                onClick: () => void ensureLocalApi().shell.openExternal(CHATGPT_USAGE_URL),
+              },
+            }),
+      };
+    }
+    const message = getThreadErrorBannerMessage(text);
+    return {
+      type: errorClass === "usage_limit" ? "warning" : "error",
+      priority: "high",
+      title: gt`Something went wrong`,
+      description: message,
+      onDismiss,
+      ...(message === text
+        ? {}
+        : {
+            data: {
+              expandableContent: <p className="wrap-break-word whitespace-pre-wrap">{text}</p>,
+            },
+          }),
+    };
+  });
+}

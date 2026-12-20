@@ -402,7 +402,7 @@ export function SharedTooltipProvider({ children }: { children: ReactNode }) {
             anchor={state.positionAnchor ?? state.anchor}
             side={state.side ?? "top"}
             align={state.align ?? "center"}
-            sideOffset={state.sideOffset ?? 4}
+            {...(state.sideOffset === undefined ? {} : { sideOffset: state.sideOffset })}
             collisionAvoidance={state.collisionAvoidance}
             variant={state.variant ?? "default"}
             instantPosition={state.instant}

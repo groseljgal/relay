@@ -1,12 +1,17 @@
 import type { ContextMenuItem, ScopedThreadRef } from "@t3tools/contracts";
 import {
+  AlarmClockIcon,
   ArchiveIcon,
+  ArrowRightLeftIcon,
+  CalendarClockIcon,
   CheckIcon,
   CircleCheckIcon,
+  CircleDotIcon,
   ClockIcon,
   CopyIcon,
   FolderIcon,
   FolderPlusIcon,
+  FolderTreeIcon,
   GitBranchIcon,
   HashIcon,
   type LucideIcon,
@@ -21,11 +26,16 @@ import {
   RefreshCwIcon,
   SquareArrowDownLeftIcon,
   SquareArrowOutUpRightIcon,
+  SquarePenIcon,
+  TextSearchIcon,
   TimerIcon,
   Trash2Icon,
+  Undo2Icon,
+  UserPlusIcon,
 } from "lucide-react";
 
 import { useThreadActionMenu } from "../hooks/useThreadActionMenu";
+import { menuIcon } from "../menuIcons";
 import {
   ADDON_ICON_CLASS,
   ITEM_ICON_CLASS,
@@ -55,7 +65,16 @@ const ICONS: Record<string, LucideIcon> = {
   "square-arrow-down-left": SquareArrowDownLeftIcon,
   "square-arrow-out-up-right": SquareArrowOutUpRightIcon,
   timer: TimerIcon,
-  trash: Trash2Icon,
+  "trash-2": Trash2Icon,
+  "circle-dot": CircleDotIcon,
+  "alarm-clock": AlarmClockIcon,
+  "calendar-clock": CalendarClockIcon,
+  "undo-2": Undo2Icon,
+  "folder-tree": FolderTreeIcon,
+  "arrow-right-left": ArrowRightLeftIcon,
+  "user-plus": UserPlusIcon,
+  "square-pen": SquarePenIcon,
+  "text-search": TextSearchIcon,
 };
 
 // The palette has its own rows for these, and no inline title editor for rename.
@@ -82,7 +101,8 @@ export function useCommandPaletteThreadActions(input: {
     item: ContextMenuItem<ThreadActionMenuId>,
   ): CommandPaletteActionItem | CommandPaletteSubmenuItem | null => {
     if (SKIPPED.has(item.id)) return null;
-    const Icon = item.icon ? ICONS[item.icon] : undefined;
+    const icon = menuIcon(item.id, item.icon);
+    const Icon = icon ? ICONS[icon] : undefined;
     const shared = {
       value: `thread-action:${item.id}`,
       searchTerms: [...(SEARCH_TERMS[item.id] ?? [])],

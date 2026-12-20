@@ -53,6 +53,8 @@ const state = vi.hoisted(() => ({
   checkpointDiffReads: 0,
   turnItemDetailReads: 0,
   editorOpens: [] as string[],
+  canRevert: null as unknown as Atom.Atom<boolean>,
+  reverts: [] as unknown[],
 }));
 
 vi.mock("~/state/server", () => ({
@@ -65,6 +67,8 @@ vi.mock("~/state/review", () => ({
     branchCommits: () => state.commits,
     diffFilePatch: () => state.patch,
     diffFileContents: {},
+    revertChange: { label: "revert", permissionAtom: () => state.canRevert },
+    undoRevert: { label: "undo" },
   },
 }));
 vi.mock("~/state/vcs", () => ({
@@ -114,7 +118,17 @@ vi.mock("~/state/queries", () => ({
   },
   useDebouncedValue: <A,>(value: A) => value,
 }));
-vi.mock("~/state/use-atom-command", () => ({ useAtomCommand: () => async () => {} }));
+vi.mock("~/state/use-atom-command", () => ({
+  useAtomCommand: (command: { label?: string } | undefined) => async (target: unknown) => {
+    if (command?.label !== "revert" && command?.label !== "undo") return;
+    state.reverts.push([command.label, target]);
+    return AsyncResult.success({ undoToken: "token" });
+  },
+}));
+// A thread's toast shows only while that thread is open.
+vi.mock("~/hooks/useThreadRouteTarget", () => ({
+  useThreadRouteTarget: () => ({ kind: "server", threadRef: state.threadRef }),
+}));
 vi.mock("~/editorPreferences", () => ({
   useOpenInPreferredEditor: () => async (target: string) => {
     state.editorOpens.push(target);
@@ -171,6 +185,7 @@ vi.mock("./diffs/DiffFileTree", () => ({ DiffFileTree: () => null }));
 vi.mock("./DiffFilePathCopyButton", () => ({ DiffFilePathCopyButton: () => null }));
 
 import DiffPanel from "./DiffPanel";
+import { ToastProvider } from "./ui/toast";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { useDiffPanelSessionStore, useDiffPanelStore } from "~/diffPanelStore";
 import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
@@ -228,6 +243,8 @@ function setup(failedBaseRef: string | null) {
   state.checkpointDiffReads = 0;
   state.turnItemDetailReads = 0;
   state.editorOpens = [];
+  state.canRevert = Atom.make(false);
+  state.reverts = [];
   const patch = Atom.make<AsyncResult.AsyncResult<ReviewDiffPreviewSource, Error>>(
     AsyncResult.initial(),
   );
@@ -460,6 +477,71 @@ it.each([false])(
     await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
   },
 );
+
+it("reverts a hunk or a file of uncommitted changes only, and offers an undo", async () => {
+  using context = setup(null);
+  state.canRevert = Atom.make(true);
+  const metadata = preview();
+  const diff = `diff --git a/a.txt b/a.txt
+--- a/a.txt
++++ b/a.txt
+@@ -1,4 +1,5 @@
+ one
+ two
+-three
++THREE
++three and a half
+ four
+@@ -20,3 +21,2 @@
+ twenty
+-gone
+ last
+`;
+  const { files: _, patchesDeferred: __, ...branch } = metadata.sources[0]!;
+  const sources = [
+    { ...branch, kind: "working-tree" as const, diff },
+    { ...branch, diff },
+  ];
+  state.previews.set(null, Atom.make(AsyncResult.success({ ...metadata, sources })));
+  useDiffPanelStore.getState().selectGitScope(context.threadRef, "unstaged");
+  await using screen = await render(
+    <RegistryContext.Provider value={context.registry}>
+      <ToastProvider>
+        <div className="flex h-[600px] flex-col">
+          <DiffPanel
+            threadRef={context.threadRef}
+            composerDraftTarget={context.threadRef}
+            workspaceMutationId={null}
+            visible
+          />
+        </div>
+      </ToastProvider>
+    </RegistryContext.Provider>,
+  );
+  const hunkButtons = screen.getByRole("button", { name: "Revert this change" });
+  await expect.element(hunkButtons.nth(1)).toBeInTheDocument();
+  await userEvent.click(hunkButtons.nth(1));
+  const environmentId = context.threadRef.environmentId;
+  const file = { cwd, path: "a.txt", previousPath: null };
+  const hunk = { oldStart: 20, oldCount: 3, newStart: 21, newCount: 2, removed: ["gone"] };
+  expect(state.reverts).toEqual([
+    [
+      "revert",
+      { environmentId, input: { ...file, hunk: { ...hunk, added: [], ignoreWhitespace: true } } },
+    ],
+  ]);
+  await userEvent.click(page.getByRole("button", { name: "Undo" }));
+  expect(state.reverts.at(-1)).toEqual([
+    "undo",
+    { environmentId, input: { cwd, undoToken: "token" } },
+  ]);
+  await userEvent.click(screen.getByRole("button", { name: "Revert file" }));
+  expect(state.reverts.at(-1)).toEqual(["revert", { environmentId, input: file }]);
+
+  await act(() => useDiffPanelStore.getState().selectGitScope(context.threadRef, "branch"));
+  await expect.element(screen.getByText("THREE", { exact: true })).toBeVisible();
+  await expect.element(screen.getByRole("button", { name: /^Revert/ })).not.toBeInTheDocument();
+});
 
 it("says a turn diff cut off at the server's size limit is incomplete", async () => {
   using context = setup("origin/orphan");

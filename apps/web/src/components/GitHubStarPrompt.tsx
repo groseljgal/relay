@@ -197,7 +197,6 @@ function showStarPrompt(environmentId: EnvironmentId, m: M) {
     },
     actionProps: { children: m(msg("Star on GitHub")), onClick: () => void starInPlace() },
     data: {
-      actionLayout: "stacked-end",
       leadingIcon: <StarIcon aria-hidden className="size-4 text-warning-foreground" />,
       secondaryActionProps: { children: m(msg("Dismiss")), onClick: close },
       secondaryActionVariant: "ghost",

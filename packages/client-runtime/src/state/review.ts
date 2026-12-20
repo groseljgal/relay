@@ -1,4 +1,5 @@
 import {
+  type EnvironmentId,
   type ReviewDiffPreviewInput,
   type ReviewDiffPreviewResult,
   type ReviewDiffPreviewSource,
@@ -20,6 +21,7 @@ import {
   type QueryAnswerHandler,
 } from "./runtime.ts";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
+import { vcsCommandConcurrency, vcsCommandScheduler } from "./vcsCommandScheduler.ts";
 
 type ReviewFile = NonNullable<ReviewDiffPreviewInput["file"]>;
 
@@ -89,6 +91,20 @@ export function createReviewEnvironmentAtoms<R, E>(
   const previewKey = (target: { readonly environmentId: string; readonly input: unknown }) =>
     JSON.stringify([target.environmentId, target.input]);
   const diffFileScheduler = createAtomCommandScheduler();
+  const workingTreeWrite = {
+    scheduler: vcsCommandScheduler,
+    concurrency: vcsCommandConcurrency,
+    // The previews of this checkout read again, as they do after a file is saved. Also on a
+    // refusal: the diff on screen is older than the file.
+    onSettled: (
+      target: { readonly environmentId: EnvironmentId; readonly input: { readonly cwd: string } },
+      registry: AtomRegistry.AtomRegistry,
+    ) =>
+      Effect.sync(() => {
+        const revision = projectFileWriteRevision(target.environmentId, target.input.cwd);
+        if (registry.getNodes().has(revision)) registry.update(revision, (count) => count + 1);
+      }),
+  };
   const diffPreview = createEnvironmentRpcQueryAtomFamily(runtime, {
     label: "environment-data:review:diff-preview",
     tag: WS_METHODS.reviewGetDiffPreview,
@@ -240,6 +256,16 @@ export function createReviewEnvironmentAtoms<R, E>(
                 );
           }),
         ),
+    }),
+    revertChange: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:review:revert-change",
+      tag: WS_METHODS.reviewRevertChange,
+      ...workingTreeWrite,
+    }),
+    undoRevert: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:review:undo-revert",
+      tag: WS_METHODS.reviewUndoRevert,
+      ...workingTreeWrite,
     }),
     diffFileContents: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:review:diff-file-contents",

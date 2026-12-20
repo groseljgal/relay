@@ -37,6 +37,8 @@ import {
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import {
+  lineEndingOf,
+  normalizeLineBreaks,
   uniformLineEndings,
   VirtualizedFile,
   type File as FileInstance,
@@ -67,6 +69,7 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentProps,
@@ -116,6 +119,7 @@ import { DelimitedTablePreview } from "./DelimitedTablePreview";
 import { PreviewImage } from "./PreviewImage";
 import FileBrowserPanel from "./FileBrowserPanel";
 import { FileExplorerPane } from "./FileExplorerPane";
+import { FileSaveConflictNotice } from "./FileSaveConflictNotice";
 import { FileBreadcrumbs } from "./FileBreadcrumbs";
 import { breadcrumbPathOf, retainedBreadcrumbTrail, trailChildOf } from "./filePath";
 import { ChunkedMarkdown } from "./ChunkedMarkdown";
@@ -165,10 +169,12 @@ import {
 } from "./filePreviewMode";
 import { setMarkdownTaskChecked } from "@t3tools/shared/markdownTaskEdits";
 import { changeFileSaveSession, useFileSaveSession } from "./fileSaveSessions";
+import { reloadEdits } from "./reloadEdits";
 import { revisionedQuery } from "@t3tools/client-runtime/state/revisionedQuery";
 import {
   getOptimisticProjectFileQueryData,
   getProjectFileContents,
+  followProjectFile,
   getProjectFileQueryAtom,
   setProjectFileQueryData,
   useProjectFileQuery,
@@ -1018,43 +1024,75 @@ function EditableFileSurface({
   const selectionFrameRef = useRef<number | null>(null);
   const saveTarget = { environmentId, cwd, relativePath };
   useFileSaveSession(saveTarget, onPendingChange);
-  // Retain file identity for echoed editor changes; only external changes replace the editor's draft.
+  // Retain file identity while the editor is open: edits and reloads both change its document.
   const [externalFile, setExternalFile] = useState(() =>
     editableFileContents(environmentId, cwd, relativePath, contents),
   );
+  const [loaded, setLoaded] = useState({ contents });
   const [editedContents, setEditedContents] = useState<string | null>(null);
-  if (contents !== (editedContents ?? externalFile.contents)) {
-    setExternalFile(editableFileContents(environmentId, cwd, relativePath, contents));
+  const [editorAttached, setEditorAttached] = useState(false);
+  const editorRef = useRef<FileEditor | null>(null);
+  const cancelEditorScrollRef = useRef<(() => void) | null>(null);
+  const shownContents = editedContents ?? loaded.contents;
+  if (contents !== shownContents) {
+    setLoaded({ contents });
     setEditedContents(null);
-    // A reload from disk can remove the line a comment draft sits on; the draft would stay
-    // hidden yet keep line selection and the comment button off for the whole file.
-    // Lone CR breaks lines too, as the editor and resolveRevealLine count them.
-    const lineCount = lineAnnotations.length ? countLineBreaks(contents) + 1 : 0;
-    if (lineAnnotations.some((annotation) => annotation.lineNumber > lineCount)) {
-      setLineAnnotations(
-        lineAnnotations.flatMap((annotation) => {
-          if (annotation.lineNumber <= lineCount) return [annotation];
-          const entries = annotation.metadata.entries.filter((entry) => entry.kind !== "draft");
-          return entries.length > 0 ? [{ ...annotation, metadata: { entries } }] : [];
-        }),
-      );
+    setSelectionDismissRevision((value) => value + 1);
+    // An open editor keeps one line ending, so a file that changed its own is opened again.
+    if (!editorAttached || lineEndingOf(contents) !== lineEndingOf(shownContents)) {
+      setExternalFile(editableFileContents(environmentId, cwd, relativePath, contents));
+      // A reload from disk can remove the line a comment draft sits on; the draft would stay
+      // hidden yet keep line selection and the comment button off for the whole file.
+      // Lone CR breaks lines too, as the editor and resolveRevealLine count them.
+      const lineCount = lineAnnotations.length ? countLineBreaks(contents) + 1 : 0;
+      if (lineAnnotations.some((annotation) => annotation.lineNumber > lineCount)) {
+        setLineAnnotations(
+          lineAnnotations.flatMap((annotation) => {
+            if (annotation.lineNumber <= lineCount) return [annotation];
+            const entries = annotation.metadata.entries.filter((entry) => entry.kind !== "draft");
+            return entries.length > 0 ? [{ ...annotation, metadata: { entries } }] : [];
+          }),
+        );
+      }
     }
   }
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- brings the imperative editor to the version read from disk; as edits, so the caret and the scroll move only as far as the change pushes them
+  useLayoutEffect(() => {
+    const editor = editorRef.current;
+    const document = editor?.getEditState()?.document;
+    if (!editor || !document) return;
+    const edits = reloadEdits(
+      normalizeLineBreaks(editor.getText()),
+      normalizeLineBreaks(loaded.contents),
+    );
+    if (edits.length === 0) return;
+    editor.applyEdits(
+      edits.map(({ start, end, text }) => ({
+        range: { start: document.positionAt(start), end: document.positionAt(end) },
+        newText: text,
+      })),
+    );
+    cancelEditorScrollRef.current?.();
+  }, [loaded]);
   const { ready: editable, onPostRender: onEditablePostRender } =
     useEditableAfterHighlight(externalFile);
-  const editorRef = useRef<FileEditor | null>(null);
   const editorOptions: EditorOptions<"file", FileCommentAnnotationGroup, undefined> = {
-    onAttach: (editor) => {
+    onAttach: (editor, instance) => {
       editorRef.current = editor;
+      cancelEditorScrollRef.current =
+        instance instanceof VirtualizedFile ? () => instance.cancelScroll() : null;
+      setEditorAttached(true);
       onEditorChange(editor);
     },
     onComplete: () => {
       editorRef.current = null;
+      cancelEditorScrollRef.current = null;
+      setEditorAttached(false);
       onEditorChange(null);
     },
   };
 
-  const editorBaseline = uniformLineEndings(externalFile.contents);
+  const editorBaseline = uniformLineEndings(loaded.contents);
   const handleEditChange = ({
     file,
     editor,
@@ -1063,16 +1101,17 @@ function EditableFileSurface({
     // The editor uses one line ending throughout. Undoing back to the loaded text must
     // restore the original line endings, including mixed ones.
     const atBaseline = file.contents === editorBaseline;
+    const nextContents = atBaseline ? loaded.contents : file.contents;
     if (editedContents === null && atBaseline) {
       // A reload is an undoable edit that would autosave the previous file over it.
       editor.getEditState()?.document?.clearHistory();
-      return;
+      if (nextLineAnnotations === lineAnnotations) return;
+    } else {
+      if (nextContents === getProjectFileContents(environmentId, cwd, relativePath)) return;
+      setEditedContents(nextContents);
+      setProjectFileQueryData(environmentId, cwd, relativePath, nextContents, shownContents);
+      changeFileSaveSession(saveTarget, nextContents);
     }
-    const nextContents = atBaseline ? externalFile.contents : file.contents;
-    if (nextContents === getProjectFileContents(environmentId, cwd, relativePath)) return;
-    setEditedContents(nextContents);
-    setProjectFileQueryData(environmentId, cwd, relativePath, nextContents);
-    changeFileSaveSession(saveTarget, nextContents);
     if (!nextLineAnnotations) return;
     const remapped = remapFileCommentAnnotations(nextLineAnnotations);
     // The editor hands back the array it was given until an edit moves an annotation.
@@ -1106,8 +1145,7 @@ function EditableFileSurface({
     });
   };
 
-  const currentContents = () =>
-    editorRef.current?.getText() ?? editedContents ?? externalFile.contents;
+  const currentContents = () => editorRef.current?.getText() ?? shownContents;
 
   const submitAnnotationEntry = (entryId: string, text: string) => {
     setSelectedRange(null);
@@ -1426,7 +1464,7 @@ function RenderedMarkdownSurface({
           getOptimisticProjectFileQueryData(environmentId, cwd, relativePath)?.contents ?? contents;
         const nextContents = setMarkdownTaskChecked(currentContents, markerOffset, checked);
         if (nextContents === currentContents) return;
-        setProjectFileQueryData(environmentId, cwd, relativePath, nextContents);
+        setProjectFileQueryData(environmentId, cwd, relativePath, nextContents, currentContents);
         changeFileSaveSession(saveTarget, nextContents);
       };
 
@@ -1811,6 +1849,20 @@ function FilePreviewPanelContent({
         )
       : NO_FILE_REVISION_ATOM,
   );
+  const followedContents = file.data && !file.data.truncated ? file.data.contents : null;
+  const followsFile =
+    canReadFiles &&
+    attachment === undefined &&
+    !isMedia &&
+    !isPdf &&
+    !isDocument &&
+    !selectedFilePending &&
+    (followedContents !== null || file.readError?.failure === "operation_failed");
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- follows the file on the host's disk while this panel shows it
+  useEffect(() => {
+    if (!followsFile || relativePath === null) return;
+    return followProjectFile(environmentId, cwd, relativePath, followedContents);
+  }, [followsFile, environmentId, cwd, relativePath, followedContents]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the breadcrumb DOM so the deepest and current crumbs are in view after commit and when it narrows
   useEffect(() => {
@@ -2026,6 +2078,9 @@ function FilePreviewPanelContent({
         <div className="shrink-0 border-b px-3 py-1.5 text-2xs text-muted-foreground">
           <T>Read-only connection. Unsaved edits are kept until write access returns.</T>
         </div>
+      ) : null}
+      {relativePath && attachment === undefined ? (
+        <FileSaveConflictNotice target={{ environmentId, cwd, relativePath }} />
       ) : null}
       {previewPath &&
       attachment === undefined &&

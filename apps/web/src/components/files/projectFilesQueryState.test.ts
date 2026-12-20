@@ -21,6 +21,7 @@ import {
   clearProjectFileQueryData,
   confirmProjectFileQueryData,
   getOptimisticProjectFileQueryData,
+  getUnsavedProjectFileBases,
   resolveProjectFileQueryData,
   setProjectFileQueryData,
 } from "./projectFilesQueryState";
@@ -51,8 +52,9 @@ describe("project files queries", () => {
       byteLength: 20,
       truncated: false,
     } satisfies ProjectReadFileResult;
-    setProjectFileQueryData(environmentId, "/repo", "convex.json", '{"nodeVersion":"220"}');
-    setProjectFileQueryData(environmentId, "/repo", "convex.json", '{"nodeVersion":"22"}');
+    setProjectFileQueryData(environmentId, "/repo", "convex.json", '{"nodeVersion":"220"}', "{}");
+    setProjectFileQueryData(environmentId, "/repo", "convex.json", '{"nodeVersion":"22"}', "late");
+    expect(getUnsavedProjectFileBases(environmentId, "/repo", "convex.json")).toEqual(["{}"]);
 
     expect(getOptimisticProjectFileQueryData(environmentId, "/repo", "convex.json")?.contents).toBe(
       '{"nodeVersion":"22"}',
@@ -61,6 +63,10 @@ describe("project files queries", () => {
     expect(
       confirmProjectFileQueryData(environmentId, "/repo", "convex.json", '{"nodeVersion":"220"}'),
     ).toBe(false);
+    // The newer draft now builds on what that write left on disk.
+    expect(getUnsavedProjectFileBases(environmentId, "/repo", "convex.json")).toEqual([
+      '{"nodeVersion":"220"}',
+    ]);
 
     expect(resolveProjectFileQueryData(environmentId, "/repo", "convex.json", initial)).toEqual({
       relativePath: "convex.json",

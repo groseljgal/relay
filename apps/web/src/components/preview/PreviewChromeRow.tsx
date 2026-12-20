@@ -48,6 +48,7 @@ interface Props {
   pickActive?: boolean | undefined;
   pickDisabled?: boolean | undefined;
   pickDisabledReason?: string | undefined;
+  sizeSwitch?: ReactNode;
   trailingActions?: ReactNode;
   leadingActions?: ReactNode;
 }
@@ -78,6 +79,7 @@ export function PreviewChromeRow({
   pickActive,
   pickDisabled,
   pickDisabledReason,
+  sizeSwitch,
   trailingActions,
   leadingActions,
 }: Props) {
@@ -225,6 +227,7 @@ export function PreviewChromeRow({
           ) : null}
         </InputGroup>
 
+        {sizeSwitch}
         {onPickElement ? (
           <SharedTooltipTrigger
             render={

@@ -1,11 +1,18 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { AuthFilesystemWriteScope, type EnvironmentId } from "@t3tools/contracts";
+import {
+  AuthFilesystemWriteScope,
+  type EnvironmentId,
+  ProjectWriteFileError,
+} from "@t3tools/contracts";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
+  isAtomCommandOutcomeUnknown,
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
+import * as Schema from "effect/Schema";
+import { Atom } from "effect/reactivity";
 import { getMessages, msg } from "gt-react";
 import { useEffect } from "react";
 
@@ -15,9 +22,14 @@ import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { projectEnvironment } from "~/state/projects";
 import { environmentSession, readEnvironmentScope, sessionHasScope } from "~/state/session";
 
+import { fileContentSha256 } from "./fileContentRevision";
 import { FileSaveCoordinator } from "./fileSaveCoordinator";
 import {
+  addUnsavedProjectFileBase,
+  clearProjectFileQueryData,
   confirmProjectFileQueryData,
+  getProjectFileQueryAtom,
+  getUnsavedProjectFileBases,
   getUnsavedProjectFileQueryData,
 } from "./projectFilesQueryState";
 
@@ -34,10 +46,18 @@ export interface FileSaveSessionDeps {
   readonly canPersist: (target: FileSaveTarget) => boolean;
   /** Calls `onWritable` each time the target environment regains write access. */
   readonly subscribeWritable: (target: FileSaveTarget, onWritable: () => void) => () => void;
+  /** `overwrite` replaces whatever is on disk; otherwise a file changed there refuses the write. */
   readonly persist: (
     target: FileSaveTarget,
     contents: string,
+    overwrite: boolean,
   ) => Promise<AtomCommandResult<unknown, unknown>>;
+  /** Whether the write was refused because the file changed on disk. */
+  readonly isConflict: (result: AtomCommandResult<unknown, unknown>) => boolean;
+  /** Reports that the file waits for `resolveConflict`, or no longer does. */
+  readonly onConflictChange: (target: FileSaveTarget, conflicted: boolean) => void;
+  /** Drops the unsaved draft in favor of the version on disk. */
+  readonly discardUnsaved: (target: FileSaveTarget) => void;
   readonly confirm: (target: FileSaveTarget, contents: string) => boolean;
   /**
    * Shows a failed write until the user or a timeout dismisses it, then calls `onDismissed`.
@@ -59,6 +79,10 @@ interface FileSaveSession {
   leases: number;
   /** The last release flushed, and the session stays open until that settles. */
   flushingOnRelease: boolean;
+  /** The file changed on disk under the draft; nothing is written until the user chooses a version. */
+  conflicted: boolean;
+  /** Set only while the write the user chose to force starts. */
+  overwrite: boolean;
 }
 
 /**
@@ -78,26 +102,37 @@ export function createFileSaveSessions(deps: FileSaveSessionDeps) {
     if (unsaved !== null) coordinator.change(unsaved);
   };
 
+  const setConflicted = (target: FileSaveTarget, session: FileSaveSession, conflicted: boolean) => {
+    session.conflicted = conflicted;
+    deps.onConflictChange(target, conflicted);
+  };
+
   const create = (key: string, target: FileSaveTarget): FileSaveSession => {
     const listeners = new Map<FilePendingListener, number>();
     const coordinator: FileSaveCoordinator = new FileSaveCoordinator({
       debounceMs: deps.debounceMs,
-      canPersist: () => deps.canPersist(target),
+      canPersist: () => !session.conflicted && deps.canPersist(target),
       // The last surface's listeners outlive it: a flush that settles after
       // the session is released still has to clear the pending marker.
       onPendingChange: (pending) => {
         for (const listener of listeners.keys()) listener(target.relativePath, pending);
       },
-      persist: (contents) => deps.persist(target, contents),
+      persist: (contents) => deps.persist(target, contents, session.overwrite),
       // A successful write means the file saves again, so an earlier failure is outdated.
       onConfirmed: (contents) => {
         const dismissFailure = visibleFailures.get(key);
         visibleFailures.delete(key);
         dismissFailure?.();
+        setConflicted(target, session, false);
         return deps.confirm(target, contents);
       },
       // One visible error per file: a draft that keeps failing while the user types does not stack errors.
       onFailed: (result) => {
+        if (deps.isConflict(result)) {
+          setConflicted(target, session, true);
+          // With the file closed nobody sees the choice, so the failed save is reported as usual.
+          if (session.leases > 0) return;
+        }
         if (visibleFailures.has(key)) return;
         const dismiss = deps.reportFailure(target, result, () => {
           if (visibleFailures.get(key) === dismiss) visibleFailures.delete(key);
@@ -123,6 +158,8 @@ export function createFileSaveSessions(deps: FileSaveSessionDeps) {
       unsubscribeWritable,
       leases: 0,
       flushingOnRelease: false,
+      conflicted: false,
+      overwrite: false,
     };
     return session;
   };
@@ -163,12 +200,42 @@ export function createFileSaveSessions(deps: FileSaveSessionDeps) {
       const session = sessions.get(fileSaveKey(target));
       if (session && session.leases > 0) session.coordinator.change(contents);
     },
+    resolveConflict(target: FileSaveTarget, keep: "disk" | "draft"): void {
+      const session = sessions.get(fileSaveKey(target));
+      if (!session) return;
+      setConflicted(target, session, false);
+      if (keep === "disk") {
+        deps.discardUnsaved(target);
+        session.coordinator.discard();
+        return;
+      }
+      // Only this write is forced: the user has not seen a version that lands after it.
+      session.overwrite = true;
+      session.coordinator.flush();
+      session.overwrite = false;
+    },
   };
 }
 
 function fileSaveKey({ environmentId, cwd, relativePath }: FileSaveTarget): string {
   return `${environmentId}\u0000${cwd}\u0000${relativePath}`;
 }
+
+const conflictAtoms = Atom.family((_key: string) => Atom.make(false));
+
+/** Whether the file changed on disk under unsaved edits, so the user has to choose a version. */
+export const fileSaveConflictAtom = (target: FileSaveTarget) => conflictAtoms(fileSaveKey(target));
+
+const isProjectWriteFileError = Schema.is(ProjectWriteFileError);
+
+function isFileChangedOnDisk(result: AtomCommandResult<unknown, unknown>): boolean {
+  if (result._tag === "Success") return false;
+  const error = squashAtomCommandFailure(result);
+  return isProjectWriteFileError(error) && error.failure === "changed_on_disk";
+}
+
+const refreshFromDisk = ({ environmentId, cwd, relativePath }: FileSaveTarget) =>
+  appAtomRegistry.refresh(getProjectFileQueryAtom(environmentId, cwd, relativePath));
 
 const fileSaveSessions = createFileSaveSessions({
   debounceMs: 500,
@@ -186,11 +253,40 @@ const fileSaveSessions = createFileSaveSessions({
       writable = next;
     });
   },
-  persist: ({ environmentId, cwd, relativePath }, contents) =>
-    runAtomCommand(appAtomRegistry, projectEnvironment.writeFile, {
-      environmentId,
-      input: { cwd, relativePath, contents },
-    }),
+  persist: async ({ environmentId, cwd, relativePath }, contents, overwrite) => {
+    const write = (base: string | undefined) =>
+      runAtomCommand(appAtomRegistry, projectEnvironment.writeFile, {
+        environmentId,
+        input: {
+          cwd,
+          relativePath,
+          contents,
+          ...(base === undefined ? {} : { baseSha256: fileContentSha256(base) }),
+        },
+      });
+    const [base, ...lostWrites] = overwrite
+      ? []
+      : getUnsavedProjectFileBases(environmentId, cwd, relativePath);
+    let result = await write(base);
+    for (const lostWrite of lostWrites) {
+      if (!isFileChangedOnDisk(result)) break;
+      result = await write(lostWrite);
+    }
+    if (isAtomCommandOutcomeUnknown(result)) {
+      addUnsavedProjectFileBase(environmentId, cwd, relativePath, contents);
+    }
+    return result;
+  },
+  isConflict: isFileChangedOnDisk,
+  onConflictChange: (target, conflicted) => {
+    appAtomRegistry.set(fileSaveConflictAtom(target), conflicted);
+    // Reads the other version now, so choosing it shows it at once.
+    if (conflicted) refreshFromDisk(target);
+  },
+  discardUnsaved: (target) => {
+    clearProjectFileQueryData(target.environmentId, target.cwd, target.relativePath);
+    refreshFromDisk(target);
+  },
   confirm: ({ environmentId, cwd, relativePath }, contents) =>
     confirmProjectFileQueryData(environmentId, cwd, relativePath, contents),
   reportFailure: (_target, result, onDismissed) => {
@@ -233,4 +329,8 @@ export function useFileSaveSession(
 
 export function changeFileSaveSession(target: FileSaveTarget, contents: string): void {
   fileSaveSessions.change(target, contents);
+}
+
+export function resolveFileSaveConflict(target: FileSaveTarget, keep: "disk" | "draft"): void {
+  fileSaveSessions.resolveConflict(target, keep);
 }

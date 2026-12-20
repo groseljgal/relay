@@ -128,3 +128,55 @@ export type ReviewDiffPreviewResult = typeof ReviewDiffPreviewResult.Type;
 
 export const ReviewDiffPreviewError = Schema.Union([VcsError, GitCommandError]);
 export type ReviewDiffPreviewError = typeof ReviewDiffPreviewError.Type;
+
+/** A hunk of the working-tree diff as the caller saw it; lines carry no prefix or line ending. */
+export const ReviewRevertHunk = Schema.Struct({
+  oldStart: Schema.Int,
+  oldCount: Schema.Int,
+  newStart: Schema.Int,
+  newCount: Schema.Int,
+  removed: Schema.Array(Schema.String),
+  added: Schema.Array(Schema.String),
+  ignoreWhitespace: Schema.optionalKey(Schema.Boolean),
+});
+export type ReviewRevertHunk = typeof ReviewRevertHunk.Type;
+
+export const ReviewRevertChangeInput = Schema.Struct({
+  cwd: NonBlankString,
+  path: Schema.NonEmptyString,
+  previousPath: Schema.NullOr(Schema.NonEmptyString),
+  /** Left out, the whole file goes back to HEAD. */
+  hunk: Schema.optionalKey(ReviewRevertHunk),
+});
+export type ReviewRevertChangeInput = typeof ReviewRevertChangeInput.Type;
+
+export const ReviewRevertChangeResult = Schema.Struct({ undoToken: TrimmedNonEmptyString });
+export type ReviewRevertChangeResult = typeof ReviewRevertChangeResult.Type;
+
+export const ReviewUndoRevertInput = Schema.Struct({
+  cwd: NonBlankString,
+  undoToken: TrimmedNonEmptyString,
+});
+export type ReviewUndoRevertInput = typeof ReviewUndoRevertInput.Type;
+
+const REVIEW_REVERT_REFUSALS = {
+  changed: "The file has changed since. Nothing was changed.",
+  unsupported: "This change cannot be reverted here. Nothing was changed.",
+  expired: "This revert can no longer be undone.",
+} as const;
+
+/** The working tree is as it was before the call. */
+export class ReviewRevertRefusedError extends Schema.TaggedError<ReviewRevertRefusedError>()(
+  "ReviewRevertRefusedError",
+  {
+    cwd: Schema.String,
+    reason: Schema.Literals(["changed", "unsupported", "expired"]),
+  },
+) {
+  override get message(): string {
+    return REVIEW_REVERT_REFUSALS[this.reason];
+  }
+}
+
+export const ReviewRevertError = Schema.Union([ReviewDiffPreviewError, ReviewRevertRefusedError]);
+export type ReviewRevertError = typeof ReviewRevertError.Type;

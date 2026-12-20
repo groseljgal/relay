@@ -198,6 +198,10 @@ import {
   ReviewDiffPreviewError,
   ReviewDiffPreviewInput,
   ReviewDiffPreviewResult,
+  ReviewRevertChangeInput,
+  ReviewRevertChangeResult,
+  ReviewRevertError,
+  ReviewUndoRevertInput,
 } from "./review.ts";
 import { KeybindingsConfigError } from "./keybindings.ts";
 import { OrchestrationSearchThreadsError } from "./threadSearch.ts";
@@ -613,6 +617,8 @@ export const WS_METHODS = {
   reviewGetBranchCommits: "review.getBranchCommits",
   reviewGetDiffPreview: "review.getDiffPreview",
   reviewGetDiffFileContents: "review.getDiffFileContents",
+  reviewRevertChange: "review.revertChange",
+  reviewUndoRevert: "review.undoRevert",
 
   terminalOpen: "terminal.open",
   terminalAttach: "terminal.attach",
@@ -2179,6 +2185,17 @@ const WsReviewGetDiffFileContentsRpc = Rpc.make(WS_METHODS.reviewGetDiffFileCont
   error: Schema.Union([ReviewDiffPreviewError, EnvironmentAuthorizationError]),
 });
 
+const WsReviewRevertChangeRpc = Rpc.make(WS_METHODS.reviewRevertChange, {
+  payload: ReviewRevertChangeInput,
+  success: ReviewRevertChangeResult,
+  error: Schema.Union([ReviewRevertError, EnvironmentAuthorizationError]),
+});
+
+const WsReviewUndoRevertRpc = Rpc.make(WS_METHODS.reviewUndoRevert, {
+  payload: ReviewUndoRevertInput,
+  error: Schema.Union([ReviewRevertError, EnvironmentAuthorizationError]),
+});
+
 const WsTerminalOpenRpc = Rpc.make(WS_METHODS.terminalOpen, {
   payload: TerminalOpenInput,
   success: TerminalSessionSnapshot,
@@ -2994,6 +3011,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsReviewGetBranchCommitsRpc,
   WsReviewGetDiffPreviewRpc,
   WsReviewGetDiffFileContentsRpc,
+  WsReviewRevertChangeRpc,
+  WsReviewUndoRevertRpc,
   WsTerminalOpenRpc,
   WsTerminalAttachRpc,
   WsTerminalObserveRpc,

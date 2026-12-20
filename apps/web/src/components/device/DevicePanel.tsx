@@ -298,9 +298,11 @@ export function DevicePanel(props: {
               />
             ))}
           </div>
-          <DeviceHostUpdates state={state} environmentId={environmentId} />
+          {loading && state.hostStatus !== "failed" ? null : (
+            <DeviceHostUpdates state={state} environmentId={environmentId} />
+          )}
           {bootingDevices.length > 0 ? (
-            <div role="status" className="border-b px-3 py-2 text-xs text-muted-foreground">
+            <div role="status" className="px-3 py-2 text-xs text-muted-foreground">
               <T>
                 Starting <Var>{bootingDevices.map((device) => device.name).join(", ")}</Var>… This
                 can take a minute.
@@ -398,9 +400,9 @@ export function DevicePanel(props: {
                           {group.devices.map((device) => (
                             <div
                               key={deviceKey(device)}
-                              className="flex items-center gap-3 px-3 py-3"
+                              className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-accent/60"
                             >
-                              <span className="grid size-8 shrink-0 place-items-center rounded-md border border-border/60">
+                              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent">
                                 <Smartphone className="size-4" />
                               </span>
                               <div className="flex min-w-0 flex-1 flex-col">
@@ -521,7 +523,7 @@ function DeviceNotice(props: { readonly onDismiss: () => void; readonly children
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 border-b bg-destructive/5 px-3 py-2 text-xs text-destructive"
+      className="flex items-start gap-2 bg-destructive/5 px-3 py-2 text-xs text-destructive"
     >
       <CircleAlert className="mt-1 size-3.5 shrink-0" />
       <div
@@ -562,7 +564,7 @@ function DeviceDiscoveryWarning(props: {
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b px-3 py-1 text-xs text-muted-foreground"
+      className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1 text-xs text-muted-foreground"
     >
       <span className="flex min-w-0 flex-1 basis-56 items-start gap-2">
         <CircleAlert className="mt-px size-3.5 shrink-0 text-warning-foreground" />

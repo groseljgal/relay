@@ -346,10 +346,12 @@ export function reorderProjects(
 ): UiState {
   const dragged = groups[from];
   if (from === to || !dragged || !groups[to]) return state;
-  const members = groups
-    .toSpliced(from, 1)
-    .toSpliced(to, 0, dragged)
-    .flatMap((group) => group.memberProjects);
+  return orderProjects(state, groups.toSpliced(from, 1).toSpliced(to, 0, dragged));
+}
+
+/** Keeps `groups` in the order given. */
+export function orderProjects(state: UiState, groups: readonly ProjectOrderGroup[]): UiState {
+  const members = groups.flatMap((group) => group.memberProjects);
   const ordered = members.map((member) => member.physicalProjectKey);
   // Upgrade only paths we can resolve. Offline projects keep their saved slots.
   const byPath = new Map(
@@ -373,6 +375,7 @@ interface UiStateStore extends UiState {
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
   reorderProjects: (groups: readonly ProjectOrderGroup[], from: number, to: number) => void;
+  orderProjects: (groups: readonly ProjectOrderGroup[]) => void;
 }
 
 // Keep only the latest local edit per key until a successful write. Other tabs
@@ -430,6 +433,7 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
   setProjectExpanded: (projectIds, expanded) =>
     set((state) => setProjectExpanded(state, projectIds, expanded)),
   reorderProjects: (groups, from, to) => set((state) => reorderProjects(state, groups, from, to)),
+  orderProjects: (groups) => set((state) => orderProjects(state, groups)),
 }));
 
 useUiStateStore.subscribe((state, previous) => {

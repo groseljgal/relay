@@ -236,7 +236,7 @@ export function SitesPage({
                   }
                 >
                   <PencilIcon aria-hidden />
-                  {gt`Change address`}
+                  {gt`Edit name and address`}
                 </MenuItem>
               </MenuPopup>
             </Menu>

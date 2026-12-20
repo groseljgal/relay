@@ -36,6 +36,29 @@ const SELECT_ITEMS = [
   ...PREVIEW_VIEWPORT_PRESETS.map((preset) => ({ value: preset.id, label: preset.label })),
 ];
 
+/** The devices worth a click. Agents can still ask for any preset by name. */
+const DEVICE_GROUPS = [
+  {
+    label: msg({ context: "group of device sizes" })`Phones`,
+    ids: [
+      "iphone-17-pro",
+      "iphone-17-pro-max",
+      "iphone-air",
+      "iphone-se",
+      "pixel-7",
+      "samsung-galaxy-s20-ultra",
+    ],
+  },
+  {
+    label: msg({ context: "group of device sizes" })`Tablets`,
+    ids: ["ipad-mini", "ipad-air", "ipad-pro"],
+  },
+] as const;
+
+/** Tailwind's breakpoints, where a layout built with it changes. */
+const BREAKPOINTS = { sm: 640, md: 768, lg: 1024, xl: 1280, "2xl": 1536 } as const;
+const isBreakpoint = (value: string): value is keyof typeof BREAKPOINTS => value in BREAKPOINTS;
+
 interface Props {
   readonly setting: Exclude<PreviewViewportSetting, { readonly _tag: "fill" }>;
   readonly width: number;
@@ -148,6 +171,10 @@ export function BrowserDeviceToolbar({
       apply({ _tag: "freeform", width: setting.width, height: setting.height });
       return;
     }
+    if (isBreakpoint(value)) {
+      apply({ _tag: "freeform", width: BREAKPOINTS[value], height: setting.height }, null);
+      return;
+    }
     const preset = PREVIEW_VIEWPORT_PRESETS.find((candidate) => candidate.id === value);
     if (!preset) return;
     apply(
@@ -174,7 +201,7 @@ export function BrowserDeviceToolbar({
 
   return (
     <div
-      className="sticky left-0 top-0 z-50 flex items-center gap-0.5 overflow-x-auto border-b border-border/70 bg-background/95 px-1.5 shadow-xs backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="sticky left-0 top-0 z-50 flex items-center gap-0.5 overflow-x-auto bg-background px-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       style={{ width, height: BROWSER_DEVICE_TOOLBAR_HEIGHT }}
       role="toolbar"
       aria-label={gt`Browser device toolbar`}
@@ -216,17 +243,32 @@ export function BrowserDeviceToolbar({
         </SelectTrigger>
         <SelectPopup align="start" alignItemWithTrigger={false}>
           <SelectItem value={RESPONSIVE_VALUE}>{m(SELECT_ITEMS[0]!.label)}</SelectItem>
+          {DEVICE_GROUPS.map((group) => (
+            <SelectGroup key={group.ids[0]}>
+              <SelectGroupLabel>{m(group.label)}</SelectGroupLabel>
+              {PREVIEW_VIEWPORT_PRESETS.filter(({ id }) =>
+                (group.ids as readonly string[]).includes(id),
+              ).map((preset) => (
+                <SelectItem key={preset.id} value={preset.id}>
+                  <span className="flex w-full items-center justify-between gap-5">
+                    <span>{preset.label}</span>
+                    <span className="text-xs tabular-nums text-muted-foreground">
+                      {preset.detail}
+                    </span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ))}
           <SelectGroup>
             <SelectGroupLabel>
-              <T context="group of standard device sizes">Standard</T>
+              <T>Breakpoints</T>
             </SelectGroupLabel>
-            {PREVIEW_VIEWPORT_PRESETS.map((preset) => (
-              <SelectItem key={preset.id} value={preset.id}>
+            {Object.entries(BREAKPOINTS).map(([name, breakpoint]) => (
+              <SelectItem key={name} value={name}>
                 <span className="flex w-full items-center justify-between gap-5">
-                  <span>{preset.label}</span>
-                  <span className="text-xs tabular-nums text-muted-foreground">
-                    {preset.detail}
-                  </span>
+                  <span>{name}</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">{breakpoint}</span>
                 </span>
               </SelectItem>
             ))}
@@ -310,7 +352,7 @@ export function BrowserDeviceToolbar({
       >
         <ScreenRotationIcon />
       </Button>
-      <span className="sticky right-0 ml-auto flex bg-background/95">
+      <span className="sticky right-0 ml-auto flex bg-background">
         <Button
           variant="ghost"
           size="icon-xs"

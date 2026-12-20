@@ -16,6 +16,7 @@ import { useThreadPreviewState } from "~/previewStateStore";
 import { useClientSettingsHydrated } from "~/hooks/useSettings";
 import { useViewportSize } from "~/hooks/useViewportSize";
 import { cn } from "~/lib/utils";
+import { DeviceIsland, DeviceShell } from "~/components/device/DeviceBody";
 
 import {
   browserSurfaceElementId,
@@ -36,7 +37,9 @@ import { lockedViewportAspectRatio } from "./browserDeviceToolbarState";
 import { BrowserViewportResizeHandles } from "./BrowserViewportResizeHandles";
 import { acquireDesktopTab, type AcquiredDesktopTab, withDesktopTab } from "./desktopTabLifetime";
 import { resolveHostedBrowserWebviewWrapperStyle } from "./hostedBrowserWebviewStyle";
+import { previewPhone } from "./previewPhone";
 import { usePreviewWebviewConfig } from "./previewWebviewConfigState";
+import { usePageTopColor } from "./usePageTopColor";
 import { useBrowserLayoutZoomFactor } from "./useBrowserLayoutZoomFactor";
 import { useBrowserViewportResize } from "./useBrowserViewportResize";
 import {
@@ -293,6 +296,9 @@ export function HostedBrowserWebview(props: {
       ? resolveBrowserViewportLayout(lastRect, fittedSourceViewport, layoutZoomFactor)
       : viewportLayout;
 
+  const phone = deviceToolbarVisible ? previewPhone(effectiveViewport) : null;
+  const pageTopColor = usePageTopColor(webviewRef, phone !== null, webviewGeneration);
+
   const syncContentPresentation = () => {
     const wrapper = wrapperRef.current;
     // The hidden fallback reads content back, so a viewer-sized layout would outlive the viewer.
@@ -398,6 +404,16 @@ export function HostedBrowserWebview(props: {
     hiddenSize: { width: hiddenWidth, height: hiddenHeight },
   });
 
+  const phoneProps = phone && {
+    body: phone.body,
+    rotation: phone.rotation,
+    shortSide: Math.min(layout.viewportWidth, layout.viewportHeight),
+    longSide: Math.max(layout.viewportWidth, layout.viewportHeight),
+  };
+  // The page meets the status bar with a straight edge and the phone's end with its corners.
+  const pageCorner = phone ? phone.body.corner * layoutZoomFactor : 0;
+  const pageTop = phone?.body.statusBar ? 0 : pageCorner;
+
   return (
     <div
       ref={wrapperRef}
@@ -432,6 +448,7 @@ export function HostedBrowserWebview(props: {
             transformStyle: viewportTransform && fullDetail ? "preserve-3d" : undefined,
           }}
         >
+          {phoneProps ? <DeviceShell {...phoneProps} statusBarColor={pageTopColor} /> : null}
           <webview
             ref={setWebviewRef}
             // Electron needs allowpopups at attachment. React drops boolean values for unknown attributes.
@@ -461,17 +478,23 @@ export function HostedBrowserWebview(props: {
             aria-hidden={active ? undefined : true}
             className={cn(
               "absolute top-0 left-0 flex overflow-hidden bg-white",
-              active && !layout.fillsPanel && "ring-1 ring-border/70 shadow-sm",
+              active && !layout.fillsPanel && !phone && "ring-1 ring-border/70 shadow-sm",
             )}
             style={{
               width: layout.viewportWidth / layout.viewportScale,
               height: layout.viewportHeight / layout.viewportScale,
               transform: viewportTransform,
               transformOrigin: "top left",
+              borderRadius: phone
+                ? phone.rotation === 0
+                  ? `${pageTop}px ${pageTop}px ${pageCorner}px ${pageCorner}px`
+                  : `${pageTop}px ${pageCorner}px ${pageCorner}px ${pageTop}px`
+                : undefined,
             }}
           />
+          {phoneProps ? <DeviceIsland {...phoneProps} /> : null}
         </div>
-        {active && effectiveViewport._tag !== "fill" && !fittedSourceViewport ? (
+        {active && effectiveViewport._tag !== "fill" && !fittedSourceViewport && !phone ? (
           <>
             <BrowserViewportResizeHandles
               layout={layout}

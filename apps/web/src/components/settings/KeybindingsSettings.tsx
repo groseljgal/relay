@@ -59,7 +59,7 @@ import { Skeleton } from "../ui/skeleton";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "../ui/input-group";
-import { Kbd, KbdGroup } from "../ui/kbd";
+import { Kbd } from "../ui/kbd";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import {
@@ -112,13 +112,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 
 function KeybindingPill({ shortcut }: { shortcut: KeybindingShortcut }) {
   const parts = formatShortcutKeyParts(shortcut);
-  return (
-    <KbdGroup>
-      {parts.map((part, index) => (
-        <Kbd key={index === parts.length - 1 ? "key" : part}>{part}</Kbd>
-      ))}
-    </KbdGroup>
-  );
+  return <Kbd>{parts.join(parts.some((part) => /[⌘⇧⌥⌃]/.test(part)) ? "" : "+")}</Kbd>;
 }
 
 function KeybindingsSearchInput({

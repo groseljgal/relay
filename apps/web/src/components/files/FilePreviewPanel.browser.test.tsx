@@ -4,7 +4,9 @@ import {
   ThreadId,
   ProjectReadFileError,
   type ProjectReadFileResult,
+  ProjectWriteFileError,
 } from "@t3tools/contracts";
+import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { StrictMode, useSyncExternalStore, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -19,6 +21,7 @@ const state = vi.hoisted(() => ({
   readError: null as ProjectReadFileError | null,
   fileRefresh: vi.fn(),
   optimistic: null as ProjectReadFileResult | null,
+  draftBases: [] as string[],
   optimisticListeners: new Set<() => void>(),
   writeFile: vi.fn(),
   assetUrl: { _tag: "Loading" } as import("~/assets/assetUrls").AssetUrlState,
@@ -190,14 +193,21 @@ vi.mock(import("./projectFilesQueryState"), async (original) => ({
     _cwd: string,
     relativePath: string,
     contents: string,
+    baseContents: string,
   ) => {
+    state.draftBases.push(baseContents);
     state.optimistic = { relativePath, contents, truncated: false, byteLength: contents.length };
+    for (const listener of state.optimisticListeners) listener();
+  },
+  clearProjectFileQueryData: () => {
+    state.optimistic = null;
     for (const listener of state.optimisticListeners) listener();
   },
   confirmProjectFileQueryData: () => true,
 }));
 
 import { __resetClientSettingsPersistenceForTests } from "~/hooks/useSettings";
+import { AppAtomRegistryProvider } from "~/rpc/atomRegistry";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { shouldTypeToFocusComposer } from "~/components/chat/composerFocusRedirect";
 import FilePreviewPanel from "./FilePreviewPanel";
@@ -213,6 +223,7 @@ function setup() {
   state.readError = null;
   state.fileRefresh.mockReset();
   state.optimistic = null;
+  state.draftBases = [];
   state.assetUrl = { _tag: "Loading" };
   state.assetUrlForRevision = null;
   state.assetResources = [];
@@ -411,6 +422,110 @@ describe("source file focus", () => {
     await vi.waitFor(() =>
       expect(state.optimistic?.contents).toBe("const server = 2;\r\nconst port = 3;\n"),
     );
+  });
+
+  it("keeps the caret and the scroll when another program changes the file", async () => {
+    using _settings = setup();
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    using _style = { [Symbol.dispose]: () => style.remove() };
+    await preloadHighlighter({ themes: Object.values(DEFAULT_THEMES), langs: ["typescript"] });
+    const lines = Array.from({ length: 400 }, (_, index) => `const line${index} = ${index};`);
+    const file = (contents: string) => {
+      state.file = {
+        relativePath: "server.ts",
+        contents,
+        byteLength: contents.length,
+        truncated: false,
+      };
+      return (
+        <div style={{ height: 400, display: "flex", flexDirection: "column" }}>
+          {filePreview("server.ts")}
+        </div>
+      );
+    };
+    const editor = () =>
+      [...document.querySelectorAll("*")]
+        .map((element) => element.shadowRoot?.querySelector<HTMLElement>("[data-content]"))
+        .find((content) => content != null);
+    const scroller = () => document.querySelector<HTMLElement>(".file-preview-virtualizer")!;
+
+    await using screen = await render(file(lines.join("\n")));
+    await vi.waitFor(() => expect(editor()?.getAttribute("contenteditable")).toBe("true"));
+    await userEvent.click(editor()!.querySelector('[data-line="3"]')!);
+    await userEvent.keyboard("{Home}");
+    scroller().scrollTop = 3000;
+    await vi.waitFor(() => expect(editor()?.querySelector('[data-line="160"]')).not.toBeNull());
+
+    const changed = lines.with(0, "const first = true;").with(300, "const later = true;");
+    await screen.rerender(file(["// added", ...changed].join("\n")));
+    await vi.waitFor(() => expect(editor()?.textContent).toContain("const line160"));
+    expect(Math.abs(scroller().scrollTop - 3000)).toBeLessThanOrEqual(40);
+    expect(state.optimistic).toBeNull();
+
+    await userEvent.keyboard("x");
+    await vi.waitFor(() => expect(state.optimistic).not.toBeNull());
+    expect(state.optimistic?.contents).toBe(
+      ["// added", ...changed.with(2, "xconst line2 = 2;")].join("\n"),
+    );
+    expect(state.draftBases).toEqual([["// added", ...changed].join("\n")]);
+  });
+
+  it("keeps unsaved text under a refused save until the user picks a version", async () => {
+    using _settings = setup();
+    await preloadHighlighter({ themes: Object.values(DEFAULT_THEMES), langs: ["typescript"] });
+    const refusal = AsyncResult.failure(
+      Cause.fail(
+        new ProjectWriteFileError({
+          cwd: "/workspace",
+          relativePath: "server.ts",
+          failure: "changed_on_disk",
+        }),
+      ),
+    );
+    const file = (contents: string) => {
+      state.file = {
+        relativePath: "server.ts",
+        contents,
+        byteLength: contents.length,
+        truncated: false,
+      };
+      // The notice reads the registry the save session writes.
+      return <AppAtomRegistryProvider>{filePreview("server.ts")}</AppAtomRegistryProvider>;
+    };
+    const editor = () =>
+      [...document.querySelectorAll("*")]
+        .map((element) => element.shadowRoot?.querySelector<HTMLElement>("[data-content]"))
+        .find((content) => content != null);
+    const written = () => state.writeFile.mock.calls.map(([request]) => request.input.contents);
+
+    await using screen = await render(file("const server = 1;\n"));
+    await vi.waitFor(() => expect(editor()?.getAttribute("contenteditable")).toBe("true"));
+    await userEvent.click(editor()!);
+    await userEvent.keyboard(
+      isMacPlatform(navigator.platform) ? "{Meta>}{ArrowUp}{/Meta}" : "{Control>}{Home}{/Control}",
+    );
+    state.writeFile.mockResolvedValueOnce(refusal);
+    await userEvent.keyboard("x");
+    const keepMine = screen.getByRole("button", { name: "Keep mine" });
+    await expect.element(keepMine).toBeVisible();
+    await screen.rerender(file("const outside = 2;\n"));
+    expect(editor()?.textContent).toContain("xconst server");
+    expect(written()).toEqual(["xconst server = 1;\n"]);
+
+    await userEvent.click(keepMine);
+    await vi.waitFor(() => expect(written()).toHaveLength(2));
+    expect(written()[1]).toBe("xconst server = 1;\n");
+    await expect.element(keepMine).not.toBeInTheDocument();
+
+    await userEvent.click(editor()!);
+    state.writeFile.mockResolvedValueOnce(refusal);
+    await userEvent.keyboard("y");
+    await userEvent.click(screen.getByRole("button", { name: "Load from disk" }));
+    await vi.waitFor(() => expect(editor()?.textContent).toContain("const outside = 2"));
+    expect(editor()?.textContent).not.toContain("server");
+    expect(written()).toHaveLength(3);
   });
 
   it("drops a comment draft whose line a reload from disk removed, so lines can be commented again", async () => {

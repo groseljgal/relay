@@ -2,8 +2,8 @@ export const SELECTION_MULTI_CLICK_INTERVAL_MS = 500;
 const SELECTION_SCROLL_SETTLE_MS = 150;
 const SELECTION_TOOLBAR_GAP = 6;
 const SELECTION_TOOLBAR_MARGIN = 8;
-// Where the cursor lands inside the toolbar: on its first action, past the border and padding.
-const RELEASE_INSET = { x: 16, y: 14 };
+// Within one line the cursor is as near to its top as to its bottom, and above reads better.
+const MIDDLE_OF_LINE = 12;
 
 export type SelectionPoint = { x: number; y: number };
 
@@ -19,10 +19,9 @@ export function resolveSelectionToolbarMaxWidth({ bounds, viewport }: SelectionT
 }
 
 /**
- * Places a selection toolbar with its first action under `release`, where a mouse drag let go.
- * Near the right edge it drops just below `release` instead, so a later action is never under the
- * cursor. Without `release` (keyboard, touch, multi-click, scroll restore) it sits above the
- * selection at `anchorLeft`, or below it. It stays inside `bounds` and the window.
+ * Places a selection toolbar clear of the selected text: beside the end of it where a mouse drag let
+ * go (`release`), or else above it at `anchorLeft`. It takes the other end when that one has no
+ * room, and stays inside `bounds` and the window.
  */
 export function resolveSelectionToolbarPosition(
   options: SelectionToolbarSpace & {
@@ -37,26 +36,15 @@ export function resolveSelectionToolbarPosition(
   const maxLeft = Math.min(bounds.right, viewport.width) - SELECTION_TOOLBAR_MARGIN - size.width;
   const minTop = Math.max(bounds.top, 0) + SELECTION_TOOLBAR_MARGIN;
   const maxTop = Math.min(bounds.bottom, viewport.height) - SELECTION_TOOLBAR_MARGIN - size.height;
-  const x = Math.max(
-    minLeft,
-    Math.min(release ? release.x - RELEASE_INSET.x : anchorLeft, maxLeft),
-  );
-  if (release) {
-    const onCursor = release.y - RELEASE_INSET.y;
-    if (release.x - RELEASE_INSET.x <= maxLeft && onCursor >= minTop && onCursor <= maxTop) {
-      return { x, y: onCursor };
-    }
-    const below = release.y + SELECTION_TOOLBAR_GAP;
-    const above = release.y - SELECTION_TOOLBAR_GAP - size.height;
-    // A drag can let go over the composer or above the timeline.
-    return { x, y: Math.max(minTop, Math.min(below <= maxTop ? below : above, maxTop)) };
-  }
   const above = Math.max(selection.top, bounds.top) - SELECTION_TOOLBAR_GAP - size.height;
   const below = Math.min(selection.bottom, bounds.bottom) + SELECTION_TOOLBAR_GAP;
+  const endedBelow =
+    release != null && release.y - selection.top > selection.bottom - release.y + MIDDLE_OF_LINE;
+  const ends = endedBelow ? [below, above] : [above, below];
   return {
-    x,
+    x: Math.max(minLeft, Math.min(release ? release.x - size.width / 2 : anchorLeft, maxLeft)),
     // A selection that fills the viewport leaves room on neither side, so the toolbar pins to its top.
-    y: above >= minTop ? above : below <= maxTop ? below : minTop,
+    y: ends.find((y) => y >= minTop && y <= maxTop) ?? minTop,
   };
 }
 

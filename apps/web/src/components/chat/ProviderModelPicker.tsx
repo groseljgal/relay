@@ -141,10 +141,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    */
   effortColumn?: ReactNode;
   footer?: ReactNode;
-  /** The composer's short menu: models, then these options of the chosen one. */
-  modelOptions?: ReactNode;
-  /** The chosen model's rarer options, folded away with the older models. */
-  modelExtras?: ReactNode;
+  /** The composer's short menu: the models, each agent's in a fold of its own. */
+  shortMenu?: boolean;
 }) {
   const composerFloatingLayerProps = useComposerMenuProps();
   const [uncontrolledIsMenuOpen, setUncontrolledIsMenuOpen] = useState(false);
@@ -172,7 +170,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   // Touch opens on the popup itself so the on-screen keyboard stays down until the search is tapped.
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
   const size = props.size ?? "sm";
-  const docked = props.effortColumn !== undefined || props.modelOptions !== undefined;
+  const docked = props.effortColumn !== undefined || props.shortMenu === true;
 
   const activeEntry =
     props.instanceEntries.find((entry) => entry.instanceId === props.activeInstanceId) ?? null;
@@ -510,7 +508,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         initialFocus={
           isCoarsePointer
             ? popupRef
-            : props.modelOptions === undefined
+            : !props.shortMenu
               ? searchInputRef
               : () =>
                   popupRef.current?.querySelector<HTMLElement>(
@@ -520,7 +518,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         align={props.popupAlign ?? "start"}
         // Docked, the popup opens above the composer and slides over it when that space is short,
         // so a short window gets its full height (Floating UI sizes to the viewport) instead of a sliver.
-        {...(props.modelOptions !== undefined
+        {...(props.shortMenu
           ? // It grows when "More" opens, so it keeps to the room above its button and scrolls there.
             { side: "top" as const, collisionAvoidance: { side: "none", align: "shift" } as const }
           : docked
@@ -533,7 +531,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         padding="none"
         touchBackdrop
       >
-        {props.modelOptions !== undefined ? (
+        {props.shortMenu ? (
           <ComposerModelMenu
             entries={props.instanceEntries.filter(
               (entry) => props.lockedProvider === null || entry.driverKind === props.lockedProvider,
@@ -546,7 +544,10 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
                   )
                 : instanceId === activeInstanceId && slug === selectedModel?.slug
             }
-            onPick={props.onInstanceModelChange}
+            onPick={(instanceId, slug) => {
+              props.onInstanceModelChange(instanceId, slug);
+              setIsMenuOpen(false);
+            }}
             onToggle={props.onToggleModel}
             onSetUp={(instanceId) => {
               setIsMenuOpen(false);
@@ -555,8 +556,6 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             getDisabledReason={(instanceId, slug) =>
               props.getModelDisabledReason?.(instanceId, slug) ?? null
             }
-            options={props.modelOptions}
-            extras={props.modelExtras ?? null}
           />
         ) : props.effortColumn ? (
           <DockedPickerContext value={{ modelLabel: triggerTitle }}>

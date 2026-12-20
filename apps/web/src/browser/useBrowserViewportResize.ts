@@ -18,6 +18,7 @@ import {
   resolveBrowserViewportLayout,
   type BrowserViewportResizeDirection,
 } from "./browserViewportLayout";
+import { previewPhone } from "./previewPhone";
 import { isPressMove } from "~/lib/pressPointer";
 
 interface ViewportDrag extends PreviewViewportSize {
@@ -68,7 +69,12 @@ export function useBrowserViewportResize(options: {
     : containerSize;
   const layout =
     deviceToolbarVisible && effectiveViewport._tag !== "fill"
-      ? resolveBrowserDeviceViewportLayout(containerSize, effectiveViewport, zoomFactor)
+      ? resolveBrowserDeviceViewportLayout(
+          containerSize,
+          effectiveViewport,
+          zoomFactor,
+          previewPhone(effectiveViewport)?.insets,
+        )
       : resolveBrowserViewportLayout(containerSize, effectiveViewport, zoomFactor);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancels the drag and the keyboard commit timer when the component unmounts

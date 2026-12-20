@@ -178,6 +178,7 @@ export function useThreadActionMenu(input: {
         canContinueElsewhere:
           threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId),
         canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+        confirmsDelete: confirmThreadDelete,
         ...(shortcutLabel ? { shortcutLabel } : {}),
       },
       m,

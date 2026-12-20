@@ -1,3 +1,4 @@
+import { isShortcutText } from "./components/ui/tooltip-keys";
 import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts";
 import { type M, mSource, msg } from "gt-react";
 
@@ -391,9 +392,14 @@ export function showContextMenuFallback<T extends string>(
           // The comma gives screen readers a pause between label and detail.
           button.setAttribute("aria-label", `${item.label}, ${item.detail}`);
           const detail = document.createElement("span");
-          detail.className = "ms-auto shrink-0 ps-4 text-muted-foreground text-xs";
-          detail.style.cssText =
-            "margin-inline-start:auto;flex-shrink:0;padding-inline-start:1rem;color:var(--contrast-muted-foreground);font-size:0.75rem;";
+          if (isShortcutText(item.detail)) {
+            detail.dataset.slot = "kbd";
+            detail.style.cssText = "margin-inline-start:auto;flex-shrink:0;";
+          } else {
+            detail.className = "ms-auto shrink-0 ps-4 text-muted-foreground text-xs";
+            detail.style.cssText =
+              "margin-inline-start:auto;flex-shrink:0;padding-inline-start:1rem;color:var(--contrast-muted-foreground);font-size:0.75rem;";
+          }
           detail.textContent = item.detail;
           button.appendChild(detail);
         }

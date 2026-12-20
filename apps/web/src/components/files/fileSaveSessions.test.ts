@@ -15,6 +15,8 @@ const target: FileSaveTarget = {
   relativePath: "file.txt",
 };
 
+const refused = AsyncResult.failure(Cause.fail("changed on disk"));
+
 function setup() {
   vi.useFakeTimers();
   const state = {
@@ -26,6 +28,8 @@ function setup() {
   const confirm = vi.fn((_target: FileSaveTarget, _contents: string) => true);
   const onPendingChange = vi.fn();
   const dismissFailure = vi.fn();
+  const onConflictChange = vi.fn();
+  const discardUnsaved = vi.fn();
   const reportFailure = vi.fn<FileSaveSessionDeps["reportFailure"]>(() => dismissFailure);
   const sessions = createFileSaveSessions({
     debounceMs: 500,
@@ -37,6 +41,9 @@ function setup() {
       };
     },
     persist,
+    isConflict: (result) => result === refused,
+    onConflictChange,
+    discardUnsaved,
     confirm,
     reportFailure,
     readUnsaved: () => state.unsaved,
@@ -48,6 +55,8 @@ function setup() {
     persist,
     confirm,
     reportFailure,
+    onConflictChange,
+    discardUnsaved,
     dismissFailure,
     onPendingChange,
     writes,
@@ -151,5 +160,47 @@ describe("file save sessions", () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(h.writes()).toEqual([[target, "pending edit"]]);
     expect(h.onPendingChange).toHaveBeenLastCalledWith("file.txt", false);
+  });
+
+  it("holds a draft the disk refused until the user picks a version", async () => {
+    using h = setup();
+    const release = h.sessions.acquire(target, h.onPendingChange);
+    const refuse = async (draft: string) => {
+      h.persist.mockClear();
+      h.persist.mockResolvedValueOnce(refused);
+      h.sessions.change(target, draft);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(h.onConflictChange).toHaveBeenLastCalledWith(target, true);
+      h.sessions.change(target, `${draft}, continued`);
+      await vi.runAllTimersAsync();
+      expect(h.writes()).toEqual([[target, draft]]);
+      expect(h.onPendingChange).toHaveBeenLastCalledWith("file.txt", true);
+    };
+
+    await refuse("mine");
+    h.sessions.resolveConflict(target, "draft");
+    await vi.runAllTimersAsync();
+    expect(h.persist).toHaveBeenLastCalledWith(target, "mine, continued", true);
+    expect(h.onPendingChange).toHaveBeenLastCalledWith("file.txt", false);
+
+    await refuse("dropped");
+    h.sessions.resolveConflict(target, "disk");
+    await vi.runAllTimersAsync();
+    expect(h.discardUnsaved).toHaveBeenCalledExactlyOnceWith(target);
+    expect(h.persist).toHaveBeenCalledOnce();
+    expect(h.onPendingChange).toHaveBeenLastCalledWith("file.txt", false);
+
+    // The forced write was one decision; the next edit asks the disk again.
+    h.sessions.change(target, "later");
+    await vi.runAllTimersAsync();
+    expect(h.persist).toHaveBeenLastCalledWith(target, "later", false);
+    expect(h.reportFailure).not.toHaveBeenCalled();
+
+    // A refusal after the file closed has no notice to appear in.
+    h.persist.mockResolvedValueOnce(refused);
+    h.sessions.change(target, "closed early");
+    release();
+    await vi.runAllTimersAsync();
+    expect(h.reportFailure).toHaveBeenCalledOnce();
   });
 });

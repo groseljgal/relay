@@ -526,7 +526,11 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
 
   await rejectPendingCommand("Attachment 'sample.png' cannot be sent.");
 
-  await expect.element(page.getByText("Attachment 'sample.png' cannot be sent.")).toBeVisible();
+  await expect
+    .element(
+      page.getByLabelText("Notifications").getByText("Attachment 'sample.png' cannot be sent."),
+    )
+    .toBeVisible();
   await expect.element(page.getByText("Failed prompt")).not.toBeInTheDocument();
   expect(editor.element().textContent).toContain("Next draft");
 });
@@ -1055,7 +1059,9 @@ it("pastes oversized local files as path chips in full access and keeps the limi
       dispatchFilePaste([archive]);
     });
   }
-  await expect.element(page.getByText(/exceeds the .* attachment limit\./)).toBeVisible();
+  await expect
+    .element(page.getByLabelText("Notifications").getByText(/exceeds the .* attachment limit\./))
+    .toBeVisible();
   await expect
     .element(page.getByRole("button", { name: "Preview /tmp/Fight Night Round 3 (USA).7z" }))
     .not.toBeInTheDocument();

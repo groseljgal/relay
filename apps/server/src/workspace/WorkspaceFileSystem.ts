@@ -1,4 +1,5 @@
-// oxlint-disable effecttsgo/node-builtin-import -- contained reads and writes open with O_NOFOLLOW and O_NONBLOCK, which Effect's FileSystem cannot pass
+// oxlint-disable effecttsgo/node-builtin-import -- contained reads and writes open with O_NOFOLLOW and O_NONBLOCK, which Effect's FileSystem cannot pass, and a write hashes the file between its own read and write
+import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 
@@ -13,6 +14,7 @@ import type {
 } from "@t3tools/contracts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { isNetworkPath } from "@t3tools/shared/path";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -126,11 +128,25 @@ export class WorkspaceBinaryFileError extends Schema.TaggedError<WorkspaceBinary
   }
 }
 
+export class WorkspaceFileChangedError extends Schema.TaggedError<WorkspaceFileChangedError>()(
+  "WorkspaceFileChangedError",
+  {
+    workspaceRoot: Schema.String,
+    relativePath: Schema.String,
+    resolvedPath: Schema.String,
+  },
+) {
+  override get message(): string {
+    return `Workspace file '${this.relativePath}' in '${this.workspaceRoot}' changed on disk since it was read.`;
+  }
+}
+
 export const WorkspaceFileSystemError = Schema.Union([
   WorkspaceFileSystemOperationError,
   WorkspaceFilePathEscapeError,
   WorkspacePathNotFileError,
   WorkspaceBinaryFileError,
+  WorkspaceFileChangedError,
 ]);
 export type WorkspaceFileSystemError = typeof WorkspaceFileSystemError.Type;
 
@@ -160,6 +176,57 @@ export class WorkspaceFileSystem extends Context.Service<
 >()("t3/workspace/WorkspaceFileSystem") {}
 
 const UTF8_BOM = "\uFEFF";
+const UTF8_BOM_BYTES = Buffer.from(UTF8_BOM);
+
+const hasUtf8Bom = (bytes: Uint8Array) => UTF8_BOM_BYTES.equals(bytes.subarray(0, 3));
+
+/** The version of a file's text as clients hash it: the decoded read, which has no BOM. */
+const textSha256 = (bytes: Uint8Array) =>
+  NodeCrypto.createHash("sha256")
+    .update(hasUtf8Bom(bytes) ? bytes.subarray(3) : bytes)
+    .digest("hex");
+
+/**
+ * Writes `contents` only over the version `baseSha256` names, and reports whether the file holds
+ * them. No platform offers a conditional write, so the check and the write share one handle with
+ * nothing between them but the hash.
+ */
+async function replaceVersion(filePath: string, contents: string, baseSha256: string) {
+  const handle = await NodeFSP.open(
+    filePath,
+    NodeFS.constants.O_RDWR |
+      (NodeFS.constants.O_NOFOLLOW ?? 0) |
+      (NodeFS.constants.O_NONBLOCK ?? 0),
+  ).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+  if (!handle) return false;
+  try {
+    if (!(await handle.stat()).isFile()) return false;
+    const current = await handle.readFile();
+    const version = textSha256(current);
+    if (version !== baseSha256) {
+      // A retry of a write that landed but lost its reply finds its own contents.
+      return version === textSha256(Buffer.from(contents));
+    }
+    const bytes = Buffer.from(
+      hasUtf8Bom(current) && !contents.startsWith(UTF8_BOM) ? UTF8_BOM + contents : contents,
+    );
+    for (let offset = 0; offset < bytes.length;) {
+      offset += (await handle.write(bytes, offset, bytes.length - offset, offset)).bytesWritten;
+    }
+    await handle.truncate(bytes.length);
+    // A program that saves by renaming leaves this handle on the file it replaced.
+    const [written, named] = await Promise.all([
+      handle.stat({ bigint: true }),
+      NodeFSP.stat(filePath, { bigint: true }).catch(() => null),
+    ]);
+    return named !== null && named.ino === written.ino && named.dev === written.dev;
+  } finally {
+    await handle.close();
+  }
+}
 
 async function startsWithUtf8Bom(filePath: string): Promise<boolean> {
   const handle = await NodeFSP.open(
@@ -196,6 +263,7 @@ export const make = Effect.gen(function* () {
     );
 
   const readLanes = yield* Semaphore.make(FILE_READ_LANES);
+  const writeLocks = yield* KeyedLock.make<string>();
 
   // The read runs detached, so one the caller stopped waiting for keeps its lane until the OS call returns.
   const inReadLane = <A, E>(read: Effect.Effect<A, E>) =>
@@ -523,12 +591,17 @@ export const make = Effect.gen(function* () {
               new TextDecoder("utf-8", { fatal: true }).decode(fileBytes, { stream: truncated }),
             catch: binaryFileError,
           });
+          const unchanged =
+            input.knownSha256 !== undefined &&
+            !truncated &&
+            textSha256(fileBytes) === input.knownSha256;
           return {
             relativePath: target.relativePath,
-            contents,
+            contents: unchanged ? "" : contents,
             byteLength: truncated ? stat.size : offset,
             truncated,
             ...(target.outsideRoot ? { readOnly: true } : {}),
+            ...(unchanged ? { unchanged } : {}),
           };
         }),
       (handle) =>
@@ -646,12 +719,33 @@ export const make = Effect.gen(function* () {
     return { relativePath: target.relativePath, realTargetPath };
   });
 
-  const writeFile: WorkspaceFileSystem["Service"]["writeFile"] = Effect.fn(
-    "WorkspaceFileSystem.writeFile",
-  )(function* (input) {
-    yield* knownWorkspaces.assertContains(input.cwd);
-    const target = yield* resolveWriteTarget(input);
-    const realTargetPath = target.realTargetPath;
+  /** Returns whether the file was there before. */
+  const replaceFile = Effect.fn("WorkspaceFileSystem.replaceFile")(function* (
+    input: ProjectWriteFileInput,
+    realTargetPath: string,
+  ) {
+    const { baseSha256 } = input;
+    if (baseSha256 !== undefined) {
+      const replaced = yield* Effect.tryPromise({
+        try: () => replaceVersion(realTargetPath, input.contents, baseSha256),
+        catch: (cause) =>
+          new WorkspaceFileSystemOperationError({
+            workspaceRoot: input.cwd,
+            relativePath: input.relativePath,
+            resolvedPath: realTargetPath,
+            operationPath: realTargetPath,
+            operation: "write-file",
+            cause,
+          }),
+      }).pipe(Effect.uninterruptible);
+      if (replaced) return true;
+      return yield* new WorkspaceFileChangedError({
+        workspaceRoot: input.cwd,
+        relativePath: input.relativePath,
+        resolvedPath: realTargetPath,
+      });
+    }
+
     const replacesFile = yield* fileSystem
       .exists(realTargetPath)
       .pipe(Effect.orElseSucceed(() => false));
@@ -695,6 +789,19 @@ export const make = Effect.gen(function* () {
           cause,
         }),
     });
+    return replacesFile;
+  });
+
+  const writeFile: WorkspaceFileSystem["Service"]["writeFile"] = Effect.fn(
+    "WorkspaceFileSystem.writeFile",
+  )(function* (input) {
+    yield* knownWorkspaces.assertContains(input.cwd);
+    const target = yield* resolveWriteTarget(input);
+    // Every write takes the lock, so none lands between another one's version check and its write.
+    const replacesFile = yield* writeLocks.withLock(
+      target.realTargetPath,
+      replaceFile(input, target.realTargetPath),
+    );
     // Editor autosave overwrites existing files, which leaves the indexed paths unchanged, and
     // fff's watcher applies the new contents on its own. A forced rescan re-walks the whole
     // workspace, and the save would wait for it.

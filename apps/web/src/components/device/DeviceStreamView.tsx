@@ -10,6 +10,7 @@ import { Button } from "~/components/ui/button";
 import { renewDeviceHubAccess, useDeviceHubAccess } from "~/state/device";
 import { resolveDeviceShape } from "@t3tools/client-runtime/device/shape-profile";
 import { deviceKeyboard, deviceModel } from "./deviceModels";
+import { DeviceBody, deviceBody, deviceBodyReach } from "./DeviceBody";
 import { fitDeviceFrame } from "./deviceFrameLayout";
 import { DeviceDuoViewport } from "./DeviceDuoViewport";
 import { DeviceDuoControls } from "./DeviceDuoControls";
@@ -36,6 +37,8 @@ const NO_AX_ATOM = Atom.make(AsyncResult.initial<ReadonlyArray<DeviceAxElement>,
   Atom.withLabel("device-ax-elements:none"),
 );
 const CONTROLS_RAIL_WIDTH = 56;
+/** Room around a device's body, for its buttons and some air. */
+const BODY_MARGIN = 20;
 
 function screenAspect(platform: DevicePlatform, screen: DeviceScreenSize | null): number {
   if (!screen) return platform === "ios" ? 9 / 19.5 : 9 / 20;
@@ -50,19 +53,17 @@ function screenAspect(platform: DevicePlatform, screen: DeviceScreenSize | null)
   return w / h;
 }
 
+const DEVICE_ROTATION = {
+  portrait: 0,
+  landscape_left: 90,
+  landscape_right: -90,
+  portrait_upside_down: 180,
+} as const;
+
 // serve-sim sends raw portrait framebuffers even when iOS reports landscape; rotate the display.
 function screenRotation(platform: DevicePlatform, screen: DeviceScreenSize | null): number {
   if (platform !== "ios" || !screen || screen.width > screen.height) return 0;
-  switch (screen.orientation) {
-    case "landscape_left":
-      return 90;
-    case "landscape_right":
-      return -90;
-    case "portrait_upside_down":
-      return 180;
-    default:
-      return 0;
-  }
+  return DEVICE_ROTATION[screen.orientation];
 }
 
 export interface DeviceViewControls {
@@ -184,7 +185,20 @@ export function DeviceStreamView(props: {
     update();
     return observeResize(element, update);
   };
-  const frame = fitDeviceFrame(aspect, host.width, host.height, controlsInset);
+  const profile = resolveDeviceShape({
+    platform: props.platform,
+    name: props.deviceName ?? "",
+    portraitAspect: Math.min(aspect, 1 / aspect),
+  });
+  // The small player and a folding phone show the bare screen.
+  const body = props.allowPhoneView && screen && !isDuo ? deviceBody(profile, screen) : null;
+  const margin = body ? BODY_MARGIN : 0;
+  const frame = fitDeviceFrame(
+    aspect,
+    host.width - controlsInset - 2 * margin,
+    host.height - 2 * margin,
+    body ? deviceBodyReach(body) : 0,
+  );
 
   const rotation = screenRotation(props.platform, screen);
 
@@ -257,11 +271,25 @@ export function DeviceStreamView(props: {
     }
     resetViewRef.current?.();
   };
-  const profile = resolveDeviceShape({
-    platform: props.platform,
-    name: props.deviceName ?? "",
-    portraitAspect: Math.min(aspect, 1 / aspect),
-  });
+  const media = (
+    <>
+      <div
+        ref={mountCanvas}
+        className={cn("absolute top-0 left-0", mjpegUrl && "hidden")}
+        style={mediaStyle}
+      />
+      {props.visible && access && mjpegUrl ? (
+        <img
+          key={mjpegGeneration}
+          ref={attachMjpegImage}
+          alt=""
+          draggable={false}
+          className="absolute top-0 left-0 object-contain"
+          style={mediaStyle}
+        />
+      ) : null}
+    </>
+  );
 
   return (
     <div
@@ -390,21 +418,18 @@ export function DeviceStreamView(props: {
           onPointerCancel={endPointer}
           onLostPointerCapture={endPointer}
         >
-          <div
-            ref={mountCanvas}
-            className={cn("absolute top-0 left-0", mjpegUrl && "hidden")}
-            style={mediaStyle}
-          />
-          {props.visible && access && mjpegUrl ? (
-            <img
-              key={mjpegGeneration}
-              ref={attachMjpegImage}
-              alt=""
-              draggable={false}
-              className="absolute top-0 left-0 object-contain"
-              style={mediaStyle}
-            />
-          ) : null}
+          {body && screen ? (
+            <DeviceBody
+              body={body}
+              shortSide={Math.min(frame.width, frame.height)}
+              longSide={Math.max(frame.width, frame.height)}
+              rotation={DEVICE_ROTATION[screen.orientation]}
+            >
+              {media}
+            </DeviceBody>
+          ) : (
+            media
+          )}
           {axElements.length > 0 ? (
             <div className="pointer-events-none absolute inset-0" aria-hidden>
               {axElements.map((element) => (

@@ -26,15 +26,15 @@
     0 0 0 1px rgb(0 0 0 / 4%), 0 24px 56px -12px rgb(0 0 0 / 28%), 0 6px 16px -6px rgb(0 0 0 / 8%);
   --skin-pill: #ffffff;
   --skin-pill-shadow: 0 0 0 0.5px rgb(0 0 0 / 8%), 0 1px 2px rgb(0 0 0 / 8%);
-  --skin-tip: #171717;
-  --skin-tip-ink: #ffffff;
-  --skin-tip-muted: rgb(255 255 255 / 72%);
-  --skin-tip-key: rgb(255 255 255 / 14%);
-  --skin-tip-shadow: 0 8px 20px -8px rgb(0 0 0 / 32%), 0 2px 6px -2px rgb(0 0 0 / 12%);
-  --skin-key: #ffffff;
-  --skin-key-ink: #616161;
-  --skin-key-line: #e3e3e3;
-  --skin-key-depth: #d9d9d9;
+  --skin-tip: #ffffff;
+  --skin-tip-ink: #1a1a1a;
+  --skin-tip-muted: rgb(0 0 0 / 66%);
+  --skin-tip-key: rgb(0 0 0 / 7%);
+  --skin-tip-edge: rgb(0 0 0 / 10%);
+  --skin-tip-shadow:
+    0 0 0 1px var(--skin-tip-edge), 0 10px 30px -14px rgb(0 0 0 / 20%), 0 1px 3px rgb(0 0 0 / 6%);
+  --skin-key: rgb(0 0 0 / 7%);
+  --skin-key-ink: #5c5c5f;
   --skin-switch-off: #d8d8dc;
   --skin-done: #1e8a4f;
   --skin-primary-ring: transparent;
@@ -60,15 +60,16 @@
   --skin-dialog-shadow: 0 0 0 1px rgb(255 255 255 / 6%), 0 24px 56px -12px rgb(0 0 0 / 70%);
   --skin-pill: #26262a;
   --skin-pill-shadow: 0 0 0 1px rgb(255 255 255 / 6%), 0 1px 2px rgb(0 0 0 / 40%);
-  --skin-tip: #232326;
-  --skin-tip-ink: #ededed;
-  --skin-tip-muted: rgb(255 255 255 / 60%);
-  --skin-tip-key: rgb(255 255 255 / 12%);
-  --skin-tip-shadow: 0 8px 20px -8px rgb(0 0 0 / 70%), 0 0 0 1px rgb(255 255 255 / 9%);
-  --skin-key: #232326;
-  --skin-key-ink: #a1a1a6;
-  --skin-key-line: #34343a;
-  --skin-key-depth: #1a1a1d;
+  --skin-tip: #252525;
+  --skin-tip-ink: #f1f1f1;
+  --skin-tip-muted: rgb(241 241 241 / 72%);
+  --skin-tip-key: rgb(241 241 241 / 15%);
+  --skin-tip-edge: rgb(241 241 241 / 16%);
+  --skin-tip-shadow:
+    0 0 0 1px var(--skin-tip-edge), 0 10px 30px -12px rgb(0 0 0 / 70%),
+    0 2px 6px -2px rgb(0 0 0 / 40%);
+  --skin-key: rgb(255 255 255 / 12%);
+  --skin-key-ink: #b4b4b8;
   --skin-switch-off: #3a3a3f;
   --skin-done: #7dcf9f;
   --skin-primary-ring: rgb(0 0 0 / 60%);
@@ -405,7 +406,7 @@
   font-weight: 550;
 }
 
-/* ---------- Tooltips read as labels: the page's own colours, turned over ---------- */
+/* ---------- Tooltips: light on a light page and dark on a dark one ---------- */
 
 [data-slot="tooltip-popup"]:not(
   [data-variant="code"],
@@ -418,36 +419,106 @@
   --contrast-muted-foreground: var(--skin-tip-muted);
   --skin-key: var(--skin-tip-key);
   --skin-key-ink: var(--skin-tip-muted);
-  --skin-key-line: transparent;
-  --skin-key-depth: transparent;
   border-width: 0;
   border-radius: 8px;
   background: var(--skin-tip);
   color: var(--skin-tip-ink);
   box-shadow: var(--skin-tip-shadow);
-  font-size: 12.5px;
-  line-height: 18px;
-  font-weight: 500;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 450;
 }
 [data-slot="tooltip-popup"] > [data-slot="tooltip-viewport"] {
-  padding: 5px 9px;
+  padding: 8px 12px;
+}
+
+/* A label with its shortcut: the cap stands 6px after the words and 8px in from the end, as far as
+   it is from above and below. */
+.keyed-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-slot="tooltip-viewport"] > .keyed-label {
+  margin-block: -2px;
+  margin-inline-end: -4px;
+}
+
+/* The label: a point of 12 by 6 towards what it names, in from a little smaller and a little
+   out of focus. The point hangs outside its side and turns with it. */
+[data-slot="tooltip-popup"][data-variant="default"] {
+  transition:
+    opacity 200ms ease-out,
+    scale 200ms ease-out,
+    filter 200ms ease-out;
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.9;
+    filter: blur(4px);
+  }
+
+  &[data-instant] {
+    transition: none;
+  }
+}
+
+.tooltip-caret {
+  width: 12px;
+  height: 12px;
+
+  & > svg {
+    display: block;
+    overflow: visible;
+    fill: var(--skin-tip);
+  }
+
+  /* The label's edge runs on around its point. */
+  & path + path {
+    fill: none;
+    stroke: var(--skin-tip-edge);
+    stroke-width: 1;
+  }
+
+  &[data-side="top"] {
+    bottom: -12px;
+  }
+
+  &[data-side="bottom"] {
+    top: -12px;
+    rotate: 180deg;
+  }
+
+  &[data-side="left"] {
+    right: -12px;
+    rotate: -90deg;
+  }
+
+  &[data-side="right"] {
+    left: -12px;
+    rotate: 90deg;
+  }
 }
 
 /* ---------- Keys, badges, switches ---------- */
 
+/* One cap for every key in the app, and for a whole shortcut: in tooltips, menus, the search window
+   and Settings. It takes its colours from what it lies on. */
 [data-slot="kbd"] {
-  height: 18px;
-  min-width: 18px;
-  padding-inline: 5px;
+  gap: 1px;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 6px;
   border-width: 0;
-  border-radius: 5px;
+  border-radius: 999px;
   background: var(--skin-key);
-  box-shadow:
-    inset 0 0 0 1px var(--skin-key-line),
-    0 1px 0 var(--skin-key-depth);
   color: var(--skin-key-ink);
-  font-size: 11px;
-  line-height: 1;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 [data-slot="badge"]:not([data-size="control"]) {
@@ -491,7 +562,6 @@
 
 @media (min-width: 48rem) {
   main[data-slot="sidebar-inset"]:not([data-cards]),
-  main[data-cards] [data-preview-panel-mode="inline"]:not([data-workspace-unavailable]),
   main[data-cards] [data-terminal-owner="drawer"],
   [data-sites-page] {
     outline: 1px solid var(--skin-card-ring);
@@ -505,6 +575,17 @@
     inset: calc(-1 * var(--chat-header-height, 0px)) 0 0;
     border: 1px solid var(--skin-card-ring);
     border-radius: var(--frame-radius);
+    pointer-events: none;
+  }
+
+  /* Above what the panel shows, which an outline is not. */
+  main[data-cards] [data-preview-panel-mode="inline"]:not([data-workspace-unavailable])::after {
+    content: "";
+    position: absolute;
+    z-index: 50;
+    inset: 0;
+    border: 1px solid var(--skin-card-ring);
+    border-radius: inherit;
     pointer-events: none;
   }
 }
@@ -528,14 +609,12 @@
 /* Over the text it has to read as a button, not as a stain on it. */
 [data-scroll-to-end] {
   border-color: transparent;
+  /* Its round end eats into the side the words are on, and the arrow brings its own margin. */
+  padding-inline: 0.5rem 0.75rem;
   background: var(--popover);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: var(--skin-popup-shadow);
-}
-/* The find bar takes the corner; a notice waits below it. */
-[data-chat-body]:has([data-thread-find-bar]) .chat-banner-lane {
-  top: 3rem;
 }
 
 /* ---------- Permissions: the check says which one is on, the highlight where you are ---------- */
@@ -739,12 +818,16 @@
    both sides, one tone under the pointer and one for what is open. Buttons inside a row are 24px
    with 6px corners. */
 [data-app-sidebar] {
+  --sidebar-row-hover: var(--skin-fill);
+  --sidebar-row-active: var(--skin-fill-pressed);
+  --sidebar-row-selected: var(--skin-fill-pressed);
+
   & :is([data-sidebar-row], [data-sidebar="menu-button"], [data-sidebar-folder-toggle]),
   & h2 button {
     border-radius: 10px;
   }
 
-  & :is([data-sidebar="menu-button"], [data-sidebar-folder-toggle]),
+  & :is([data-sidebar="menu-button"]:not([data-size="icon"]), [data-sidebar-folder-toggle]),
   & [data-sidebar-row^="shelf:"],
   & h2 button {
     height: 2.125rem;
@@ -771,7 +854,6 @@
 /* Every project, under Relay's own mark: a quiet tile, and the buttons' blue while it is open. */
 .rail-home {
   background: var(--skin-control);
-  box-shadow: inset 0 0 0 1px var(--skin-control-line);
   color: var(--sidebar-foreground);
   transition:
     background-color 160ms ease,
@@ -783,8 +865,129 @@
 
   [data-rail-tile][aria-current] > & {
     background: var(--primary);
-    box-shadow: none;
     color: var(--primary-foreground);
+  }
+}
+
+/* Projects kept together: one tile that shows what is in it, and a lighter strip around them all
+   while it is open. */
+.rail-folder {
+  transition: background-color 200ms ease;
+
+  &.rail-folder-open {
+    background: var(--skin-fill);
+  }
+}
+
+.rail-folder-mark {
+  background: var(--skin-control);
+  color: var(--sidebar-foreground);
+  animation: rail-folder-mark 220ms var(--skin-ease);
+
+  [data-rail-tile]:hover > & {
+    background: var(--skin-control-hover);
+  }
+
+  .rail-folder-open & {
+    background: transparent;
+  }
+}
+
+@keyframes rail-folder-mark {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* Dragged, a tile leaves its place empty. A line says it goes between two others; over the middle of
+   one, that one gives way to the folder the two would make. */
+.rail-slot {
+  & .rail-mark {
+    transition:
+      transform 180ms var(--skin-ease),
+      border-radius 180ms var(--skin-ease);
+    transform-origin: 15% 15%;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset-inline: 0.375rem;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--primary);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &[data-drop="before"]::after {
+    top: -3.5px;
+    opacity: 1;
+  }
+
+  &[data-drop="after"]::after {
+    bottom: -3.5px;
+    opacity: 1;
+  }
+
+  &[data-drop="onto"] {
+    & > [data-rail-tile]::before {
+      content: "";
+      position: absolute;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 0.75rem;
+      background: color-mix(in srgb, var(--primary) 28%, var(--skin-control));
+      box-shadow: inset 0 0 0 2px var(--primary);
+    }
+
+    & .rail-mark {
+      transform: scale(0.4);
+    }
+
+    & .rail-folder-mark {
+      background: transparent;
+    }
+  }
+
+  &[data-dragging] > [data-rail-tile] {
+    & > * {
+      opacity: 0;
+    }
+
+    &::before {
+      content: "";
+      position: absolute;
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 0.75rem;
+      background: var(--skin-fill);
+    }
+  }
+}
+
+.rail-lifted {
+  cursor: grabbing;
+  filter: drop-shadow(0 8px 16px rgb(0 0 0 / 45%));
+  animation: rail-lifted 160ms var(--skin-ease) both;
+}
+
+@keyframes rail-lifted {
+  to {
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-slot .rail-mark {
+    transition: none;
+  }
+
+  .rail-folder-mark,
+  .rail-lifted {
+    animation: none;
   }
 }
 
@@ -837,4 +1040,208 @@
 /* One project: its threads start where its services do. */
 [data-one-project] [data-testid="sidebar-row-folder"] {
   padding-inline-start: 0.625rem;
+}
+
+/* ---------- A streamed phone ---------- */
+
+/* Dark metal around black glass: one light edge outside, so it stands off a black page too. */
+.device-metal {
+  background: linear-gradient(90deg, #5c6069, #3d4047 4%, #4a4d55 50%, #3d4047 96%, #5c6069);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 16%),
+    0 18px 48px -16px rgb(0 0 0 / 45%);
+}
+
+.device-button {
+  background: #4a4d55;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
+}
+
+/* ---------- How hard it thinks ---------- */
+
+/* The rail of the effort slider. What is behind the thumb moves, and each step moves in its own way:
+   the low ones breathe and drift, the high ones stream, and the hardest is the app's own night sky.
+   Only transform and opacity move, on one small layer, and only while the menu is open. */
+.effort-rail {
+  background: var(--skin-fill-pressed);
+}
+
+.effort-thumb {
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 8%),
+    0 2px 6px rgb(0 0 0 / 35%);
+}
+
+.effort-life {
+  --effort-ease: cubic-bezier(0.45, 0, 0.55, 1);
+  overflow: hidden;
+  border-radius: inherit;
+  animation: effort-arrive 260ms var(--skin-ease);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  /* A lamp that breathes. */
+  &[data-from-top="4"] {
+    background: #3b5b9e;
+
+    &::before {
+      background: radial-gradient(circle at 60% 50%, rgb(190 212 255 / 70%), transparent 70%);
+      animation: effort-breathe 3.2s var(--effort-ease) infinite alternate;
+    }
+  }
+
+  /* One soft light that drifts from end to end. */
+  &[data-from-top="3"] {
+    background: linear-gradient(90deg, #2f55b5, #3f72ee);
+
+    &::before {
+      inset: 0 -60%;
+      background: radial-gradient(
+        ellipse 22% 130% at 50% 50%,
+        rgb(178 205 255 / 75%),
+        transparent 100%
+      );
+      animation: effort-drift 3.6s var(--effort-ease) infinite alternate;
+    }
+  }
+
+  /* Waves that roll towards the thumb. */
+  &[data-from-top="2"] {
+    background: linear-gradient(90deg, #2c62ea, #3c9dfb);
+
+    &::before {
+      inset: 0 0 0 -48px;
+      background: repeating-linear-gradient(
+        100deg,
+        rgb(255 255 255 / 0%) 0 12px,
+        rgb(214 240 255 / 45%) 24px,
+        rgb(255 255 255 / 0%) 36px 48px
+      );
+      animation: effort-roll 1.5s linear infinite;
+    }
+  }
+
+  /* Sparks that shoot past at two speeds. */
+  &[data-from-top="1"] {
+    background: linear-gradient(90deg, #2451d6, #5b5bf6 55%, #8d63ff);
+
+    &::before,
+    &::after {
+      inset: 0 0 0 -120px;
+      background-size: 120px 24px;
+    }
+
+    &::before {
+      background-image:
+        radial-gradient(ellipse 17px 1.3px at 24px 6px, #fff, transparent),
+        radial-gradient(ellipse 13px 1.1px at 84px 18px, rgb(226 230 255 / 95%), transparent);
+      animation: effort-shoot 950ms linear infinite;
+    }
+
+    &::after {
+      background-image:
+        radial-gradient(ellipse 22px 1px at 60px 12px, rgb(255 255 255 / 75%), transparent),
+        radial-gradient(ellipse 9px 0.9px at 108px 8px, rgb(255 255 255 / 70%), transparent);
+      animation: effort-shoot 1.6s linear infinite;
+    }
+  }
+
+  /* The night from Relay's icon: an aurora that turns under stars on their way. */
+  &[data-from-top="0"] {
+    background: #0b1440;
+
+    &::before {
+      inset: -140% -20%;
+      background:
+        radial-gradient(ellipse 30% 34% at 24% 50%, #2f6bff, transparent 100%),
+        radial-gradient(ellipse 28% 34% at 50% 46%, #17c3c9, transparent 100%),
+        radial-gradient(ellipse 32% 34% at 78% 54%, #9a5bff, transparent 100%);
+      animation: effort-aurora 5s var(--effort-ease) infinite alternate;
+    }
+
+    &::after {
+      inset: 0 0 0 -120px;
+      background-image:
+        radial-gradient(circle at 10px 6px, #fff 0.9px, transparent 1.5px),
+        radial-gradient(circle at 34px 17px, rgb(255 255 255 / 80%) 0.7px, transparent 1.3px),
+        radial-gradient(circle at 61px 9px, #fff 1.1px, transparent 1.8px),
+        radial-gradient(circle at 83px 19px, rgb(255 255 255 / 85%) 0.8px, transparent 1.4px),
+        radial-gradient(circle at 106px 5px, rgb(255 255 255 / 70%) 0.7px, transparent 1.3px);
+      background-size: 120px 24px;
+      animation: effort-stars 3.4s linear infinite;
+    }
+  }
+}
+
+/* The lowest step has no rail behind it, so its light falls on the rail ahead and breathes there. */
+.effort-ember {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 5.5rem;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4f7ddb 25%, transparent);
+  animation: effort-breathe 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+
+@keyframes effort-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes effort-breathe {
+  from {
+    opacity: 0.25;
+  }
+}
+
+@keyframes effort-drift {
+  from {
+    transform: translateX(-26%);
+  }
+  to {
+    transform: translateX(26%);
+  }
+}
+
+@keyframes effort-roll {
+  to {
+    transform: translateX(48px);
+  }
+}
+
+@keyframes effort-shoot {
+  to {
+    transform: translateX(120px);
+  }
+}
+
+@keyframes effort-aurora {
+  from {
+    transform: translateX(-9%) rotate(-5deg);
+  }
+  to {
+    transform: translateX(9%) rotate(6deg) scale(1.15);
+  }
+}
+
+@keyframes effort-stars {
+  to {
+    transform: translateX(120px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .effort-ember,
+  .effort-life,
+  .effort-life::before,
+  .effort-life::after {
+    animation: none;
+  }
 }

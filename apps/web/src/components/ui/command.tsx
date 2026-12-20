@@ -23,7 +23,7 @@ import {
 } from "~/components/ui/dialog-styles";
 import { Button } from "~/components/ui/button";
 import { closeOpenPopups } from "~/components/ui/open-popups";
-import { Kbd, KbdGroup } from "./kbd";
+import { Kbd } from "./kbd";
 import { usePortalContainer } from "./portal-container";
 
 const CommandDialog = CommandDialogPrimitive.Root;
@@ -295,16 +295,8 @@ function CommandItem({
   );
 }
 
-function CommandShortcut({ className, children, ...props }: React.ComponentProps<"kbd">) {
-  // "Ctrl+Shift+N" and "⌘⇧N" become one key each; a trailing "+" is the plus key itself.
-  const keys = typeof children === "string" ? children.split(/\+(?!$)|(?<=[⌃⌥⇧⌘])/) : null;
-  return (
-    <KbdGroup className={cn("ms-auto", className)} data-slot="command-shortcut" {...props}>
-      {keys
-        ? keys.map((key, index) => <Kbd key={index === keys.length - 1 ? "key" : key}>{key}</Kbd>)
-        : children}
-    </KbdGroup>
-  );
+function CommandShortcut({ className, ...props }: React.ComponentProps<typeof Kbd>) {
+  return <Kbd className={cn("ms-auto", className)} {...props} />;
 }
 
 function CommandFooter({ className, ...props }: React.ComponentProps<"div">) {

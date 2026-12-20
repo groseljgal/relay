@@ -17,6 +17,14 @@ export interface BrowserViewportLayout {
   readonly fillsPanel: boolean;
 }
 
+/** Room a device's body takes around the page, in page pixels. */
+export interface BrowserViewportInsets {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
 export const BROWSER_DEVICE_TOOLBAR_HEIGHT = 38;
 export const BROWSER_VIEWPORT_RESIZE_RAIL_SIZE = 10;
 
@@ -178,18 +186,27 @@ export function resolveBrowserDeviceViewportLayout(
   container: { readonly width: number; readonly height: number },
   setting: Exclude<PreviewViewportSetting, { readonly _tag: "fill" }>,
   zoomFactor = 1,
+  insets: BrowserViewportInsets = { top: 0, right: 0, bottom: 0, left: 0 },
 ): BrowserViewportLayout {
   const layout = resolveBrowserViewportLayout(
     resolveBrowserDeviceViewportArea(container),
-    setting,
+    {
+      _tag: "freeform",
+      width: setting.width + insets.left + insets.right,
+      height: setting.height + insets.top + insets.bottom,
+    },
     zoomFactor,
   );
+  const scale = normalizeZoomFactor(zoomFactor) * layout.viewportScale;
   return {
     ...layout,
     canvasWidth: Math.max(1, Math.round(container.width)),
     canvasHeight: Math.max(1, Math.round(container.height)),
-    viewportX: layout.viewportX + BROWSER_VIEWPORT_RESIZE_RAIL_SIZE,
-    viewportY: layout.viewportY + BROWSER_DEVICE_TOOLBAR_HEIGHT,
+    viewportX:
+      layout.viewportX + Math.round(insets.left * scale) + BROWSER_VIEWPORT_RESIZE_RAIL_SIZE,
+    viewportY: layout.viewportY + Math.round(insets.top * scale) + BROWSER_DEVICE_TOOLBAR_HEIGHT,
+    viewportWidth: setting.width * scale,
+    viewportHeight: setting.height * scale,
   };
 }
 

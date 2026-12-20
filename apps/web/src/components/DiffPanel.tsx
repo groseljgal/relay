@@ -140,6 +140,8 @@ import { observeIntersection } from "~/lib/observeIntersection";
 import { useReviewFilePatches } from "./diffs/useReviewFilePatches";
 import { DiffFileLoadingBoundary } from "./diffs/DiffFileLoadingBoundary";
 import { DiffFileStatus } from "./diffs/DiffFileStatus";
+import { DiffRevertButton } from "./diffs/DiffRevertButton";
+import { useDiffRevert } from "./diffs/useDiffRevert";
 import { projectCommitUrl } from "@t3tools/client-runtime/change-request-links";
 import {
   isRelativePathInsideFolder,
@@ -226,6 +228,8 @@ const DiffFileHeaderSuffix = memo(function DiffFileHeaderSuffix({
   error,
   truncated,
   onRetry,
+  onRevert,
+  reverting,
 }: {
   filePath: string;
   workspaceRoot: string | undefined;
@@ -233,11 +237,21 @@ const DiffFileHeaderSuffix = memo(function DiffFileHeaderSuffix({
   error: boolean;
   truncated: boolean;
   onRetry: (path: string) => void;
+  onRevert: ((path: string) => void) | undefined;
+  reverting: boolean;
 }) {
+  const gt = useGT();
   return (
     <>
       <span data-diff-copy-path className="inline-flex">
         <DiffFilePathCopyButton filePath={filePath} workspaceRoot={workspaceRoot} />
+        {onRevert ? (
+          <DiffRevertButton
+            label={gt`Revert file`}
+            disabled={reverting}
+            onRevert={() => onRevert(filePath)}
+          />
+        ) : null}
       </span>
       {hasStat && (error || truncated) ? (
         <DiffFileStatus error={error} retry={() => onRetry(filePath)} />
@@ -1252,6 +1266,19 @@ export default function DiffPanel({
     });
   });
 
+  const diffRevert = useDiffRevert({
+    environmentId: activeThread?.environmentId ?? null,
+    cwd: gitCwd ?? null,
+    threadRef,
+    ignoreWhitespace: diffIgnoreWhitespace,
+  });
+  // Only this scope's base is HEAD, so reverting here throws away no commit's work.
+  const canRevert = diffSelection.kind === "unstaged" && diffRevert.canRevert;
+  const revertDiffFile = useStableCallback((path: string) => {
+    const file = renderableFiles.find((candidate) => resolveFileDiffPath(candidate) === path);
+    if (file) void diffRevert.revert(file);
+  });
+
   const toggleDiffFileCollapse = () => {
     codeViewScroll.discard();
     updateCollapsedDiffFiles((current) => toggleAllDiffFiles(shownFileKeys, current));
@@ -2062,9 +2089,22 @@ export default function DiffPanel({
                           error={state?.error ?? false}
                           truncated={state?.truncated ?? false}
                           onRetry={retry}
+                          onRevert={canRevert ? revertDiffFile : undefined}
+                          reverting={diffRevert.isReverting}
                         />
                       );
                     }}
+                    renderHunkAction={
+                      canRevert
+                        ? (fileDiff, hunkIndex) => (
+                            <DiffRevertButton
+                              label={gt`Revert this change`}
+                              disabled={diffRevert.isReverting}
+                              onRevert={() => void diffRevert.revert(fileDiff, hunkIndex)}
+                            />
+                          )
+                        : undefined
+                    }
                     {...(lazySource
                       ? {
                           unsafeCSSExtra:

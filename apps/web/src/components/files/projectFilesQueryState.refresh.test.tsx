@@ -98,7 +98,12 @@ vi.mock("~/state/projects", () => ({
 vi.mock("~/state/queries", () => ({
   useProjectPathSearch: vi.fn(),
 }));
-import { useProjectEntriesQuery, useProjectFileQuery } from "./projectFilesQueryState";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
+import {
+  followProjectFile,
+  useProjectEntriesQuery,
+  useProjectFileQuery,
+} from "./projectFilesQueryState";
 
 const environmentId = EnvironmentId.make("environment-1");
 
@@ -211,6 +216,36 @@ describe("project query refresh", () => {
     } finally {
       registry.dispose();
       atomHooks.registry = null;
+    }
+  });
+
+  it("rereads an open file only after another program changed it", async () => {
+    vi.useFakeTimers();
+    let onDisk = "first";
+    let reads = 0;
+    const read = Atom.make(() => {
+      reads += 1;
+      return AsyncResult.success(file(onDisk));
+    }).pipe(Atom.keepAlive);
+    const check = Atom.make(() =>
+      AsyncResult.success(onDisk === "first" ? { ...file(""), unchanged: true } : file(onDisk)),
+    );
+    projectMocks.readFile.mockImplementation(({ input }: { input: { knownSha256?: string } }) =>
+      input.knownSha256 === undefined ? read : check,
+    );
+    const unmount = appAtomRegistry.mount(read);
+    const stop = followProjectFile(environmentId, "/repo", "src/preview.ts", "first");
+    try {
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(reads).toBe(1);
+      onDisk = "second";
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(reads).toBe(2);
+      expect(appAtomRegistry.get(read)).toMatchObject({ value: { contents: "second" } });
+    } finally {
+      stop();
+      unmount();
+      vi.useRealTimers();
     }
   });
 });

@@ -1,3 +1,6 @@
+// oxlint-disable effecttsgo/node-builtin-import -- hashes the versions a client sends
+import * as NodeCrypto from "node:crypto";
+
 import * as NodePath from "@effect/platform-node/NodePath";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { it, describe, expect } from "@effect/vitest";
@@ -42,6 +45,8 @@ const layerTest = WorkspaceFileSystem.layer.pipe(
   ),
   Layer.provideMerge(NodeServices.layer),
 );
+
+const sha256 = (contents: string) => NodeCrypto.createHash("sha256").update(contents).digest("hex");
 
 const makeTempDir = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
@@ -191,6 +196,21 @@ it.layer(layerTest, { excludeTestServices: true })("WorkspaceFileSystemLive", (i
           expect(read.contents).toBe("whitespace file");
           expect(read.relativePath).toBe(relativePath);
         }
+
+        const readKnown = (known: string) =>
+          workspaceFileSystem.readFile({
+            cwd,
+            relativePath: "report.txt",
+            knownSha256: sha256(known),
+          });
+        expect(yield* readKnown("ordinary file")).toMatchObject({
+          contents: "",
+          byteLength: 13,
+          unchanged: true,
+        });
+        const changed = yield* readKnown("an older version");
+        expect(changed.contents).toBe("ordinary file");
+        expect(changed.unchanged).toBeUndefined();
       }),
     );
 
@@ -498,6 +518,54 @@ it.layer(layerTest, { excludeTestServices: true })("WorkspaceFileSystemLive", (i
           expect(written.relativePath).toBe(relativePath);
         }
         expect(refreshCalls).toBe(0);
+      }),
+    );
+
+    it.effect("refuses a write whose base version is no longer on disk", () =>
+      Effect.gen(function* () {
+        const workspaceFileSystem = yield* WorkspaceFileSystem.WorkspaceFileSystem;
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const cwd = yield* makeTempDir;
+        const file = path.join(cwd, "notes.md");
+        const write = (contents: string, base?: string) =>
+          workspaceFileSystem.writeFile({
+            cwd,
+            relativePath: "notes.md",
+            contents,
+            ...(base === undefined ? {} : { baseSha256: sha256(base) }),
+          });
+        // The read drops the byte order mark, so the version a client names has none either.
+        yield* writeTextFile(cwd, "notes.md", "\uFEFFfirst, longer\n");
+
+        yield* write("second\n", "first, longer\n");
+        expect([...(yield* fileSystem.readFile(file))]).toEqual([
+          ...new TextEncoder().encode("\uFEFFsecond\n"),
+        ]);
+
+        yield* writeTextFile(cwd, "notes.md", "outside\n");
+        const changed = yield* write("draft\n", "second\n").pipe(Effect.flip);
+        expect(changed).toBeInstanceOf(WorkspaceFileSystem.WorkspaceFileChangedError);
+        expect(yield* fileSystem.readFileString(file)).toBe("outside\n");
+
+        // A retry of a write that landed but lost its reply names the version before it.
+        yield* write("outside\n", "second\n");
+
+        // Two clients that read the same version cannot both replace it.
+        const outcomes = yield* Effect.forEach(
+          ["one\n", "two\n"],
+          (contents) => write(contents, "outside\n").pipe(Effect.exit),
+          { concurrency: "unbounded" },
+        );
+        expect(outcomes.filter((outcome) => outcome._tag === "Success")).toHaveLength(1);
+
+        yield* fileSystem.remove(file);
+        const removed = yield* write("draft\n", "one\n").pipe(Effect.flip);
+        expect(removed).toBeInstanceOf(WorkspaceFileSystem.WorkspaceFileChangedError);
+        expect(yield* fileSystem.exists(file)).toBe(false);
+
+        yield* write("kept\n");
+        expect(yield* fileSystem.readFileString(file)).toBe("kept\n");
       }),
     );
 

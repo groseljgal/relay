@@ -74,7 +74,6 @@ function showPermissionNotice(
       },
     },
     data: {
-      actionLayout: "stacked-end",
       secondaryActionProps: { children: m(msg("Dismiss")), onClick: dismiss },
       secondaryActionVariant: "ghost",
     },

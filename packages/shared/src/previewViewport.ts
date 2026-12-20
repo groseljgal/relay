@@ -16,8 +16,30 @@ export interface PreviewViewportPreset {
 
 type PreviewViewportPresetDefinition = Omit<PreviewViewportPreset, "id">;
 
-// Chromium EmulatedDevices.ts CSS viewport sizes in Chrome DevTools default-device order.
+// The first three are the screen without its 62px status bar, under which Safari starts the page.
+// The rest are Chromium EmulatedDevices.ts CSS viewport sizes in Chrome DevTools default-device order.
 const PREVIEW_VIEWPORT_PRESET_DEFINITIONS = {
+  "iphone-17-pro": {
+    label: "iPhone 17 Pro",
+    category: "Phone",
+    detail: "402 × 812",
+    width: 402,
+    height: 812,
+  },
+  "iphone-17-pro-max": {
+    label: "iPhone 17 Pro Max",
+    category: "Phone",
+    detail: "440 × 894",
+    width: 440,
+    height: 894,
+  },
+  "iphone-air": {
+    label: "iPhone Air",
+    category: "Phone",
+    detail: "420 × 850",
+    width: 420,
+    height: 850,
+  },
   "iphone-se": {
     label: "iPhone SE",
     category: "Phone",

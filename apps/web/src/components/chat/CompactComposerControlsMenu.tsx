@@ -34,7 +34,7 @@ export const CompactComposerControlsMenu = memo(function CompactComposerControls
           <ComposerControl
             ref={triggerRef}
             size={size}
-            className="shrink-0"
+            className={size === "xs" ? "size-7 shrink-0 px-0! sm:size-6" : "size-7 shrink-0 px-0!"}
             aria-label={gt`More composer controls`}
             data-composer-shortcut={props.showPermissions ? "composer.mode" : undefined}
           />

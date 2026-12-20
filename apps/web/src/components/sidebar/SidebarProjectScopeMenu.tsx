@@ -6,7 +6,13 @@ import type {
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { part, plural, T, useGT } from "gt-react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, ListFilterIcon, SettingsIcon } from "lucide-react";
+import {
+  CheckIcon,
+  FolderPlusIcon,
+  ListFilterIcon,
+  MessageSquareDashedIcon,
+  SettingsIcon,
+} from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -414,7 +420,7 @@ export function SidebarProjectScopeMenu({
                       defer
                     />
                   ) : (
-                    <FolderIcon className="size-4 shrink-0" />
+                    <MessageSquareDashedIcon className="size-4 shrink-0" />
                   )}
                 </ProjectScopeRowIcon>
                 <span

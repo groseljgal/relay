@@ -26,6 +26,7 @@ import {
 
 import { nextFileCommentId } from "../files/fileCommentAnnotations";
 import { DiffCommentAnnotation } from "./DiffCommentAnnotation";
+import { hunkActionPosition } from "./diffRevert.logic";
 import { StyledDiffCodeView, type StyledDiffCodeViewOptions } from "./StyledDiffCodeView";
 
 interface DiffCommentAnnotationEntry {
@@ -39,6 +40,7 @@ interface DiffCommentAnnotationEntry {
 interface DiffCommentAnnotationGroup {
   entries: DiffCommentAnnotationEntry[];
   imagePath?: string;
+  hunkIndex?: number;
 }
 
 type DiffCommentLineAnnotation = DiffLineAnnotation<DiffCommentAnnotationGroup>;
@@ -189,6 +191,8 @@ interface AnnotatableCodeViewProps {
   /** Git sends no patch for an image, so its row can show the file at this path instead. */
   imagePreviewPath?: (fileDiff: FileDiffMetadata) => string | null;
   renderImagePreview?: (path: string) => ReactNode;
+  /** Shown at the end of each hunk's first changed line while its file is hovered or focused. */
+  renderHunkAction?: ((fileDiff: FileDiffMetadata, hunkIndex: number) => ReactNode) | undefined;
 }
 
 interface DiffSelectionContext {
@@ -216,6 +220,7 @@ export function AnnotatableCodeView({
   onFileCollapsedChange,
   imagePreviewPath,
   renderImagePreview,
+  renderHunkAction,
 }: AnnotatableCodeViewProps) {
   const addReviewComment = useComposerDraftStore((store) => store.addReviewComment);
   const removeReviewComment = useComposerDraftStore((store) => store.removeReviewComment);
@@ -324,7 +329,13 @@ export function AnnotatableCodeView({
       const hasDraftForFile = draftEntry !== null && draft?.fileKey === fileKey;
       const imagePath = imagePreviewPath?.(fileDiff) ?? null;
       let annotations: DiffCommentLineAnnotation[];
-      if (fileComments === undefined && !hasDraftForFile && imagePath === null) {
+      const hunkActions = renderHunkAction === undefined ? [] : fileDiff.hunks;
+      if (
+        fileComments === undefined &&
+        !hasDraftForFile &&
+        imagePath === null &&
+        hunkActions.length === 0
+      ) {
         annotations = EMPTY_ANNOTATIONS;
       } else {
         annotations = [];
@@ -351,8 +362,14 @@ export function AnnotatableCodeView({
             metadata: { entries: [], imagePath },
           });
         }
+        for (const [hunkIndex, hunk] of hunkActions.entries()) {
+          annotations.push({
+            ...hunkActionPosition(fileDiff, hunk),
+            metadata: { entries: [], hunkIndex },
+          });
+        }
       }
-      let versionInput = `${fileVersion}:${collapsed ? "1" : "0"}:${imagePath ?? ""}:`;
+      let versionInput = `${fileVersion}:${collapsed ? "1" : "0"}:${imagePath ?? ""}:${hunkActions.length}:`;
       if (annotations.length > 0) {
         let firstEntry = true;
         for (const annotation of annotations) {
@@ -453,9 +470,24 @@ export function AnnotatableCodeView({
           ? renderHeaderPrefix(item.fileDiff, item.id, item.collapsed === true)
           : null
       }
-      renderAnnotation={(...[annotation]) => {
+      renderAnnotation={(...[annotation, , item]) => {
         if (annotation.metadata.imagePath !== undefined) {
           return renderImagePreview?.(annotation.metadata.imagePath) ?? null;
+        }
+        if (annotation.metadata.hunkIndex !== undefined) {
+          if (item.type !== "diff") return null;
+          // No height of its own: the action lies over the end of the row below, the first change.
+          return (
+            <div
+              className="relative h-0"
+              contentEditable={false}
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              <span className="absolute end-2 top-0 inline-flex rounded-sm bg-background transition-opacity [@media(hover:hover)]:[diffs-container:not(:hover)_&:not(:focus-within)]:opacity-0">
+                {renderHunkAction?.(item.fileDiff, annotation.metadata.hunkIndex)}
+              </span>
+            </div>
+          );
         }
         const hasDraft = annotation.metadata.entries.some((entry) => entry.kind === "draft");
         return (

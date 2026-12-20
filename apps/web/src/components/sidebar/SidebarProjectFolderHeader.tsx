@@ -51,6 +51,8 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
   group: SidebarProjectSnapshot;
   collapsed: boolean;
   hiddenThreads: readonly EnvironmentThreadShell[];
+  /** Nothing to open or close, so no chevron says there is. */
+  empty: boolean;
   onDragProject: ((key: string | null) => void) | undefined;
   draggedProject: SidebarProjectSnapshot | undefined;
   onDropProject: (group: SidebarProjectSnapshot) => void;
@@ -91,10 +93,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
     : null;
   const hasCount = collapsed && hiddenThreads.length > 0;
   return (
-    <li
-      data-testid="sidebar-project-folder"
-      className="group/project-folder relative mt-2 list-none first:mt-0"
-    >
+    <li data-testid="sidebar-project-folder" className="group/project-folder relative list-none">
       <button
         type="button"
         data-sidebar-row={rowId}
@@ -195,6 +194,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
           className={cn(
             "size-3 shrink-0 text-sidebar-muted-foreground transition-transform",
             collapsed && "-rotate-90",
+            props.empty && "invisible",
           )}
         />
       </button>

@@ -12,6 +12,7 @@ import {
 import { cn } from "~/lib/utils";
 import { useNativeTitlebarHeight } from "~/lib/windowControlsOverlay";
 import { usePortalContainer } from "./portal-container";
+import { withKeyCap } from "./tooltip-keys";
 
 // Base UI's default, restated because a padding object zeroes the sides it omits.
 const COLLISION_PADDING = 5;
@@ -154,9 +155,10 @@ function TooltipPopup({
   className,
   align = "center",
   collisionAvoidance,
-  sideOffset = 4,
   side = "top",
   variant = "default",
+  // A label points at what it names, and its point needs the room.
+  sideOffset = variant === "default" ? 10 : 4,
   anchor,
   instantPosition = false,
   children,
@@ -200,9 +202,17 @@ function TooltipPopup({
             {variant === "path" && typeof children === "string" ? (
               <TooltipPath>{children}</TooltipPath>
             ) : (
-              children
+              withKeyCap(children)
             )}
           </div>
+          {variant === "default" ? (
+            <TooltipPrimitive.Arrow className="tooltip-caret">
+              <svg width="12" height="12" viewBox="0 0 12 12">
+                <path d="M0 -1 L0 0 L6 6 L12 0 L12 -1 Z" />
+                <path d="M0.18 -0.18 L6 5.65 L11.82 -0.18" />
+              </svg>
+            </TooltipPrimitive.Arrow>
+          ) : null}
         </TooltipPrimitive.Popup>
       </TooltipPositioner>
     </TooltipPrimitive.Portal>

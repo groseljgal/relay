@@ -15,17 +15,24 @@ import {
   type ReviewDiffPreviewError,
   type ReviewDiffPreviewInput,
   type ReviewDiffPreviewResult,
+  type ReviewRevertChangeInput,
+  type ReviewRevertChangeResult,
+  type ReviewRevertError,
+  type ReviewUndoRevertInput,
 } from "@t3tools/contracts";
 
 import * as ServerConfig from "../config.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
+import { makeWorkingTreeRevert } from "./workingTreeRevert.ts";
 
 const WORKSPACE_BOUND_SUBJECTS = {
   "ReviewService.getBranchCommits": "commit list",
   "ReviewService.getDiffPreview": "diff preview",
   "ReviewService.getDiffFileContents": "diff file contents",
+  "ReviewService.revertChange": "revert",
+  "ReviewService.undoRevert": "undo",
 } as const;
 
 export class ReviewService extends Context.Service<
@@ -40,6 +47,11 @@ export class ReviewService extends Context.Service<
     readonly getDiffFileContents: (
       input: ReviewDiffFileContentsInput,
     ) => Effect.Effect<ReviewDiffFileContentsResult, ReviewDiffPreviewError>;
+    /** Puts an uncommitted file, or one hunk of it, back to HEAD on disk and in the index. */
+    readonly revertChange: (
+      input: ReviewRevertChangeInput,
+    ) => Effect.Effect<ReviewRevertChangeResult, ReviewRevertError>;
+    readonly undoRevert: (input: ReviewUndoRevertInput) => Effect.Effect<void, ReviewRevertError>;
   }
 >()("t3/review/ReviewService") {}
 
@@ -51,6 +63,7 @@ export const make = Effect.gen(function* () {
   const vcsRegistry = yield* VcsDriverRegistry.VcsDriverRegistry;
   const git = yield* GitVcsDriver.GitVcsDriver;
   const knownWorkspaces = yield* KnownWorkspaces.KnownWorkspaces;
+  const workingTreeRevert = yield* makeWorkingTreeRevert;
 
   const canonicalizePath = (value: string) => {
     const resolvedPath = path.resolve(value);
@@ -144,10 +157,36 @@ export const make = Effect.gen(function* () {
     return yield* git.getReviewDiffFileContents(input);
   });
 
+  const revertChange: ReviewService["Service"]["revertChange"] = Effect.fn(
+    "ReviewService.revertChange",
+  )(function* (input) {
+    yield* assertWorkspaceBoundCwd("ReviewService.revertChange", input.cwd);
+
+    const handle = yield* vcsRegistry.detect({ cwd: input.cwd, requestedKind: "auto" });
+    if (handle?.kind !== "git") {
+      return yield* new VcsUnsupportedOperationError({
+        operation: "ReviewService.revertChange",
+        kind: handle?.kind ?? "unknown",
+        detail: "Reverting a change requires a Git repository.",
+      });
+    }
+
+    return yield* workingTreeRevert.revert(input);
+  });
+
+  const undoRevert: ReviewService["Service"]["undoRevert"] = Effect.fn("ReviewService.undoRevert")(
+    function* (input) {
+      yield* assertWorkspaceBoundCwd("ReviewService.undoRevert", input.cwd);
+      yield* workingTreeRevert.undo(input.cwd, input.undoToken);
+    },
+  );
+
   return ReviewService.of({
     getBranchCommits,
     getDiffPreview,
     getDiffFileContents,
+    revertChange,
+    undoRevert,
   });
 });
 

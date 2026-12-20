@@ -101,7 +101,7 @@ export function DeviceToolsPanel(props: {
     <div
       className={cn("flex min-h-0 flex-col border-border bg-background text-sm", props.className)}
     >
-      <div className="flex h-9 shrink-0 items-center gap-2 border-b px-3">
+      <div className="flex h-9 shrink-0 items-center gap-2 px-3">
         <span className="font-medium">
           <T>Tools</T>
         </span>
@@ -118,7 +118,7 @@ export function DeviceToolsPanel(props: {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {error ? (
-          <p className="border-b bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>
+          <p className="bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>
         ) : null}
         {detail === null && !error ? (
           <div className="flex items-center gap-2 px-3 py-3 text-xs text-muted-foreground">
@@ -347,7 +347,7 @@ export function DeviceToolsPanel(props: {
 
 function Section(props: { readonly title: string; readonly children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-2 border-b px-3 py-2.5 last:border-b-0">
+    <section className="flex flex-col gap-2 px-3 py-2.5">
       <h3 className="text-xs font-medium text-muted-foreground">{props.title}</h3>
       {props.children}
     </section>
@@ -636,7 +636,7 @@ function EventLogSection(props: {
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="flex w-full items-center gap-1.5 border-b px-3 py-2.5 text-left text-xs font-medium text-muted-foreground">
+      <CollapsibleTrigger className="flex w-full items-center gap-1.5 px-3 py-2.5 text-left text-xs font-medium text-muted-foreground">
         <T>Event log</T>
         <ChevronDown
           className={cn("ml-auto size-3.5 transition-transform", open && "rotate-180")}

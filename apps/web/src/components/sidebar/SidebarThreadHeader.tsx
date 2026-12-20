@@ -1,3 +1,4 @@
+import { withKeyCap } from "../ui/tooltip-keys";
 import { useAtomValue } from "@effect/atom-react";
 import { useGT } from "gt-react";
 import { SearchIcon, SquarePenIcon } from "lucide-react";
@@ -70,12 +71,14 @@ export function SidebarThreadHeader({
         label={gt`New thread`}
         tooltip={
           showNewThreadInProjectHint ? (
-            <span className="flex flex-col gap-0.5">
-              <span>{newThreadLabel}</span>
+            <span className="flex flex-col gap-1.5">
+              <span>{withKeyCap(newThreadLabel)}</span>
               <span className="text-muted-foreground">
-                {newThreadInProjectShortcutLabel
-                  ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
-                  : gt`New thread in current project: Shift+click`}
+                {withKeyCap(
+                  newThreadInProjectShortcutLabel
+                    ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
+                    : gt`New thread in current project: Shift+click`,
+                )}
               </span>
             </span>
           ) : (

@@ -81,6 +81,7 @@ import { openPreviewSession } from "./openPreviewSession";
 import { showPreviewPopup } from "./showPreviewPopup";
 import { PreviewChromeRow } from "./PreviewChromeRow";
 import { PreviewEmptyState } from "./PreviewEmptyState";
+import { PreviewSizeSwitch } from "./PreviewSizeSwitch";
 import { PreviewMoreMenu, type PreviewMoreMenuActions } from "./PreviewMoreMenu";
 import { commitBrowserViewportChange } from "~/browser/browserViewportActions";
 import { browserResponsiveViewportForToggle, useBrowserDefaults } from "~/browser/browserDefaults";
@@ -1023,6 +1024,19 @@ export function PreviewView({
             >
               <span className="truncate">{activeProfileName}</span>
             </SharedTooltipTrigger>
+          ) : null
+        }
+        sizeSwitch={
+          runtimeTabId && tabId && !showEmptyState ? (
+            <PreviewSizeSwitch
+              viewport={viewport}
+              disabled={isUnreachable}
+              onChange={(next) =>
+                void commitBrowserViewportChange({ threadRef, tabId, runtimeTabId }, next).catch(
+                  () => undefined,
+                )
+              }
+            />
           ) : null
         }
         trailingActions={

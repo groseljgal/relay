@@ -17,7 +17,7 @@ export function DeviceHostUpdates({
   const [pending, setPending] = useState<string | null>(null);
   if (state.hostStatus === "disabled") return null;
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 px-3 pt-3 empty:hidden">
       {state.hosts.map((host) => {
         const status = state.hostStatuses[host.id];
         if (!status || !["installing", "starting", "failed"].includes(status.status)) return null;
@@ -26,7 +26,7 @@ export function DeviceHostUpdates({
           <div
             key={host.id}
             role={failed ? "alert" : "status"}
-            className="flex items-start gap-3 rounded-md border border-border/60 px-3 py-2 text-xs"
+            className="flex items-start gap-3 rounded-lg bg-accent px-3 py-2 text-xs"
           >
             <div className="min-w-0 flex-1">
               <p className="font-medium">{host.label}</p>

@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { faviconUrlForOrigin } from "@t3tools/shared/favicon";
 import { T, useGT } from "gt-react";
-import { FigmaIcon, FolderIcon, GithubIcon, GlobeIcon } from "lucide-react";
+import { FigmaIcon, MessageSquareDashedIcon, GithubIcon, GlobeIcon } from "lucide-react";
 import { useState } from "react";
 import { cn } from "../../lib/utils";
 import { serverEnvironment } from "../../state/server";
@@ -117,7 +117,7 @@ export function ComposerProjectName({
   return (
     <span className="flex h-6 min-w-0 items-center gap-1.5 px-1.75 text-sm sm:text-xs">
       {project.isScratch ? (
-        <FolderIcon aria-hidden className="size-4 shrink-0" />
+        <MessageSquareDashedIcon aria-hidden className="size-4 shrink-0" />
       ) : (
         <ProjectFavicon project={project} className="size-4 shrink-0" />
       )}

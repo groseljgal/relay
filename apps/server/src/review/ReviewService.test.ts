@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as SqlClient from "effect/sql/SqlClient";
-import { EventId, ProjectId } from "@t3tools/contracts";
+import { EventId, ProjectId, type ReviewRevertHunk } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import * as ServerConfig from "../config.ts";
@@ -138,9 +138,323 @@ function layer(input: {
       }),
     ),
     Layer.provide(serverConfig),
+    Layer.provide(NodeCrypto.layer),
     Layer.provideMerge(NodeServices.layer),
   );
 }
+
+const ORIGINAL = Array.from({ length: 30 }, (_, index) => `line ${index + 1}\n`);
+const original = ORIGINAL.join("");
+/** `original` with other text on some lines, by line number. */
+const withLines = (changes: Readonly<Record<number, string>>) =>
+  ORIGINAL.map((line, index) => changes[index + 1] ?? line).join("");
+
+const replacedLine = (line: number, added: string): ReviewRevertHunk => ({
+  oldStart: line - 3,
+  oldCount: 7,
+  newStart: line - 3,
+  newCount: 7,
+  removed: [`line ${line}`],
+  added: [added],
+});
+
+const refusal = (error: object) => ("reason" in error ? error.reason : error);
+
+/** Runs a test in a throwaway repository whose first commit holds `a.txt` and `b.txt`. */
+const withRepository = <A, E, R>(
+  run: (repository: {
+    readonly cwd: string;
+    readonly review: ReviewService.ReviewService["Service"];
+    readonly fs: FileSystem.FileSystem;
+    readonly git: (...args: ReadonlyArray<string>) => Effect.Effect<string>;
+    readonly write: (file: string, contents: string) => Effect.Effect<void>;
+    readonly read: (file: string) => Effect.Effect<string>;
+    /** Contents as staged; null when the index does not hold the file. */
+    readonly staged: (file: string) => Effect.Effect<string | null>;
+  }) => Effect.Effect<A, E, R>,
+) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-revert-" });
+    const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-base-" });
+    const services = Layer.mergeAll(
+      layer({ workspaceRoot: cwd, baseDir }),
+      GitVcsDriver.layer.pipe(
+        Layer.provide(ServerConfig.layerTest(cwd, baseDir)),
+        Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+      ),
+    );
+    return yield* Effect.gen(function* () {
+      const driver = yield* GitVcsDriver.GitVcsDriver;
+      const review = yield* ReviewService.ReviewService;
+      const execute = (args: ReadonlyArray<string>, allowNonZeroExit = false) =>
+        driver
+          .execute({ operation: "ReviewService.test.git", cwd, args, allowNonZeroExit })
+          .pipe(Effect.orDie);
+      const git = (...args: ReadonlyArray<string>) =>
+        execute(args).pipe(Effect.map((result) => result.stdout));
+      const write = (file: string, contents: string) =>
+        fs.writeFileString(`${cwd}/${file}`, contents).pipe(Effect.orDie);
+      yield* git("init", "-b", "main");
+      yield* git("config", "user.name", "ReviewService");
+      yield* git("config", "user.email", "review@example.test");
+      yield* write("a.txt", original);
+      yield* write("b.txt", "other\n");
+      yield* git("add", "-A");
+      yield* git("commit", "-m", "init");
+      return yield* run({
+        cwd,
+        review,
+        fs,
+        git,
+        write,
+        read: (file) => fs.readFileString(`${cwd}/${file}`).pipe(Effect.orDie),
+        staged: (file) =>
+          execute(["show", `:${file}`], true).pipe(
+            Effect.map((result) => (result.exitCode === 0 ? result.stdout : null)),
+          ),
+      });
+    }).pipe(Effect.provide(services));
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
+
+describe("ReviewService.revertChange", () => {
+  it.effect("puts a modified file back, staged or not, and undoes to the exact same state", () =>
+    withRepository(({ cwd, review, fs, git, write, read, staged }) =>
+      Effect.gen(function* () {
+        const index = withLines({ 5: "staged\n" });
+        const disk = withLines({ 5: "staged\n", 20: "not staged\n" });
+        yield* write("a.txt", index);
+        yield* git("add", "a.txt");
+        yield* write("a.txt", disk);
+        yield* fs.chmod(`${cwd}/a.txt`, 0o755);
+        yield* write("b.txt", "still mine\n");
+        const before = yield* git("status", "--porcelain");
+
+        const target = { cwd, path: "a.txt", previousPath: null };
+        const { undoToken } = yield* review.revertChange(target);
+        assert.strictEqual(yield* read("a.txt"), original);
+        assert.strictEqual(yield* staged("a.txt"), original);
+        assert.strictEqual(yield* git("status", "--porcelain"), " M b.txt\n");
+
+        yield* review.undoRevert({ cwd, undoToken });
+        assert.strictEqual(yield* read("a.txt"), disk);
+        assert.strictEqual(yield* staged("a.txt"), index);
+        assert.strictEqual((yield* fs.stat(`${cwd}/a.txt`)).mode & 0o777, 0o755);
+        assert.strictEqual(yield* git("status", "--porcelain"), before);
+        assert.strictEqual(yield* read("b.txt"), "still mine\n");
+
+        const again = yield* review.undoRevert({ cwd, undoToken }).pipe(Effect.flip);
+        assert.strictEqual(refusal(again), "expired");
+      }),
+    ),
+  );
+
+  it.effect("brings a deleted file back and deletes it again on undo", () =>
+    withRepository(({ cwd, review, fs, git, read }) =>
+      Effect.gen(function* () {
+        yield* git("rm", "a.txt");
+        const target = { cwd, path: "a.txt", previousPath: null };
+        const { undoToken } = yield* review.revertChange(target);
+        assert.strictEqual(yield* read("a.txt"), original);
+        assert.strictEqual(yield* git("status", "--porcelain"), "");
+
+        yield* review.undoRevert({ cwd, undoToken });
+        assert.isFalse(yield* fs.exists(`${cwd}/a.txt`));
+        assert.strictEqual(yield* git("status", "--porcelain"), "D  a.txt\n");
+      }),
+    ),
+  );
+
+  it.effect("removes an untracked binary file and restores its exact bytes", () =>
+    withRepository(({ cwd, review, fs }) =>
+      Effect.gen(function* () {
+        const bytes = [0, 255, 13, 10, 128, 0, 10];
+        const file = "new folder/pic (1).bin";
+        yield* fs.makeDirectory(`${cwd}/new folder`);
+        yield* fs.writeFile(`${cwd}/${file}`, Uint8Array.from(bytes));
+        yield* fs.writeFileString(`${cwd}/new folder/keep.txt`, "keep\n");
+        const { undoToken } = yield* review.revertChange({ cwd, path: file, previousPath: null });
+        assert.deepStrictEqual(yield* fs.readDirectory(`${cwd}/new folder`), ["keep.txt"]);
+
+        yield* review.undoRevert({ cwd, undoToken });
+        assert.deepStrictEqual(Array.from(yield* fs.readFile(`${cwd}/${file}`)), bytes);
+      }),
+    ),
+  );
+
+  it.effect.each([true, false])("undoes a rename, staged: %s", (stagedRename) =>
+    withRepository(({ cwd, review, fs, git, write, read }) =>
+      Effect.gen(function* () {
+        const disk = withLines({ 5: "changed\n", 20: "also\n" });
+        yield* fs.rename(`${cwd}/a.txt`, `${cwd}/c "d".txt`);
+        yield* write('c "d".txt', disk);
+        if (stagedRename) yield* git("add", "-A");
+        const before = yield* git("status", "--porcelain", "-uall");
+        const target = { cwd, path: 'c "d".txt', previousPath: "a.txt" };
+
+        const hunk = yield* review.revertChange({ ...target, hunk: replacedLine(5, "changed") });
+        assert.strictEqual(yield* read('c "d".txt'), withLines({ 20: "also\n" }));
+        assert.isFalse(yield* fs.exists(`${cwd}/a.txt`));
+        yield* review.undoRevert({ cwd, undoToken: hunk.undoToken });
+
+        const { undoToken } = yield* review.revertChange(target);
+        assert.strictEqual(yield* read("a.txt"), original);
+        assert.strictEqual(yield* git("status", "--porcelain", "-uall"), "");
+
+        yield* review.undoRevert({ cwd, undoToken });
+        assert.strictEqual(yield* read('c "d".txt'), disk);
+        assert.strictEqual(yield* git("status", "--porcelain", "-uall"), before);
+      }),
+    ),
+  );
+
+  it.effect("reverts one hunk and takes only that hunk out of the index", () =>
+    withRepository(({ cwd, review, git, write, read, staged }) =>
+      Effect.gen(function* () {
+        // Line 12 is staged half-way, and the lines added above it shift the index off HEAD's
+        // line numbers.
+        const kept = { 2: "line 2\nmore\nmore\n", 25: "kept\n" };
+        const index = withLines({ ...kept, 12: "half\n" });
+        const disk = withLines({ ...kept, 12: "done\n" });
+        yield* write("a.txt", index);
+        yield* git("add", "a.txt");
+        yield* write("a.txt", disk);
+
+        const { undoToken } = yield* review.revertChange({
+          cwd,
+          path: "a.txt",
+          previousPath: null,
+          hunk: { ...replacedLine(12, "done"), newStart: 11 },
+        });
+        assert.strictEqual(yield* read("a.txt"), withLines(kept));
+        assert.strictEqual(yield* staged("a.txt"), withLines(kept));
+
+        yield* review.undoRevert({ cwd, undoToken });
+        assert.strictEqual(yield* read("a.txt"), disk);
+        assert.strictEqual(yield* staged("a.txt"), index);
+      }),
+    ),
+  );
+
+  it.effect("keeps a hidden whitespace change when it reverts the hunk around it", () =>
+    withRepository(({ cwd, review, git, write, read, staged }) =>
+      Effect.gen(function* () {
+        yield* write("a.txt", withLines({ 10: "  line 10\n", 12: "done\n", 20: "\tline 20\n" }));
+        yield* git("add", "a.txt");
+        yield* review.revertChange({
+          cwd,
+          path: "a.txt",
+          previousPath: null,
+          hunk: { ...replacedLine(12, "done"), ignoreWhitespace: true },
+        });
+        const kept = withLines({ 10: "  line 10\n", 20: "\tline 20\n" });
+        assert.strictEqual(yield* read("a.txt"), kept);
+        assert.strictEqual(yield* staged("a.txt"), kept);
+      }),
+    ),
+  );
+
+  it.effect.each([
+    { name: "its line changed again", contents: withLines({ 8: "newer\n" }) },
+    { name: "it moved", contents: withLines({ 1: "x\ny\nline 1\n", 8: "seen\n" }) },
+    { name: "it is gone", contents: original },
+  ])("refuses a hunk when $name, and changes nothing", ({ contents }) =>
+    withRepository(({ cwd, review, write, read }) =>
+      Effect.gen(function* () {
+        yield* write("a.txt", contents);
+        const error = yield* review
+          .revertChange({
+            cwd,
+            path: "a.txt",
+            previousPath: null,
+            hunk: replacedLine(8, "seen"),
+          })
+          .pipe(Effect.flip);
+        assert.strictEqual(refusal(error), "changed");
+        assert.strictEqual(yield* read("a.txt"), contents);
+      }),
+    ),
+  );
+
+  it.effect("refuses part of a file that is not UTF-8 instead of writing other bytes", () =>
+    withRepository(({ cwd, review, fs, git, read }) =>
+      Effect.gen(function* () {
+        const latin1 = Uint8Array.from(withLines({ 5: "caf\u00e9\n" }), (char) =>
+          char.charCodeAt(0),
+        );
+        yield* fs.writeFile(`${cwd}/a.txt`, latin1);
+        yield* git("commit", "-am", "latin1");
+        yield* fs.writeFileString(`${cwd}/a.txt`, original);
+        const preview = yield* review.getDiffPreview({ cwd, sourceKind: "working-tree" });
+        const removed = /^-(caf.*)$/m.exec(preview.sources[0]?.diff ?? "")?.[1] ?? "";
+        const error = yield* review
+          .revertChange({
+            cwd,
+            path: "a.txt",
+            previousPath: null,
+            hunk: { ...replacedLine(5, "line 5"), removed: [removed] },
+          })
+          .pipe(Effect.flip);
+        assert.strictEqual(refusal(error), "unsupported");
+        assert.strictEqual(yield* read("a.txt"), original);
+      }),
+    ),
+  );
+
+  it.effect("refuses every path git does not list as changed", () =>
+    withRepository(({ cwd, review, fs, write, read }) =>
+      Effect.gen(function* () {
+        const outside = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-outside-" });
+        yield* fs.writeFileString(`${outside}/file.txt`, "outside\n");
+        yield* write(".gitignore", ".env\n");
+        yield* write(".env", "SECRET=1\n");
+        for (const path of [".env", "b.txt", `${outside}/file.txt`, ".git/config", "*"]) {
+          const result = yield* review
+            .revertChange({ cwd, path, previousPath: null })
+            .pipe(Effect.exit);
+          assert.strictEqual(result._tag, "Failure", path);
+        }
+        assert.strictEqual(yield* read(".env"), "SECRET=1\n");
+        assert.strictEqual(yield* read(".gitignore"), ".env\n");
+        assert.strictEqual(yield* fs.readFileString(`${outside}/file.txt`), "outside\n");
+      }),
+    ),
+  );
+
+  it.effect("refuses a file reached through a linked folder", () =>
+    withRepository(({ cwd, review, fs, git, write }) =>
+      Effect.gen(function* () {
+        yield* fs.makeDirectory(`${cwd}/dir`);
+        yield* write("dir/file.txt", "inside\n");
+        yield* git("add", "-A");
+        yield* git("commit", "-m", "dir");
+        const outside = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-outside-" });
+        yield* fs.remove(`${cwd}/dir`, { recursive: true });
+        yield* fs.symlink(outside, `${cwd}/dir`);
+        const error = yield* review
+          .revertChange({ cwd, path: "dir/file.txt", previousPath: null })
+          .pipe(Effect.flip);
+        assert.strictEqual(refusal(error), "unsupported");
+        assert.strictEqual(yield* fs.readLink(`${cwd}/dir`), outside);
+        assert.deepStrictEqual(yield* fs.readDirectory(outside), []);
+      }),
+    ),
+  );
+
+  it.effect("refuses an undo once the file has moved on", () =>
+    withRepository(({ cwd, review, write, read }) =>
+      Effect.gen(function* () {
+        yield* write("a.txt", withLines({ 5: "changed\n" }));
+        const target = { cwd, path: "a.txt", previousPath: null };
+        const { undoToken } = yield* review.revertChange(target);
+        yield* write("a.txt", withLines({ 9: "newer work\n" }));
+        const error = yield* review.undoRevert({ cwd, undoToken }).pipe(Effect.flip);
+        assert.strictEqual(refusal(error), "changed");
+        assert.strictEqual(yield* read("a.txt"), withLines({ 9: "newer work\n" }));
+      }),
+    ),
+  );
+});
 
 describe("ReviewService", () => {
   it.effect("rejects diff preview cwd outside the configured workspace roots", () =>

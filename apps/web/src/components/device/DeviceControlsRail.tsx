@@ -291,7 +291,7 @@ export function DeviceControlsRail(props: {
 }
 
 function RailDivider() {
-  return <div aria-hidden className="my-1 h-px w-5 shrink-0 bg-border/70" />;
+  return <div aria-hidden className="h-2 shrink-0" />;
 }
 
 function RailButton(props: {

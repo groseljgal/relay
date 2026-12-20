@@ -24,7 +24,8 @@ import {
 } from "../ui/menu";
 import { StepSlider } from "../ui/slider";
 import { Switch } from "../ui/switch";
-import type { ComposerControlSize } from "./ComposerControl";
+import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { ComposerControl, type ComposerControlSize } from "./ComposerControl";
 import { ComposerPermissionsSection, type RuntimeModeOption } from "./ComposerFooterControls";
 import { composerFloatingLayerProps, focusCheckedPermission } from "./composerEventScope";
 import { EffortGlyph, FastBolt, resolveEffortGlyph } from "./EffortGlyph";
@@ -153,7 +154,6 @@ export function describeComposerEffort(
     detail: display.label,
     suffix: (
       <span
-        data-model-words
         className={cn(
           "flex shrink-0 items-center gap-1.5 text-muted-foreground group-hover/model-trigger:text-foreground group-data-pressed/model-trigger:text-foreground group-data-popup-open/model-trigger:text-foreground",
           // A word space after the model name: the regular trigger's gap is wider than one.
@@ -566,8 +566,70 @@ function MenuSwitchRow(props: {
   );
 }
 
-/** Under the composer's models: how hard the chosen one thinks, how fast it answers, and the rest. */
-export function ComposerModelOptions(props: { traits: TraitsSelectionInput }) {
+/** Beside the model's name: how hard it thinks, how fast it answers, and the rest. */
+export function ComposerEffortPicker({
+  traits,
+  suffix,
+  detail,
+  size,
+  align,
+  disabled,
+}: {
+  readonly traits: TraitsSelectionInput;
+  /** What `describeComposerEffort` says of it. */
+  readonly suffix: ReactNode;
+  readonly detail: string | null;
+  readonly size: ComposerControlSize;
+  readonly align: "start" | "end";
+  readonly disabled: boolean;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const popupRef = useRef<HTMLDivElement>(null);
+  if (suffix === null) return null;
+  const effort = gt({ context: "heading for reasoning effort levels" })`Effort`;
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <ComposerControl
+            size={size}
+            aria-label={detail ? `${effort}: ${detail}` : effort}
+            data-composer-shortcut="composer.effort"
+            data-composer-effort=""
+            // Narrow rows keep only the model's mark, so this goes with the model's name.
+            data-model-words=""
+            disabled={disabled}
+          />
+        }
+      >
+        {suffix}
+      </PopoverTrigger>
+      <PopoverPopup
+        {...composerFloatingLayerProps}
+        ref={popupRef}
+        aria-label={effort}
+        side="top"
+        align={align}
+        collisionAvoidance={{ side: "none", align: "shift" }}
+        className="before:hidden"
+        padding="none"
+        initialFocus={() =>
+          popupRef.current?.querySelector<HTMLElement>(
+            '[data-slot="step-slider"] input[type="range"]',
+          ) ?? true
+        }
+      >
+        <div className="flex w-72 flex-col p-1" data-model-picker-effort="">
+          <ComposerModelOptions traits={traits} />
+          {hasComposerModelExtras(traits, m) ? <ComposerModelExtras traits={traits} /> : null}
+        </div>
+      </PopoverPopup>
+    </Popover>
+  );
+}
+
+function ComposerModelOptions(props: { traits: TraitsSelectionInput }) {
   const gt = useGT();
   const messages = useMessages();
   const traits = useTraitsSelection(props.traits);
@@ -592,12 +654,14 @@ export function ComposerModelOptions(props: { traits: TraitsSelectionInput }) {
   return (
     <>
       {effort?.kind === "select" && levels.length > 1 ? (
-        <div className="px-2.5 pt-3 pb-1">
-          <div className="flex items-baseline justify-between text-sm">
+        <div className="px-2.5 pt-2 pb-1">
+          <div className="flex h-6 items-center justify-between text-sm">
             <span className="text-muted-foreground">
               {gt({ context: "heading for reasoning effort levels" })`Effort`}
             </span>
-            <span className="font-medium text-foreground">{levels[level]?.label}</span>
+            <span key={level} className="live-label font-medium text-foreground">
+              {levels[level]?.label}
+            </span>
           </div>
           <StepSlider
             label={gt({ context: "heading for reasoning effort levels" })`Effort`}
@@ -644,7 +708,7 @@ export function ComposerModelOptions(props: { traits: TraitsSelectionInput }) {
 }
 
 /** Whether the chosen model has options beyond effort and speed. */
-export function hasComposerModelExtras(traits: TraitsSelectionInput, resolve: MessageResolver) {
+function hasComposerModelExtras(traits: TraitsSelectionInput, resolve: MessageResolver) {
   const visibility = getTraitsSectionVisibility({ ...traits, resolve });
   if (visibility.modelIsUnavailable) return false;
   const { selectDescriptors, booleanDescriptors } = visibility;
@@ -654,8 +718,8 @@ export function hasComposerModelExtras(traits: TraitsSelectionInput, resolve: Me
   );
 }
 
-/** The chosen model's rarer options, for the fold at the end of the composer's model menu. */
-export function ComposerModelExtras(props: { traits: TraitsSelectionInput }) {
+/** The chosen model's rarer options. */
+function ComposerModelExtras(props: { traits: TraitsSelectionInput }) {
   const traits = useTraitsSelection(props.traits);
   const { ultracodeToggle } = splitSpeed(traits.selectDescriptors, traits.booleanDescriptors);
   const { others } = columnControls(traits.selectDescriptors, traits.booleanDescriptors);

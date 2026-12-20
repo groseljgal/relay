@@ -4,7 +4,7 @@ import {
   isProjectFaviconFallbackUrl,
 } from "@t3tools/shared/projectFavicon";
 import type { ProjectIconOverride, ThreadGroup } from "@t3tools/contracts";
-import { FolderCodeIcon, ListTreeIcon } from "lucide-react";
+import { FolderCodeIcon, ListTreeIcon, MessageSquareDashedIcon } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { createElement, lazy, Suspense, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
@@ -39,7 +39,7 @@ const PROJECT_IMAGE = "size-3.5 shrink-0 rounded-[25%] object-contain not-dark:d
 export type ProjectFaviconProject = Pick<
   EnvironmentProject,
   "environmentId" | "workspaceRoot" | "title" | "faviconPath" | "projectIcon"
->;
+> & { readonly isScratch?: boolean | undefined };
 
 interface ProjectFaviconProps {
   readonly project: ProjectFaviconProject;
@@ -84,6 +84,11 @@ function renderExplicitProjectIcon(
 }
 
 export function ProjectFavicon(input: ProjectFaviconProps) {
+  // Threads without a project have one mark of their own everywhere, whatever the server sends.
+  if (input.project.isScratch)
+    return (
+      <MessageSquareDashedIcon aria-hidden className={cn("size-3.5 shrink-0", input.className)} />
+    );
   const explicit = renderExplicitProjectIcon(input.project.projectIcon, input.className);
   if (explicit !== null) return explicit;
   if (input.defer) return <DeferredAutomaticProjectFavicon {...input} />;

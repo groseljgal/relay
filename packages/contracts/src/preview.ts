@@ -69,6 +69,9 @@ export const PreviewRenderedViewportSize = Schema.Struct({
 export type PreviewRenderedViewportSize = typeof PreviewRenderedViewportSize.Type;
 
 export const PREVIEW_VIEWPORT_PRESET_IDS = [
+  "iphone-17-pro",
+  "iphone-17-pro-max",
+  "iphone-air",
   "iphone-se",
   "iphone-xr",
   "iphone-12-pro",
