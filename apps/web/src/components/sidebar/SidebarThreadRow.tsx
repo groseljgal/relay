@@ -1986,6 +1986,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               role="button"
               tabIndex={0}
               data-sidebar-row={threadKey}
+              data-row-selected={isSelected || undefined}
               data-sidebar-parent={props.navigationParent}
               aria-label={accessibility.label}
               aria-current={accessibility.current}

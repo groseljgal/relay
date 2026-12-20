@@ -379,7 +379,7 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
   );
 }
 
-const OPTION_ROW = cn(COLUMN_ROW, "rounded-lg transition-colors duration-quick");
+const OPTION_ROW = cn(COLUMN_ROW, "h-8.5 rounded-lg px-2.5");
 
 /** An option's name, then its current value. */
 function OptionRowText(props: { label: string; value: string }) {
@@ -433,6 +433,7 @@ function OptionMenuRow(props: {
             data-effort-row
             tabIndex={props.tabStop ? 0 : -1}
             aria-label={`${descriptor.label}: ${current}`}
+            data-glide-row=""
             className={cn(OPTION_ROW, "data-popup-open:bg-foreground/[0.09]")}
             onKeyDown={(event) => {
               if (event.key !== "ArrowRight") return;
@@ -521,7 +522,7 @@ function OptionSwitchRow(props: {
   const { descriptor, traits } = props;
   const checked = descriptor.currentValue === true;
   return (
-    <label className={cn(OPTION_ROW, "has-focus-visible:bg-foreground/[0.09]")}>
+    <label data-glide-row="" className={cn(OPTION_ROW, "has-focus-visible:bg-foreground/[0.09]")}>
       <OptionRowText
         label={descriptor.label}
         value={checked ? gt({ context: "option state" })`On` : gt({ context: "option state" })`Off`}
@@ -553,7 +554,10 @@ function MenuSwitchRow(props: {
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex h-8.5 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-sm text-foreground transition-colors duration-quick hover:bg-foreground/[0.09] has-focus-visible:bg-foreground/[0.09]">
+    <label
+      data-glide-row=""
+      className="flex h-8.5 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-sm text-foreground has-focus-visible:bg-foreground/[0.09]"
+    >
       <span className="min-w-0 flex-1 truncate">{props.label}</span>
       {props.icon}
       <Switch
@@ -620,7 +624,7 @@ export function ComposerEffortPicker({
           ) ?? true
         }
       >
-        <div className="flex w-72 flex-col p-1" data-model-picker-effort="">
+        <div data-glide="" className="flex w-72 flex-col p-1" data-model-picker-effort="">
           <ComposerModelOptions traits={traits} />
           {hasComposerModelExtras(traits, m) ? <ComposerModelExtras traits={traits} /> : null}
         </div>

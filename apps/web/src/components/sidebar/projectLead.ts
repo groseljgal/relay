@@ -10,6 +10,11 @@ import { findProjectLeads, projectLinksKey } from "../chat/ProjectLinks.logic";
 
 type Thread = Pick<EnvironmentThreadShell, "id" | "environmentId" | "projectId">;
 
+const projectOf = (thread: Pick<Thread, "environmentId" | "projectId">) =>
+  readProjects().find(
+    ({ environmentId, id }) => environmentId === thread.environmentId && id === thread.projectId,
+  );
+
 /** Hands the lead of a project to a thread, or takes it away. A project has one at most. */
 export function useProjectLead() {
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings, {
@@ -41,16 +46,17 @@ export function useProjectLead() {
   };
   return {
     setLead,
-    /** Whether the thread leads its project. Undefined where this client may not change that. */
-    leads: ({ environmentId, id }: Thread) =>
-      readEnvironmentScope(environmentId, AuthSettingsWriteScope)
+    /**
+     * Whether the thread leads its project. Undefined where this client may not change that, and
+     * for a thread without a project, which has nothing to lead.
+     */
+    leads: ({ environmentId, id, projectId }: Thread) =>
+      readEnvironmentScope(environmentId, AuthSettingsWriteScope) &&
+      !projectOf({ environmentId, projectId })?.isScratch
         ? Object.values(leadsIn(environmentId)).includes(id)
         : undefined,
     toggleLead: (thread: Thread) => {
-      const project = readProjects().find(
-        ({ environmentId, id }) =>
-          environmentId === thread.environmentId && id === thread.projectId,
-      );
+      const project = projectOf(thread);
       if (!project) return;
       const leading = Object.values(leadsIn(thread.environmentId)).includes(thread.id);
       void setLead(project, [project.id], leading ? null : thread.id);

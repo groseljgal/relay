@@ -198,7 +198,13 @@ function InstructionFileDialog({
     if (isWriteError(error) && error.failure === "changed_on_disk") {
       saved.refresh();
       setProblem("conflict");
-    } else setProblem(gt`Could not save this file.`);
+    } else
+      setProblem(
+        // The server lists the files anew before it writes, so one it does not know is gone.
+        isWriteError(error) && error.failure === "workspace_path_outside_root"
+          ? gt`This file is no longer on disk. Copy your text before you close this.`
+          : gt`Could not save this file.`,
+      );
   };
 
   return (
@@ -215,7 +221,7 @@ function InstructionFileDialog({
             <Alert size="compact" role="status">
               <AlertDescription>
                 {problem === "conflict"
-                  ? gt`This file changed on disk while you were editing it. Compare the two; Keep mine replaces the one on the left.`
+                  ? gt`This file changed on disk while you were editing it. Compare the two; Keep mine replaces the one on disk.`
                   : problem}
               </AlertDescription>
               {problem === "conflict" && draft ? (

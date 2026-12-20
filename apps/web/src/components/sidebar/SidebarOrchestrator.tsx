@@ -62,6 +62,7 @@ export function SidebarOrchestrator({
   });
   // Read by the press itself: a second one can come before anything renders.
   const starting = useRef(false);
+  const block = useRef<HTMLButtonElement>(null);
   const topStatus = master
     ? resolveSidebarThreadStatus(
         master,
@@ -121,7 +122,10 @@ export function SidebarOrchestrator({
           })
         : saved;
     starting.current = false;
-    if (created._tag === "Success") show(threadId);
+    // Another project may be open by now, and this block is gone with the one it belonged to.
+    if (created._tag === "Success") {
+      if (block.current?.isConnected) show(threadId);
+    }
     // The one before keeps its place when a new one did not come to be.
     else if (saved._tag === "Success") void setLead(project, projectIds, masterId ?? null);
   };
@@ -173,6 +177,7 @@ export function SidebarOrchestrator({
 
   return (
     <button
+      ref={block}
       type="button"
       data-sidebar-orchestrator=""
       aria-current={isActive ? "page" : undefined}

@@ -386,7 +386,14 @@
     ):not(:disabled, [aria-disabled="true"]):is(:hover, [data-highlighted]) {
     anchor-name: --glide-row;
 
-    &:not([aria-current], [data-active="true"], [data-active-tab="true"], [data-pressed]) {
+    &:not(
+      [aria-current],
+      [data-active="true"],
+      [data-active-tab="true"],
+      [data-selected-tab],
+      [data-row-selected],
+      [data-pressed]
+    ) {
       background-color: transparent;
     }
   }
@@ -433,6 +440,10 @@
 }
 [data-slot="toggle-group"][data-glide] {
   --glide-radius: var(--radius-md);
+
+  &[data-variant="segmented"] {
+    --glide-radius: 7px;
+  }
 }
 [data-slot="command-list"][data-glide] {
   --glide-radius: 12px;

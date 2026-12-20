@@ -279,6 +279,7 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarOrchestrator } from "./sidebar/SidebarOrchestrator";
 import { useProjectLead } from "./sidebar/projectLead";
+import { findProjectLeads } from "./chat/ProjectLinks.logic";
 import { SidebarGroupLabel, SidebarServices } from "./sidebar/SidebarServices";
 import { useSitesPageStore } from "../sitesPageStore";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
@@ -1399,11 +1400,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
   // In its project the orchestrator has a row of its own above the others.
   const orchestratorKeys = new Set(
-    boringSidebarEnabled && scopedProjectGroups.length === 1
+    boringSidebarEnabled && scopedProjectGroups.length === 1 && !scopedProjectGroups[0]!.isScratch
       ? [...serverConfigs].flatMap(([environmentId, { settings }]) =>
-          Object.values(settings.projectMasters).map((id) =>
-            scopedThreadKey(scopeThreadRef(environmentId, id)),
-          ),
+          // Only the one that is shown there: were two saved, the other stays in the list.
+          findProjectLeads(
+            settings.projectMasters,
+            scopedProjectGroups[0]!.memberProjectRefs
+              .filter((member) => member.environmentId === environmentId)
+              .map(({ projectId }) => projectId),
+            (id) =>
+              listedThreads.find(
+                (thread) => thread.environmentId === environmentId && thread.id === id,
+              ),
+          )
+            .slice(0, 1)
+            .map(({ thread }) => threadShellKey(thread)),
         )
       : [],
   );
@@ -3998,7 +4009,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 {shownProject === null ? null : (
                   <>
                     <SidebarServices project={shownProject} />
-                    <SidebarOrchestrator project={shownProject} openThread={openThreadRef} />
+                    {shownProject.isScratch ? null : (
+                      <SidebarOrchestrator
+                        key={shownProject.projectKey}
+                        project={shownProject}
+                        openThread={openThreadRef}
+                      />
+                    )}
                   </>
                 )}
               </SidebarGroup>

@@ -504,7 +504,9 @@ export function PullRequestSection({
         {actions}
       </div>
       <CollapsiblePanel keepMounted={keepMounted} animate={open !== "revealed"}>
-        <div className="px-4 pb-4">{children}</div>
+        <div data-glide="" className="px-4 pb-4">
+          {children}
+        </div>
       </CollapsiblePanel>
     </Collapsible>
   );
