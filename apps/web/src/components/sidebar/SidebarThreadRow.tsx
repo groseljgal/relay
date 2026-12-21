@@ -77,6 +77,8 @@ import {
   type ReactNode,
 } from "react";
 import { msg, T, useGT, useMessages, Var, plural, part, n } from "gt-react";
+import { isLeadThread } from "../../threadLead";
+import { LeadBadge } from "../LeadBadge";
 
 import type { MessageResolver } from "../../i18n/messages";
 
@@ -1410,6 +1412,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     (["top", "middle", "bottom"] as const).some((line) =>
       props.layout[line].some((token) => token.id === "title" && token.form === "wrap"),
     );
+  const leadBadge = isLeadThread(thread) ? <LeadBadge /> : null;
   const title = isRenaming ? (
     <ThreadRenameInput
       title={renamingTitle}
@@ -1428,7 +1431,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       ref={isRegeneratingTitle ? observeVisibleAnimation : undefined}
       className={cn(
         "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none",
-        sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
+        // The lead badge follows the title's text, so the title gives up the free space.
+        sidebarRowItemFlexClassName(
+          { id: "title", form: null, key: "title" },
+          titleStretches && leadBadge === null,
+        ),
         shouldRecede ? "font-normal" : "font-medium",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
@@ -1763,6 +1770,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return (
           <>
             {title}
+            {leadBadge}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -2078,6 +2086,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {outline ? projectFavicon : null}
             {variant === "folder-multiline" ? null : draftIndicator}
             {title}
+            {leadBadge}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
               <span className="flex max-w-[40%] min-w-0 items-center gap-1.5">

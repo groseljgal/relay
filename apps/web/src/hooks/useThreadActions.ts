@@ -62,6 +62,7 @@ import {
 } from "../state/entities";
 import { useUiStateStore } from "../uiStateStore";
 import { useDiffPanelStore } from "../diffPanelStore";
+import { LEAD_THREAD_TAG, otherLeadThreads } from "../threadLead";
 import { usePreviewMiniPlayerStore } from "../previewMiniPlayerStore";
 import { clearThreadPreviewState } from "../previewStateStore";
 import { useRightPanelStore } from "../rightPanelStore";
@@ -371,6 +372,9 @@ export function useThreadActions() {
     reportFailure: false,
   });
   const setThreadAutoSettleMutation = useOrchestrationCommand(threadEnvironment.setAutoSettle, {
+    reportFailure: false,
+  });
+  const setThreadTagMutation = useOrchestrationCommand(threadEnvironment.setTag, {
     reportFailure: false,
   });
   const reorderPinnedThreadMutation = useOrchestrationCommand(threadEnvironment.reorderPin, {
@@ -939,6 +943,22 @@ export function useThreadActions() {
     });
   };
 
+  const setThreadLeadTag = (target: ScopedThreadRef, lead: boolean) =>
+    setThreadTagMutation({
+      environmentId: target.environmentId,
+      input: { threadId: target.threadId, tag: LEAD_THREAD_TAG, tagged: lead },
+    });
+
+  const setThreadLead = async (target: ScopedThreadRef, lead: boolean) => {
+    const thread = readThreadShell(target);
+    const previous = lead && thread ? otherLeadThreads(readThreadShells(), thread) : [];
+    const [result] = await Promise.all([
+      setThreadLeadTag(target, lead),
+      ...previous.map((other) => setThreadLeadTag(other, false)),
+    ]);
+    return result;
+  };
+
   const sendPin = async (target: ScopedThreadRef, opts: { orderKey?: string | null } = {}) => {
     if (!readEnvironmentServerConfigLoaded(target.environmentId)) {
       return AsyncResult.failure(
@@ -1261,6 +1281,7 @@ export function useThreadActions() {
     reorderActiveThread,
     markThreadUnread,
     setThreadAutoSettle,
+    setThreadLead,
     turnThreadIntoProject: (target: ScopedThreadRef) =>
       createProjectFromThread({
         environmentId: target.environmentId,

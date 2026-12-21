@@ -6320,6 +6320,8 @@
   "d8c6ecae71665200": "Dieses Projekt richtet Worktrees mit einem eigenen Befehl ein, den in seiner jetzigen Form niemand genehmigt hat. Über diese Verbindung lässt er sich nicht genehmigen: Genehmige ihn in einem Client, der das Terminal verwenden darf.",
   "10daa080e8af2b4c": "Der Worktree-Layout-Befehl konnte nicht genehmigt werden.",
   "97b85134b9d73306": "Responsiv",
+  "13eae9d9a90c02c9": "Phones",
+  "ead941a35a57eb27": "Tablets",
   "03728d59d210ff9e": "Browser-Gerätesymbolleiste",
   "1d68e640c7feba0c": "Browser-Gerätevorlage",
   "c3663b92cc1a3f5c": "Viewport-Abmessungen",
@@ -6330,7 +6332,7 @@
   "01c39250fb1cebcd": "Viewport drehen",
   "4fb6d432e2ccd043": "Gerätesymbolleiste schließen",
   "03473350af39c96c": "Abmessungen",
-  "39616a09efe97827": "Standard",
+  "ed4ea49270ced7fe": "Breakpoints",
   "46869d51bf04342d": "Seitenverhältnis sperren",
   "7dbe0ec516217751": "Seitenverhältnis entsperren",
   "ccb938b1de43bad1": [["label"], ". Größe mit den Pfeiltasten ändern."],
@@ -6518,6 +6520,17 @@
   "9cf217639b7829ef": "Hauptseitenleiste umschalten",
   "5a5871ff4f304d82": ["Hauptseitenleiste umschalten (", ["shortcut"], ")"],
   "3d57efc5e941cd4b": "Threads",
+  "bf3e82e7e40e6f96": "While you were away",
+  "c81158e7a46eb453": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["and ", ["count"], " more"],
+        "other": ["and ", ["count"], " more"]
+      }
+    ]
+  ],
   "9ca05b5fe661652d": "Refs durchsuchen...",
   "ed84bc1fcb047d58": "Worktree vom Remote starten",
   "abe09be0859888d6": "aktuell",
@@ -6997,6 +7010,7 @@
   "9bb84864bf7631b3": [["path"], " einklappen"],
   "a9432f05227b9193": "Diff ausklappen",
   "db284bdce8444503": "Diff einklappen",
+  "6cc4b1b7c713fc5d": "Revert file",
   "7dab178ea6843399": "Automatisch",
   "6e8e98131150825a": ["Commit ", ["sha"]],
   "dd2bf8db8f44ab76": "Lokal",
@@ -7082,6 +7096,7 @@
     ]
   ],
   "311f529785cd0043": "Testdateien anzeigen",
+  "714ec7a85701f9f9": "Revert this change",
   "5b7b7366f302e12a": "Größe der Änderungsdateien anpassen",
   "9223c987b1aa4fd1": ["Dateien: ", ["section"]],
   "3e9ddb26c2c59bcc": "Änderungen",
@@ -7110,6 +7125,11 @@
   "bc426d9d8f686f71": "Noch keine abgeschlossenen Runden.",
   "2c7dd1701c1e4878": "Der Anbieter hat Dateiinhalt ohne Diff aufgezeichnet.",
   "7af7238975f15a8f": "Code wird geladen...",
+  "4c7f5999194cc54c": "Failed to save project",
+  "bec531cf3507346c": "Edit project",
+  "79592d8fc5db4e70": "Only how it looks in Relay. The folder keeps its name.",
+  "a2b5067db40acd87": "Choose image",
+  "89c133b9421d4e2d": "Use automatic",
   "0b9f7b7a24d4faf3": ["Rechner, ", ["label"]],
   "6d1ddb14a32cd331": "T3-Code-Umgebung",
   "6f06b922ea9c03e7": "Rechner nicht in dieser App",
@@ -7485,6 +7505,7 @@
     " öffnen"
   ],
   "e7f16bdbdf14c95c": "Ungültige Tastenkürzel-Konfiguration",
+  "c0df3b1024ad01d8": "Lead",
   "5f1cce2a6ac695db": "Deine Threads werden wiederhergestellt…",
   "a1c67239ce1621a9": [
     [
@@ -7958,6 +7979,8 @@
   "b80b9f86f2172c46": "Alle Projekte",
   "7f1ecb85ce32596b": "Branch konnte nicht kopiert werden",
   "373e4ba119612e4e": "Thread-ID konnte nicht kopiert werden",
+  "05769fa333a62559": "Edit name and image",
+  "fb3a186ff945c604": "Remove from sidebar",
   "98fc8937fe327596": "Der Thread-Titel darf nicht leer sein",
   "44d341907571bd4f": "Thread konnte nicht umbenannt werden",
   "19180f7cff28da58": "Thread konnte nicht erledigt werden",
@@ -7998,6 +8021,7 @@
   ],
   "fda0450ccea561e4": "Dadurch wird der Gesprächsverlauf dieser Threads dauerhaft gelöscht.",
   "2f1902bea5d4da3c": "Threads konnten nicht gelöscht werden",
+  "6302e2792418cf64": "Führung konnte nicht geändert werden",
   "d8110806b37e275e": "Thread konnte nicht erstellt werden",
   "d83ad0e030e11756": "Projekt erstellt",
   "34a59f5a86403a52": "Thread konnte nicht in ein Projekt umgewandelt werden",
@@ -8010,10 +8034,12 @@
   "5e26a7ec14a66804": ["Thread „", ["title"], "“ löschen?"],
   "58be89b53188dea6": "Dadurch wird der Gesprächsverlauf dieses Threads dauerhaft gelöscht.",
   "2713f967f437f01d": "Thread konnte nicht gelöscht werden",
+  "78313f595890c893": ["Options for ", ["project"]],
   "2a75a0477e58f02c": ["Projekte: ", ["projects"]],
   "055d31a92a3431ab": [["projects"], " · ", ["environments"]],
   "985e9f1dac7c604e": "Projekte durchsuchen",
   "c5411f9b4e5753a8": "Projekte durchsuchen...",
+  "f3bcfdb45a006756": "What should we build?",
   "a39800db88f2d5c6": ["Projekteinstellungen für ", ["project"]],
   "67869bdb794465ef": "Suchergebnisse für Threads",
   "234faf7d865dd9e7": "Thread-Nachrichten konnten nicht durchsucht werden",
@@ -8040,10 +8066,14 @@
   "663f4b255cfd45d7": "Erledigt",
   "3fa8f2db539948b2": "Wird geladen",
   "b655b62eded46c1a": "Ältere Threads konnten nicht geladen werden. Erneut versuchen",
+  "9eda62107551fc6d": "All projects",
   "08ff4b5e32bc46b8": "Keine passenden Projekte.",
   "6392f9e0f61ae70c": "Noch keine Projekte",
   "19df05d390e2c3ae": "Alle Projekte anzeigen",
   "84fa7d3765db7e84": "Noch keine Threads",
+  "3ad8d4cd1bb9924d": "Needs you",
+  "e7236e837d04a878": "Working",
+  "7de6cc7b1fe0d9e6": "Threads",
   "5a1318ba39deca58": [
     {
       "i": 1,
@@ -8716,15 +8746,12 @@
   "4764ea56fa675e1b": "Im Thread suchen",
   "b0ee53f27b5d15c8": ["Neuer Thread auf ", ["branch"]],
   "b57c98da94af259e": "Thread loslösen",
-  "2d8ddf92810b7fc5": "Thread anheften",
   "f3d6329e49155a25": "Erledigt aufheben",
   "62430a10261a50af": "Thread erledigen",
-  "b4ed06cfd051c3f4": "Thread wecken",
   "05c1a270adf3cba8": "Zurückstellen",
   "c15e52da0ef2e91b": "In Gruppe verschieben…",
   "acddde18cffaf642": "In Gruppe verschieben",
   "f5abe37d221769d7": "Neue Gruppe…",
-  "8b6b79702f5776bd": "Thread umbenennen",
   "3c857a9759c68dc6": "Wird neu erzeugt…",
   "a63790d180d14271": "Titel neu erzeugen",
   "9d28d58651b90271": "Als ungelesen markieren",
@@ -8735,7 +8762,6 @@
   "b342eb56e62beedd": "Einstellungen folgen",
   "8f769eaef1b7d7e8": "Nie",
   "53f81ff92ff07943": "Thread-ID",
-  "875235e18aff9e7e": "Thread archivieren",
   "22cdd22bba830acc": "Löschen",
   "6ac6617c5cc58099": "Titelerzeugung fehlgeschlagen.",
   "9c3335ce1b33fac4": "Thread-Titel konnte nicht neu erzeugt werden",
@@ -8769,6 +8795,10 @@
   ],
   "536d19946cd9f550": "Die aktuellen Titel passen bereits zu diesen Threads.",
   "086b6cef06dbbd41": "Diese Titel passen bereits zu ihren Threads.",
+  "5678bdf4486c25ea": "Needs you",
+  "4d52aefd4c231b20": "Failed",
+  "75ddc3332cc8e6d0": "Running",
+  "68f21de6cea35742": "Done",
   "5bbacca51fb6de81": ["Die SSH-Umgebung konnte nicht vorbereitet werden: ", ["message"]],
   "7961921fa0027283": "Die SSH-Umgebung hat keine Kopplungsdaten ausgestellt.",
   "5f186df546f1f73c": [
@@ -8995,6 +9025,9 @@
   "57f3d7b112a367d4": "Diese Umgebung unterstützt das Verknüpfen dieses Pull Requests nicht.",
   "9133f5853fb54758": "Aktualisierung der Verknüpfung unterbrochen.",
   "ee5d3169444bf0f9": "Projekt konnte nicht entfernt werden",
+  "e22507aa50ec5b24": "Failed to bring project back",
+  "93283daf8afa1c3b": [["project"], " removed from the sidebar"],
+  "3a1f164df3e7762e": "Its threads and files are kept. Add the folder again to bring it back.",
   "d485924edc843cf7": "Konnte nicht ohne Projekt starten",
   "21db41cd2ce37666": "Modelleinstellungen nicht gespeichert",
   "66e62841a76eeb10": "Gespeicherte Modelleinstellungen konnten nicht geladen werden. Versuche es erneut.",
@@ -9668,6 +9701,24 @@
     }
   ],
   "1b1131295f62c44c": "Der Anbieterprozess ist beendet. Unterbrich den untergeordneten Thread oder starte ihn neu, um zu antworten.",
+  "fdaf1d1de0dbf627": "Critical",
+  "b8a476b047eed214": "High",
+  "1385dbf1d12edecf": "Medium",
+  "864a3c4e018e6a72": "Low",
+  "bb09c0d4b4b87d51": "Code review",
+  "8796a4d349ef7058": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " finding"],
+        "other": [["count"], " findings"]
+      }
+    ]
+  ],
+  "70acd8181f8dfa8b": "Fix it",
+  "5320330b65595b32": "Fix all",
+  "135ccd47ed626c86": "Fix this one",
   "410ca2b79a82f31f": [
     "Ausgabe konnte nicht geladen werden: ",
     {
@@ -9925,17 +9976,7 @@
   "afdcf9a76edcdcff": [["additions"], " Hinzufügungen, ", ["deletions"], " Löschungen"],
   "4c363d865e9f082e": "Projekt wählen",
   "348af08b0abfeedd": "Projekt hinzufügen",
-  "1bbfd30a652f7e0f": "oder ohne Projekt starten",
-  "f003a9f95602d5f5": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " zum Starten"
-  ],
   "99c183d2407cd36d": "Füge ein Projekt hinzu, um zu starten",
-  "90f531e74be9f1ea": ["Was sollen wir in ", ["project"], " bauen?"],
-  "e89f7d6b263386e0": "Was sollen wir bauen?",
   "2c283e575bd29741": "Medien",
   "b03fcaabf3fbb5a4": "Screenshot anzeigen",
   "f25f86888fdd2484": "Barrierefreiheits-JSON anzeigen",
@@ -10283,6 +10324,7 @@
   "5c07d8f2e865bc06": "Nicht verfügbar",
   "d0caab10e0d663f5": ["Modell ", ["label"]],
   "fb5da2e7b41533ea": [["provider"], " einrichten"],
+  "58446203070ec536": "More models",
   "b89a621d9a9fe022": "Anbietereinrichtung öffnen",
   "d410bd202b803e05": "Favoriten",
   "d7ed4bbe19b84933": ["Modell: ", ["name"]],
@@ -10435,23 +10477,16 @@
   "76b7c1e02f8274aa": ["Der Anbieter ", ["provider"], " ist nicht verfügbar."],
   "41d6c5d93adb0138": ["Der Anbieter ", ["provider"], " ist eingeschränkt verfügbar."],
   "5361d09fdf72c0cd": "dieser Computer",
-  "54fa0bbc8be95432": [["provider"], " ist auf ", ["computer"], " nicht eingerichtet"],
-  "6b73fbb752c59656": [["provider"], " ist auf ", ["computer"], " nicht angemeldet"],
-  "4a14ba73f6dafbae": "Installieren und anmelden. Das dauert etwa eine Minute.",
-  "dee784c753004b05": "Melde dich an, um es hier zu nutzen.",
-  "c363944848453019": ["Einrichtung von ", ["provider"], " schließen"],
+  "a6eeb682978e70e4": [["provider"], " is not set up"],
+  "b6ad7427ffdc3e59": [["provider"], " is not signed in"],
+  "51eaf5a245d5b1c6": ["Install it on ", ["computer"], " and sign in. It takes about a minute."],
+  "57db35dd8b63679c": ["Sign in to use it on ", ["computer"], "."],
   "dce129cd3f56619c": [["provider"], " ist nicht authentifiziert"],
   "cb0e108b39b89905": [["provider"], " ", ["version"], " ist bekanntermaßen defekt"],
   "a7c80eb2a41fc8e0": [["provider"], " ", ["version"], " wird nicht unterstützt"],
   "c92235c56e643800": ["Status des Anbieters ", ["provider"]],
-  "05815aeb9e23e98e": ["Status des Anbieters ", ["provider"], " aktualisieren"],
   "c275e5918cdc607e": "Wird aktualisiert...",
   "91d4bb5c268624f3": "Aktualisieren",
-  "26138075430fb558": ["Fehler des Anbieters ", ["provider"], " schließen"],
-  "03535c54a4d73230": ["Warnung des Anbieters ", ["provider"], " schließen"],
-  "b929b38be4ab615e": ["Bereitschaftshinweis des Anbieters ", ["provider"], " schließen"],
-  "544eb530acf27298": ["Hinweis „", ["provider"], " deaktiviert“ schließen"],
-  "4c47bc8dea0162ad": "Anbietereinrichtung öffnen",
   "cca1b18e73991009": ["Subagent ", ["model"], ": ", ["status"]],
   "ae51240f58f43cb1": "Läuft eigenständig",
   "6e213186f9f6f071": "Übergeordnetes Element öffnen",
@@ -10518,6 +10553,8 @@
   "41a63028636d3638": "Aktualisiere den T3-Code-Server dieser Umgebung, um Pull Requests zu durchsuchen.",
   "9d4dd7d1d3c2c1bf": "Issues nicht verfügbar",
   "c9036646186708d6": "Aktualisiere den T3-Code-Server dieser Umgebung, um Issues zu durchsuchen.",
+  "eb5949f680de9d82": "Every project's threads that run or wait for you",
+  "435dd8dc890bb7c1": [["running"], " running, ", ["waiting"], " waiting for you"],
   "d11234c744676a1e": [["label"], " anzeigen"],
   "fe7cbb7c366db384": "Der vollständige Schlüssel erscheint im Entwurf und nach dem Senden im Chatverlauf.",
   "993dcd04611f9571": "Sicher speichern",
@@ -10530,6 +10567,9 @@
   "a5e57fdfde50aade": "Zum Chat hinzufügen",
   "492a438bf9dbd45d": "Dieser Nebenchat wurde gelöscht.",
   "255a537ab23ddd2d": "Dieser Thread ist nicht mehr verfügbar.",
+  "86d6201280c2b29c": [["service"], " opens here for ", ["project"]],
+  "ddfe7f3939c82b44": "Change the address with the pencil beside its name.",
+  "8848d98cf922f060": "Project sites",
   "40e1974e273b1144": ["Skill ", ["label"]],
   "0b63f56d3b1ca80b": "Für diesen Skill ist keine Beschreibung verfügbar.",
   "274e087f814611a7": "Anweisungen anzeigen",
@@ -10688,7 +10728,7 @@
       }
     ]
   ],
-  "74e11fa4858279e7": "Arbeitsspeicher",
+  "81e544f2c5b6c4ed": "RAM",
   "1c528b5b00db717f": [["available"], " verfügbar"],
   "2a38ecc77815d9a8": "Agents warten immer wieder, während das System Arbeitsspeicher freigibt.",
   "b4d3e3d43fd03323": "Festplatte",
@@ -10899,8 +10939,7 @@
   "8014ec25d83da96a": "Sende sie an deinen Workspace-Admin.",
   "ca6a5b920baac82c": "Die Anfrage konnte nicht kopiert werden",
   "f67e08a6379e5113": "Du hast das Limit deines Workspaces für die Nutzung deines ChatGPT-Abos in anderen Apps erreicht. Kopiere eine Anfrage, um deinen Workspace-Admin um höhere Nutzungslimits zu bitten.",
-  "eb14f029220a1981": "Fehler schließen",
-  "e2dd1df33d37f171": "ChatGPT-Nutzungslimit erreicht",
+  "50a3c440d5b8a97c": "Copy request for admin",
   "847d9f569fae7112": "Anfrage für Admin kopieren",
   "de15a761c845d969": "Vorheriger Treffer",
   "0a64b8e3c2f85eed": "Nächster Treffer",
@@ -11072,6 +11111,7 @@
   "9ed416604a3e6a5f": "Der Gesprächsverlauf bleibt im Thread. Die Dateien bleiben in ihrem aktuellen Ordner.",
   "6837963e9a802a65": "Aktueller Ordner",
   "cf13d3cec58613fb": "Kein Projekt",
+  "2dc7364e8127da1d": "This is not a web address yet.",
   "7ac4455553fe632a": "Weiter",
   "dbdefddd97dbdbac": "Thread verschieben",
   "2eb5dc55455e0d27": "(leere Antwort)",
@@ -12414,6 +12454,15 @@
   "da8a86d407f89058": "Alle Ordner ausklappen",
   "7e23a7462deca63c": "Entfernt",
   "9aea542ec6a53fc9": "Hinzugefügt",
+  "c7e5bd7118700395": ["Could not undo the revert of ", ["path"]],
+  "eadd1aa0ace40449": "The file has changed since, so undoing would overwrite newer work.",
+  "effcd1aacff8ae0e": "This revert can no longer be undone.",
+  "0c679035b72dd644": "Change reverted",
+  "fc2ad465a78cb134": "File reverted",
+  "876374fc47419423": ["Could not revert ", ["path"]],
+  "0b02ae7395aeb321": "The file has changed since this diff was made. Try again on the refreshed diff.",
+  "2514697d5d14db68": "Only the whole file can be reverted here.",
+  "ddd97e1715160571": "This kind of file cannot be reverted here.",
   "3f2254956e8df58c": "Mermaid-Quelltext anzeigen",
   "c7734d64c9da374f": "Gerendertes Diagramm anzeigen",
   "2677b2dcc81ecb76": "Quelltext anzeigen",
@@ -12613,6 +12662,9 @@
     },
     ". Prüfe den Pfad des Links oder suche die Datei unter Dateien."
   ],
+  "0ee820e70adecd6a": "This file changed on disk while you were editing it. Your edits are not saved yet.",
+  "c4faba39c655479b": "Load from disk",
+  "96bc365df6a3a917": "Keep mine",
   "dcb66ca96253d444": "Auswahl im Eingabefeld zitieren",
   "d1e9fedec3944e77": "Auswahl kommentieren",
   "742ebcf8df19d4d8": "Kommentieren",
@@ -13438,26 +13490,6 @@
   "e91952ce5869d80c": "jetzt",
   "216ab7514aea1d61": "Ohne Agenten starten",
   "3ea437f214bc0c1d": "Zurück",
-  "b089e0792d542bed": [
-    "T3 Code erfasst pseudonyme Produktnutzungsdaten, um die App zu verbessern. Wie du widersprichst, steht in der",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Datenschutzerklärung"
-    },
-    "."
-  ],
-  "b33f35083757b42c": [
-    "Siehe",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Datenschutzerklärung"
-    },
-    "."
-  ],
   "f77d000c0710f066": "Aktivieren",
   "867aad9fa51d58df": "Alle einrichten",
   "d45aa3e45e1f98e3": [
@@ -13603,6 +13635,11 @@
   "08f60905277199d4": "Die Vorschau ist nur in der T3-Code-Desktop-App verfügbar.",
   "4c3c081c81a78125": "Kopple diesen Client erneut mit Vorschauzugriff, um Browservorschauen zu steuern.",
   "62b5ae473fdf126c": [["url"], " aus dem Verlauf entfernen"],
+  "0e943d1f86f9c0b5": "Phone",
+  "ec546cd925cedcc9": "Tablet",
+  "4fcd240001d5ffc0": "Laptop",
+  "04fe84c0cd417a5e": "Page width",
+  "9339cacdc54891e5": "Back to the whole page",
   "88520f583bd9918c": "Details ausblenden",
   "8321ff20c739dafb": "Diese Datei kann hier nicht angezeigt werden",
   "b354ab9a5479dd58": [
@@ -13778,7 +13815,17 @@
   "ec4bf0bce12d6b9c": "Wird verknüpft...",
   "3e42814d5a07cf27": "Verknüpfen",
   "2fa87a620c5db1e0": "Pull Request verknüpfen",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " möchte mergen in ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " möchte mergen in ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Maintainer-Zugriff konnte nicht gespeichert werden",
   "0132728080519974": [
     [
@@ -15357,7 +15404,14 @@
   "90084d8fffa782d8": "Von dir verknüpft",
   "d7ed527e069220cf": "Aus diesem Thread erstellt",
   "8f6d43742110dd63": "Vom Agenten verknüpft",
-  "a3d03da7c8b9912e": ["verknüpft", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "verknüpft",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Im Stack gefunden",
   "edd5611a96a67013": "Verworfen",
   "3d6039f3e56f6448": "Warte auf Status des Hosts",
@@ -15386,10 +15440,24 @@
   "5f029a6440de2840": "Verknüpfte Elemente nicht verfügbar",
   "f4c3f09d10b451b3": "Die Umgebung des Threads ist nicht verfügbar.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " verknüpft"], "other": [["count"], " verknüpft"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verknüpft"],
+        "other": [["count"], " verknüpft"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " offen"], "other": [["count"], " offen"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " offen"],
+        "other": [["count"], " offen"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Beobachtet: Der Agent wird geweckt, wenn Checks fertig sind, jemand kommentiert oder der Branch Konflikte hat",
   "15a560968264b0ed": "Öffnen",
@@ -15906,6 +15974,7 @@
   "52814dd6f7d0a15c": "Hub hinzufügen",
   "27b770d3402abfa2": "Erweitert",
   "2f0c483a5aea8b35": "Artwork",
+  "a86ecdf2e3527f4d": "Night sky",
   "e1ade8e1d15f6e0d": "Nightly-Artwork",
   "e37677a15b1dc4dc": "Dev-Artwork",
   "83e9890e28774019": "Versions-Badge",
@@ -15919,13 +15988,12 @@
   "054c67007b708d88": "Nur integrierte Designs zeigen Artwork.",
   "ad0aa38ee9fe8b32": "Wähle, wie Dev- und Nightly-Umgebungen gekennzeichnet werden.",
   "ae855c2abea26b43": "Dev- oder Nightly-Artwork im Kopf der Seitenleiste anzeigen.",
-  "a995ac8a302b6845": "Farben & Designs",
+  "dfbaf45827590dfe": "Colors",
+  "971d9b00a89507bd": "Light, dark, or the same as this Mac.",
   "ae718f151c87307e": "Oberfläche",
   "409e93ab18470e6c": "Passe den Kontrast von Farben und Rahmen in der ganzen Oberfläche an.",
   "08e2a3703f431839": "Kontrast auf Standard zurücksetzen",
   "8f3d078ad0b3d58a": "Kontrast",
-  "1ec7e7bb272d81c4": "Höhere Werte machen Menüs, Dialoge und das Eingabefeld deckender.",
-  "2fa3191da06ef7ad": "Glas-Deckkraft auf Standard zurücksetzen",
   "0652b727552bc684": "Glas-Deckkraft",
   "1813954669ddaa0c": "Lege fest, wie breit Nachrichten und das Eingabefeld auf großen Bildschirmen werden können.",
   "7f4b166614d1fe7c": "Chatbreite auf Standard zurücksetzen",
@@ -16089,7 +16157,16 @@
   "e05df18a60c4310e": "Gemeinsame Richtlinie",
   "1a242d5421628927": "Steuert, ob Hintergrundarbeit laufen darf, nachdem ein abonniertes Intervall ausgelöst wurde.",
   "77fdf9a4e5c0285d": "Status der Remote-Branches im Hintergrund aktualisieren.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "Sekunde", "other": "Sekunden" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Sekunde",
+        "other": "Sekunden"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall für Anbieterzustand",
   "bae66b38e31db722": "Verfügbarkeit, Versionen und Anmeldestatus der Anbieter aktualisieren. Aktualisierungen des Modellkatalogs folgen den Update-Prüfungen der Anbieter.",
   "4105164e21ea3baf": "Energiemonitor des Hosts",
@@ -16106,7 +16183,7 @@
   "5247ed94e26abd56": "Branch-Benennung auf Standard zurücksetzen",
   "9a835a956650e76e": "Benennung von Worktree-Branches",
   "74676ac4a7cd9524": "Branch-Präfix",
-  "19d337d9daa26d6c": "Zum Beispiel ergibt t3 oder t3/ den Namen t3/add-search. Leer lassen für kein Präfix.",
+  "266dbd5d9de1417f": "For example, relay or relay/ produces relay/add-search. Leave empty for no prefix.",
   "d6f4fc131b68cf58": "Branch-Präfix auf Standard zurücksetzen",
   "b61b6fd318d4cd4c": "Kein Präfix",
   "ea59a37d51ad7dd7": "Anweisungen zur Branch-Benennung",
@@ -16873,6 +16950,12 @@
   "73dca59d0f6bef83": "fehlgeschlagen",
   "fb297f2e39e7f83f": "In jeder ausgewählten Umgebung verbunden oder lokal bereits verfügbar.",
   "cbc8c349c33c0b8b": "Mehr",
+  "544de69a90470fa1": "Open in your browser",
+  "7dc137addd43ff19": "Edit name and address",
+  "1f018414b8a192b7": "Hide the chat",
+  "f48f42c09786f12a": "Show the chat beside this page",
+  "36de329ec65a77a6": "Resize the chat",
+  "1ca8828cd6405c3d": "Project site",
   "53a7e2c8c19a08f3": "Entfernen",
   "a111e8475a8d7c76": "Lokale Simulatoren",
   "636d82a780b3cda2": "Simulatoren und Emulatoren, die auf dem jeweiligen Rechner der Umgebung installiert sind.",
@@ -17913,6 +17996,18 @@
   "25a4a012dd886310": "Dieser Name wird oben bereits verwendet.",
   "00d8e3b4b0df9b81": "Gib einen Wert ein oder entferne ihn.",
   "5528dc2da8d80128": "Geheim",
+  "3a456ac5b2d9e712": "Every project",
+  "de269caf065d6d19": "Claude and Codex read these before they start, wherever they work.",
+  "e26218866cf902f5": "No instructions for every project yet.",
+  "f6f90a4fd72169e4": "Instructions kept with the project and its folders.",
+  "658592bfc85ac47d": "This project has no CLAUDE.md or AGENTS.md.",
+  "a0d9da21c24dfa4f": "Remembered by Claude",
+  "5c93ebc4643ea121": "Notes Claude wrote for itself while working on this project.",
+  "37c784f70e9f640e": "Claude has not written anything down here.",
+  "4ade781d0b4f7929": ["Discard your changes to ", ["name"], "?"],
+  "2c3e968c4f18eb7d": "This file is no longer on disk. Copy your text before you close this.",
+  "b13feb5821bfcb24": "Could not save this file.",
+  "31cad265d30c9cef": "This file changed on disk while you were editing it. Compare the two; Keep mine replaces the one on disk.",
   "cf6dd5eb5d624b4b": "Mikrofone, bevorzugte zuerst",
   "77ed3a8ee4c895f3": [["name"], " nach oben verschieben"],
   "efea9381e4240de0": [["name"], " nach unten verschieben"],
@@ -18009,7 +18104,7 @@
   "90e03ca401b2b7cc": "t3.json ist ungültig",
   "29095c755b4a1320": "In diesem Checkout gibt es eine t3.json, die sich nicht parsen lässt, daher werden alle darin deklarierten Aktionen und Symbole ignoriert. Prüfe die JSON-Syntax und die Symbolwerte.",
   "df4cf566c6d08a4b": "Skripte importieren",
-  "2aaeffe4fe3d29d7": "Aus t3.json importieren",
+  "8499cca6096b348c": "From this checkout",
   "84f1752d64c3152e": "Von diesem Checkout deklarierte Aktionen hinzufügen, ohne sie vorher zu bearbeiten.",
   "7802c1a28d81ded4": "Dieser Anbieter ist in dieser Umgebung nicht verfügbar.",
   "ac497701853768ee": [["provider"], " ist ausgeschaltet."],
@@ -18097,6 +18192,10 @@
   "6d08f0285e2bbf34": "Ordner hinzufügen",
   "b7820a37d8ff1918": "Repositorys in diesem Ordner gehören zum Projekt, sobald sie dort liegen. Füge einen Ordner hinzu, um eines von woanders einzubinden.",
   "111a44209dc6e701": "Entfernen",
+  "e87136cd539dacbb": "Add a service",
+  "a96395d2cfbc618d": ["Add a service to ", ["project"]],
+  "87f145de0b27e9da": [["service"], " of ", ["project"]],
+  "5537d4638dd7339f": "Linear",
   "daafb41c2b3c066f": "In Arbeitsbereichsdatei",
   "2c5c798252f91fdc": "Hinzufügen",
   "7e4d1ce9725c2327": "Verfolge ein Repository oder einen Ordner an beliebiger Stelle auf dem Rechner dieses Projekts.",
@@ -19215,6 +19314,7 @@
   "2cbe9321e5d8acd4": "Inaktive Threads automatisch erledigen",
   "388f38e8ab00ab3f": "Threads mit PR behalten",
   "b30df6c651944a20": "Gemergte Threads automatisch erledigen",
+  "490fa465f15df917": "Switch agent at usage limits",
   "0b9bf3c26e587da8": "Nach Nutzungslimits fortsetzen",
   "f969738f6417c716": "Bis zum Zurücksetzen der Limits zurückstellen",
   "d5110e041bd41b25": "Optionen zum Zurückstellen",
@@ -19345,6 +19445,7 @@
   "54eb3ed5fa2972b7": "Klone landen unter github.com/owner/repo im Ordner oben, wie bei ghq.",
   "87925bc70e6eb4fb": "In Host-Ordner klonen auf Standard zurücksetzen",
   "487cb8e319034ca3": "Zurückstellen",
+  "05d1d976aa543f95": "When Claude reaches its limit, continue the thread on Codex, and the other way round.",
   "537b13fd9a0e132a": "Threads automatisch fortsetzen, wenn ihre Nutzungslimits zurückgesetzt werden. Du kannst das automatische Fortsetzen in jedem Thread abbrechen.",
   "a2311e0445c5d648": "Threads zurückstellen, bis ihre Nutzungslimits zurückgesetzt werden. Aktiviere automatisches Fortsetzen, damit der Agent nach dem Zurücksetzen weiterarbeitet.",
   "c3f360650bc87130": "Automatisch erledigen",
@@ -19380,7 +19481,7 @@
   ],
   "f21837892a7c1322": "Sieh deine Agenten, importiere Projekte und richte dein Smartphone ein.",
   "4caaafb5bd6e5556": "Rechtliches",
-  "3f03f3e80b3c8c28": "Wie wir mit deinen Daten umgehen, einschließlich der pseudonymen Produktnutzungsdaten, die T3 Code erfasst.",
+  "c0f021a3a4836396": "Usage reporting is off, so nothing leaves this computer.",
   "839480a750be0623": ["Wie wir mit deinen Daten umgehen. ", ["telemetryOff"]],
   "54519fa37a8ba2b2": "Hinweise zu Abhängigkeiten, Assets und optionalen Tools, die T3 Code verwendet.",
   "e39a57514be028e9": "Review",
@@ -21137,6 +21238,8 @@
   "cddc988a3dec56bf": "Verwendet den neuesten Commit des verfolgten Remote-Branches des Basis-Branches, auch wenn der Name abweicht. Andernfalls den gleichnamigen Branch auf origin. Fehlt dieser Remote-Branch, wird dein lokaler Branch verwendet.",
   "16c4d5f3c37666d0": "Neue Worktrees starten vom Remote auf Standard zurücksetzen",
   "d013fecdabd3c75f": "Neue Worktrees standardmäßig vom Remote starten",
+  "8b79c6b19880a3bb": "Choose a worktree and branch under the composer. Off, the agent manages both.",
+  "395a43b5e30ed9e1": "Worktree and branch pickers",
   "f679a90b37c71003": "Erstellung",
   "c7dc5fc7033b8b8f": "Branches",
   "91cc78b8513ee55c": [["domains"], " und ", ["last"]],
@@ -21307,10 +21410,7 @@
   "6d8e3d01a4c7a48f": "neuer thread standard laufzeitmodus beaufsichtigt genehmigungen änderungen automatisch annehmen vollzugriff",
   "07b88f0e514ec75b": "Farbschema",
   "814fc53dfb629524": "darstellung hell dunkel system modus",
-  "8892e553d5365d77": "Designs",
-  "3dd10a16cd11acfb": "darstellung farben palette benutzerdefiniert import",
   "72710f5a2462e0da": "farben rahmen oberfläche",
-  "b6ed2aab885b4c44": "transparent transparenz deckend menüs dialoge eingabefeld",
   "621bd3cfb98d4ac9": "rot grün blau orange hinzufügungen löschungen änderungen anzahl palette farbenblind",
   "a85e5014889a9732": "breit volle breite spalte layout nachrichten eingabefeld monitor",
   "43641551d79f7e37": "breit volle breite inline seite rendern diagramm dashboard artefakt zentriert",
@@ -21331,6 +21431,7 @@
   "097214df6550b5b2": "projekte sortieren seitenleiste manuell erstellt zuletzt",
   "f1057208d1899124": "zurückstellen vorlagen zeiten später heute abend morgen nächste woche erinnern",
   "79cc709a153be9b7": "nutzung kontingent rate limit zurücksetzen aufwecken wiederherstellen fortsetzen",
+  "dbd900bcedc3a3d8": "usage quota rate limit fallback claude codex swap continue",
   "97159b8f9c3349a4": "nutzung kontingent rate limit zurücksetzen wiederherstellen fortsetzen",
   "cac7d70a0cd22347": "ausblenden einklappen laufende überwachende threads posteingang seitenleiste in arbeit ablage",
   "743dda5e37bdd614": "beta ordner projektbaum klassische seitenleiste",
@@ -21391,6 +21492,7 @@
   "2daed4667c7dad3b": "standard arbeitsbereich modus entwurf lokal worktree",
   "bc2c491bd598d957": "Submodule",
   "8eebb69fcd317398": "git submodule init rekursiv oberste ebene keine worktree t3.json",
+  "bac33c2e30f9204a": "composer checkout branch worktree project agent manage show hide",
   "1e665270ce85b8a5": "Vom Remote starten",
   "67470327cb21eb7f": "neue worktrees starten remote origin neuester gefetchter branch lokal",
   "00c6864b8b2efc98": "„Projekt hinzufügen“ startet in",
@@ -21430,6 +21532,7 @@
   "4789486105d5b4aa": "modell api api-schlüssel openai openrouter anthropic ollama lm studio eigener endpunkt basis-url thread-titel commit-nachrichten",
   "ba742ef27be1950e": "Intervall der Zustandsprüfung",
   "17705d2a5c2f4986": "aktualisieren verfügbarkeit versionen anmeldestatus modelle hintergrund prüfungen sekunden aus",
+  "3bc5c2690f17c44c": "claude.md agents.md instructions rules remember notes memory",
   "d0a704131bf21945": "werkzeuge tools mcp server hinzufügen bearbeiten entfernen anmelden abmelden oauth gateway connector token widerrufen",
   "152ac21fae301582": "importieren übernehmen mcp server claude codex grok cursor kiro antigravity konfiguration",
   "9218dce2812c9f0d": "erlauben deaktivieren aktivieren öffnen steuern vorschau tools sitzungen projekt überschreiben",
@@ -21564,9 +21667,11 @@
   "a294d1740aa48375": "Tastenkürzel drücken…",
   "9648647691fbd9e4": "Tastenkürzel ändern",
   "5d79960ab601b701": "Tastenkürzel wählen",
+  "d5c8fa1b5d3127db": "Folder name",
+  "1a689f9a008623ae": "Names of its projects",
+  "2b7bc60653ef38f1": "Name the folder",
   "2fbd421139ce3c29": "Zurück",
   "c4828c33d09ed09c": "Vorwärts",
-  "18600b36873c0a35": "T3-Code-Startseite",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -21578,6 +21683,7 @@
     ]
   ],
   "edb38fdc9f7c97fa": "Nicht gesendeter Entwurf",
+  "a94f4f487f873c7c": "Draft",
   "90a349d827d1dcf5": "Entwurf verwerfen",
   "849be05c37ee95a4": "Ordner ablegen erfordert die Desktop-App",
   "02851d34961b46f1": "Browser geben keine Ordnerpfade weiter. Verwende „Projekt hinzufügen“, um einen Ordner zu wählen.",
@@ -21631,6 +21737,10 @@
   "ed6d7d499e49f776": ", arbeitet",
   "e2d530b6975f1016": "Hinweis zum Anbieter-Update schließen",
   "3cef7762c22f5fb1": "Ausblenden, bis sich der Anbieterstatus ändert",
+  "795f6b613f378165": "Remove",
+  "8a760c515b0e5afa": "Connected services",
+  "aca7134c4ca9d97e": ["Edit ", ["service"]],
+  "34d5da835e278d6f": "Connected services",
   "0d3c18666db35887": ["Gruppenaktionen für ", ["name"]],
   "e63f39d2dec63ede": "Gruppe loslösen",
   "9f574222c0dc9b59": "Gruppe anheften",
@@ -21642,9 +21752,9 @@
   "fff4e0dabbb7668d": "Neuer Thread in Gruppe",
   "3054a3b9fe618eeb": ["In Gruppe ", ["name"]],
   "689aaab6a2ebc383": ["Neuer Thread (", ["shortcut"], ")"],
+  "f91d3de9815988d4": ["Search (", ["shortcut"], ")"],
   "ec7b0cdfbad3781b": "Letzte Suchanfragen",
   "864ca44018ff0359": "Suchverlauf löschen",
-  "fb3e47fd490abb12": "Thread-Suche leeren",
   "dc86c8aff6df73a3": ["Neuer Thread im aktuellen Projekt: Shift+Klick (", ["shortcut"], ")"],
   "632c589328065f7f": "Neuer Thread im aktuellen Projekt: Shift+Klick",
   "0470729a34dd357e": [
@@ -21693,6 +21803,8 @@
     ]
   ],
   "5d951bbad16901a1": "Angeheftet",
+  "24b000a3c98b5397": "Project options",
+  "ad04627808fa699d": "Take apart",
   "c44f94c59e5d5430": [
     [
       "count",
@@ -21724,6 +21836,7 @@
   "b0b811c800c8af57": "Thread loslösen",
   "4851fe12e61ec84b": "Aufgeweckt-Hinweis schließen",
   "4fca00950ff1db87": "Titel wird neu generiert",
+  "fef2ecae62032487": "Draft",
   "467c8192b9726ba6": "Erledigt aufheben",
   "9e8470dfcf1004d6": "Thread erledigen",
   "a50ebf873ed7e8af": [
@@ -22272,6 +22385,7 @@
   "a8a79aa2f38c0d46": "Segment",
   "6bbf019322d4310a": "0-$-Limit",
   "809a44f7d19a7a67": "Nutzung verwalten",
+  "4268ded75268d824": "Something went wrong",
   "a00e74aaa421c524": "übrig",
   "79dc57b3b1a40f91": [
     {
@@ -22500,6 +22614,46 @@
   "bb73dd0d9c91a45a": "Server aktualisieren, um Modelle zuzuordnen",
   "00933e00ea3ba26b": "Speichern fehlgeschlagen. Versuch es erneut.",
   "99a4c3e88fad5453": "Limits",
+  "91ecb2e1f965a73b": ["Limits: ", ["agent"], " has used ", ["used"], "% of the week"],
+  "2c495776c6feec12": "Weekly",
+  "25adc12314cdb81f": "Limits",
+  "05cb5baa9acaa685": "All usage",
+  "689435a88064d293": "Not signed in.",
+  "eedab33825ecafae": "Appears after the first message.",
+  "e9aaa2da352882a2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " conflict"],
+        "other": [["count"], " conflicts"]
+      }
+    ]
+  ],
+  "191d679d77d4fa30": "File",
+  "d018016efa59ce5b": "Conflict",
+  "f19e9319e14f738a": "Changed",
+  "7536130db30a46b0": "Not changed",
+  "3c08fbb0237aacf3": ["Resolve in ", ["thread"]],
+  "9efe9e250e62ee5a": "Overlaps",
+  "277e41296ebf7b74": "Overlaps",
+  "eb22f8ee53d16225": "Files that more than one open thread changed, before anything is merged.",
+  "d4a7ba8a674b47f0": "Git cannot join these changes. One of the threads can bring them together.",
+  "28c6d8be9161f190": "Git joins these changes by itself. Nothing to do.",
+  "4aac8a4630e426ad": "This merge could not be tried, so look at both versions.",
+  "b0916061b53541d8": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " more files and ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ",
+    "more checkouts are not shown."
+  ],
   "d62deebbf56a21aa": "Letzte 24 Std.",
   "31d67745f32ff01e": "7 Tage",
   "034099202926ab1d": "30 Tage",
@@ -22735,6 +22889,9 @@
   "b64bad46b0393fcc": "Lauf lesen",
   "8779da9f65deb1b4": "filtern",
   "115c69de3202f664": "Öffnen",
+  "fc9a3d597de857c6": "Choose a project at the top to see its instructions and what Claude remembers.",
+  "61ae5cc00966fe96": "On disk now",
+  "9c53ce96f283d197": "Yours",
   "a7cada74ffde72c4": [
     [
       "count",
@@ -23298,6 +23455,9 @@
   "e8b1eff0331c7115": "Hohe Wartezeit",
   "4c87b38125336ea7": "Erhöhte Wartezeit",
   "8c4d63afc3ec27fc": "Wenig Speicherplatz",
+  "88af75e5e5c520b8": "Dev",
+  "7bdc78320dc00f10": "Dev servers",
+  "4c592c7a1b90d470": "No dev servers running",
   "efe351f7ec99eea8": "Diese Antwort konnte nicht vorgelesen werden.",
   "15dd6ee655517763": "Wiedergabe konnte nicht fortgesetzt werden.",
   "f6b33f6c6ccc404d": "Auswahlaktionen",
@@ -23599,6 +23759,8 @@
   "fcdec2506ba52c87": "Organisieren",
   "73d28359cd450c43": "Umbenennen…",
   "1d0c0c1419decff5": "Anheften",
+  "40075379c5c14138": "Nicht mehr Lead",
+  "f846cbfb52782453": "Zum Lead machen",
   "aefb74928bd5de6a": "Erledigen",
   "4412f47232ce48f8": "Übergeben",
   "5ca008b1629ffacb": ["Pull Requests: ", ["count"]],
@@ -23798,8 +23960,21 @@
   "a0a40e4f3b7652dd": [["label"], ": Einträge"],
   "6bfbb7478e35f0f6": "Wörterbuch",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" über ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " über ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Die Skill-Anweisungen konnten nicht eingefügt werden. Wähle eine vollständige, lesbare lokale Skill-Datei.",
   "c626556267b04869": "Das Diktat wurde nicht gesendet. Sichere oder entferne die Schlüssel im ursprünglichen Entwurf und sende ihn erneut.",
@@ -23823,11 +23998,21 @@
     " in den Versionskontrolle-Einstellungen."
   ],
   "a21254b9f28477f8": [["label"], " Konto für ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Standard (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Standard (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Standard",
   "9074ac3bf0bf490a": [
     "Diese Anmeldung ist nicht mehr angemeldet, daher verwendet ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " das Standardkonto."
   ],
   "4e1b110c75783939": "Überschreibung entfernen",

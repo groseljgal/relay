@@ -67,6 +67,7 @@ import { useCopyToClipboard } from "./useCopyToClipboard";
 import { useNewThreadHandler } from "./useHandleNewThread";
 import { useClientSettings } from "./useSettings";
 import { canTurnThreadIntoProject, useThreadActions } from "./useThreadActions";
+import { isLeadThread } from "../threadLead";
 
 function failureToast(title: string, error: unknown, m: M) {
   toastManager.add(
@@ -101,6 +102,7 @@ export function useThreadActionMenu(input: {
     pinThread,
     confirmAndUnpinThread,
     setThreadAutoSettle,
+    setThreadLead,
     archiveThread,
     deleteThread,
     markThreadUnread,
@@ -161,6 +163,7 @@ export function useThreadActionMenu(input: {
         ...(groups ? { grouped: !!thread.group, groups } : {}),
         branch: thread.branch ?? null,
         isPinned: thread.pinnedAt != null,
+        isLead: isLeadThread(thread),
         isSettled: supports.settlement && thread.settledOverride === "settled",
         autoSettleEnabled: thread.autoSettleDisabledAt == null,
         isSnoozed: supports.snooze && effectiveSnoozed(thread, { now: now.toISOString() }),
@@ -311,6 +314,12 @@ export function useThreadActionMenu(input: {
           );
           return;
         }
+        case "lead":
+        case "unlead":
+          await reportFailure(m(msg("Failed to update the lead")), () =>
+            setThreadLead(threadRef, action === "lead"),
+          );
+          return;
         case "auto-settle:enabled":
         case "auto-settle:disabled":
           await reportFailure(m(msg("Failed to update auto-settle")), () =>

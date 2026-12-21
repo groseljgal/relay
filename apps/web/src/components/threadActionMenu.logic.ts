@@ -12,6 +12,8 @@ export type ThreadActionMenuId =
   | "project-settings"
   | "pin"
   | "unpin"
+  | "lead"
+  | "unlead"
   | "settle"
   | "unsettle"
   | "auto-settle"
@@ -116,6 +118,8 @@ export interface ThreadActionMenuState {
   readonly groups?: ReadonlyArray<ThreadGroup>;
   readonly branch: string | null;
   readonly isPinned: boolean;
+  /** Absent where a thread cannot lead, so the menu leaves the mark out. */
+  readonly isLead?: boolean;
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
   readonly isSnoozed: boolean;
@@ -378,6 +382,18 @@ function threadMenuGroups(
             : { id: "pin" as const, label: resolve(msg({ context: "verb, pin the thread" })`Pin`) },
         ]
       : []),
+    ...(state.isLead === undefined
+      ? []
+      : [
+          state.isLead
+            ? { id: "unlead" as const, label: resolve(msg("Remove lead")) }
+            : {
+                id: "lead" as const,
+                label: resolve(
+                  msg({ context: "verb, mark the thread as its project's lead" })`Make lead`,
+                ),
+              },
+        ]),
     ...(state.supports.snooze
       ? [
           state.isSnoozed

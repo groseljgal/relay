@@ -5,6 +5,7 @@ import type {
   ReorderActiveThreadInput,
   ReorderPinnedThreadInput,
   SetThreadAutoSettleInput,
+  SetThreadTagInput,
   SnoozeThreadInput,
   UnsettleThreadInput,
   UpdateThreadMetadataInput,
@@ -76,6 +77,17 @@ export const setAutoSettle =
     ...thread,
     autoSettleDisabledAt: input.enabled ? null : (thread.autoSettleDisabledAt ?? now),
   });
+
+export const setTag =
+  (input: Pick<SetThreadTagInput, "tag" | "tagged">): ThreadShellUpdate =>
+  (thread) => {
+    const tags = thread.tags ?? [];
+    if (tags.includes(input.tag) === input.tagged) return thread;
+    return {
+      ...thread,
+      tags: input.tagged ? [...tags, input.tag] : tags.filter((tag) => tag !== input.tag),
+    };
+  };
 
 export const pin =
   (input: Pick<PinThreadInput, "orderKey">): ThreadShellUpdate =>
