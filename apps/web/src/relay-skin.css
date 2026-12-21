@@ -641,12 +641,8 @@
   letter-spacing: 0;
 }
 
-/* The lead thread's mark is gold; darker on light, where it still reads at 4.7:1. */
 [data-lead-badge] {
   color: #e8b44c;
-}
-:root:not(.dark) [data-lead-badge] {
-  color: #9a6a00;
 }
 
 [data-slot="badge"]:not([data-size="control"]) {

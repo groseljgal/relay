@@ -8,9 +8,10 @@ export function LeadBadge() {
   return (
     <span
       data-lead-badge
-      className="inline-flex shrink-0 items-center gap-1 text-xs font-medium whitespace-nowrap"
+      className="inline-flex shrink-0 items-center gap-0.75 text-xs font-medium whitespace-nowrap"
     >
-      <CrownFilledIcon aria-hidden className="size-3.5 shrink-0 -translate-y-[0.5px]" />
+      {/* The crown's foot stands on the word's baseline and its points just clear the capital. */}
+      <CrownFilledIcon aria-hidden className="size-[13px] shrink-0 -translate-y-px" />
       {gt({ context: "badge on the thread that leads its project's work" })`Lead`}
     </span>
   );
