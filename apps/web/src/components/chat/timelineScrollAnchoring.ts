@@ -37,6 +37,15 @@ import type { RunAttemptId } from "@t3tools/contracts";
 // Match the titlebar fade inset so draft promotion preserves the first row's position.
 export const CHAT_TIMELINE_ANCHOR_OFFSET = 24;
 
+/**
+ * How much of the timeline's top the floating title bar covers. The list sets it as its own
+ * scroll-padding-top, which the browser's scrollIntoView and focus scrolling already obey.
+ */
+export const timelineTopInset = (scrollNode: Element) =>
+  Number.parseFloat(
+    (scrollNode.ownerDocument.defaultView ?? window).getComputedStyle(scrollNode).scrollPaddingTop,
+  ) || 0;
+
 export type TimelineScrollMode = "following-end" | "anchoring-new-turn" | "free-scrolling";
 
 interface TimelineListMeasurementState {

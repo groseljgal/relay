@@ -8,6 +8,7 @@ import {
 } from "~/lib/assistantTextSelection";
 import { toastManager } from "../ui/toast";
 import { observeResize } from "~/lib/observeResize";
+import { timelineTopInset } from "./timelineScrollAnchoring";
 
 const CITATION_PULSE_DURATION_MS = 650;
 const CITATION_HIGHLIGHT_HOLD_MS = 1575;
@@ -187,11 +188,16 @@ function observeAssistantCitationSource(
     if (!activation.scrolled) {
       if (scrolling) return;
       const scrollRect = scrollNode.getBoundingClientRect();
+      const covered = timelineTopInset(scrollNode);
       const offset = Math.max(
         0,
         Math.min(
           scrollNode.scrollHeight - scrollNode.clientHeight,
-          state.scroll + rect.top - scrollRect.top - Math.min(120, scrollNode.clientHeight / 3),
+          state.scroll +
+            rect.top -
+            scrollRect.top -
+            covered -
+            Math.min(120, (scrollNode.clientHeight - covered) / 3),
         ),
       );
       if (Math.abs(offset - state.scroll) > 1) {

@@ -1,6 +1,7 @@
 import type { LegendListRef } from "@legendapp/list/react";
 import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 import type { ThreadFindMatch } from "./threadFind";
+import { timelineTopInset } from "./timelineScrollAnchoring";
 import { useThreadFindHighlights } from "./threadFindHighlights";
 
 const FIND_MATCH_VIEW_MARGIN = 96;
@@ -107,11 +108,12 @@ function revealThreadFindMatch(
     const request = { key: matchKey, rowIndex, entries };
     state.positioning = request;
 
+    const scrollNode = list.getScrollableNode();
     void list
       .scrollToIndex({
         index: rowIndex,
         animated: false,
-        viewOffset: FIND_MATCH_VIEW_MARGIN,
+        viewOffset: FIND_MATCH_VIEW_MARGIN + (scrollNode ? timelineTopInset(scrollNode) : 0),
       })
       .then(() => {
         if (state.positioning !== request || !stillCurrent()) return;

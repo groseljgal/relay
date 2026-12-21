@@ -66,6 +66,7 @@ import {
   useRef,
   useState,
   type ComponentRef,
+  type CSSProperties,
   type ReactNode,
   type Ref,
   type SyntheticEvent,
@@ -381,6 +382,8 @@ interface MessagesTimelineProps {
   /** Composer space to center the empty state against; held steady through collapse. */
   emptyPlaceholderInset: number;
   topFadeEnabled?: boolean;
+  /** Height of the title bar floating over the list's top; the conversation runs on beneath it. */
+  topInset?: number;
   historyControls?: MessagesTimelineHistoryControls | undefined;
   findExpanded?: boolean;
   findQuery?: string;
@@ -499,6 +502,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   hideEmptyPlaceholder = false,
   emptyPlaceholderInset,
   topFadeEnabled = false,
+  topInset = 0,
   historyControls,
 }: MessagesTimelineProps) {
   const m = useMessages();
@@ -828,11 +832,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
         void listRef.current?.scrollToIndex({
           index,
           animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-          viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
+          viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET + topInset,
         });
         return true;
       }),
-    [rows, routeThreadKey, listRef],
+    [rows, routeThreadKey, listRef, topInset],
   );
   // Read aloud reads only finished replies, as the reply's own button does.
   const readableText = (messageId: string) => {
@@ -1048,7 +1052,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     rows,
     anchorMessageId,
     (row) => (row.kind === "message" && row.message.role === "user" ? row.message.id : null),
-    { anchorOffset: CHAT_TIMELINE_ANCHOR_OFFSET },
+    { anchorOffset: CHAT_TIMELINE_ANCHOR_OFFSET + topInset },
   );
   const anchoredEndSpace = anchoredEndSpaceConfig
     ? {
@@ -1082,7 +1086,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
           viewport.getBoundingClientRect().top -
           firstBufferedRow.getBoundingClientRect().top
         : state.scroll;
-    const visibleRange = resolveTimelineMinimapVisibleRange({ ...state, scroll });
+    const visibleRange = resolveTimelineMinimapVisibleRange({
+      ...state,
+      scroll: scroll + topInset,
+      scrollLength: state.scrollLength - topInset,
+    });
     // Long threads share a strip between items; it is in view if any of them is.
     const stripsInView = new Set<HTMLSpanElement>();
     for (const [index, item] of minimapItems.entries()) {
@@ -1105,7 +1113,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     visibleMinimapStrips.current = stripsInView;
     // Ignore rows ending within the offset minimap navigation leaves above its target, or
     // Next turn keeps retargeting the same row. 1px absorbs device-pixel scroll rounding.
-    const currentInset = TIMELINE_MINIMAP_TARGET_OFFSET + 1;
+    const currentInset = TIMELINE_MINIMAP_TARGET_OFFSET + topInset + 1;
     const currentRange = resolveTimelineMinimapVisibleRange({
       ...state,
       scroll: scroll + currentInset,
@@ -1634,6 +1642,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     );
   const listHeader = (
     <>
+      {topInset > 0 ? <div className="h-(--timeline-top-inset)" /> : null}
       {parentThreadLink === null ? listHeaderLeadingContent : null}
       {historyControls ? <TimelineHistoryControl {...historyControls} /> : null}
       {parentThreadLink !== null ? listHeaderLeadingContent : null}
@@ -1914,6 +1923,11 @@ const ConversationTimeline = memo(function ConversationTimeline({
           <TooltipScrollDismissArea
             ref={attachTimelineViewportElement}
             className="relative h-full min-h-0"
+            style={
+              topInset > 0
+                ? ({ "--timeline-top-inset": `${topInset}px` } as CSSProperties)
+                : undefined
+            }
             data-assistant-citation-viewport="true"
             data-thread-find-key={listIdentityKey}
             data-timeline-loading={loading ? "true" : undefined}
@@ -1969,7 +1983,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
               showsHorizontalScrollIndicator={false}
               className={cn(
                 "messages-timeline-scroll scrollbar-gutter-both h-full min-h-0 overflow-x-hidden overscroll-y-contain [overflow-anchor:none]",
-                topFadeEnabled ? "topbar-scroll-fade" : "scroll-clip-bottom",
+                topFadeEnabled && topInset === 0 ? "topbar-scroll-fade" : "scroll-clip-bottom",
+                // Runs on beneath the floating title bar; scroll-padding tells scrolling what it covers.
+                topInset > 0 &&
+                  "-mt-(--timeline-top-inset) h-[calc(100%+var(--timeline-top-inset))] scroll-pt-(--timeline-top-inset)",
                 // Scrolling to an unmeasured row lands a frame late; don't paint the rows it passes.
                 restoringThreadPosition &&
                   anchorLastUserMessage &&
@@ -1992,7 +2009,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 void listRef.current?.scrollToIndex({
                   index: item.rowIndex,
                   animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-                  viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET,
+                  viewOffset: TIMELINE_MINIMAP_TARGET_OFFSET + topInset,
                 });
               }}
             />

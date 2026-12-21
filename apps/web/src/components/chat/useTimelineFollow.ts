@@ -13,6 +13,7 @@ import { type LegendListRef } from "@legendapp/list/react";
 import {
   CHAT_TIMELINE_ANCHOR_OFFSET,
   timelineContentOverflowsViewport,
+  timelineTopInset,
   readTimelinePosition,
   observeTimelineRun,
   type TimelineRunObservation,
@@ -459,6 +460,7 @@ export function useTimelineFollow(input: TimelineFollowInput) {
     const unsubscribe = viewport.subscribe(handleNavigationStable);
     const controller = createPageScrollController({
       getContainer: () => viewport.scrollNode,
+      getScrollPaddingTopPx: () => timelineTopInset(viewport.scrollNode),
       getScrollPaddingBottomPx: followStore.readComposerOverlayHeight,
       onScrollStart: handlePageScrollStart,
     });
@@ -509,13 +511,14 @@ export function useTimelineFollow(input: TimelineFollowInput) {
           }
           return;
         }
+        const scrollNode = list.getScrollableNode();
         // LegendList waits for queued layout and the animation before resolving.
         void list
           .scrollToIndex({
             index: anchorIndex,
             animated: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
             viewPosition: 0,
-            viewOffset: CHAT_LIST_ANCHOR_OFFSET,
+            viewOffset: CHAT_LIST_ANCHOR_OFFSET + (scrollNode ? timelineTopInset(scrollNode) : 0),
           })
           .then(() => {
             if (legendListRef.current === list && isPositioning()) {

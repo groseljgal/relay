@@ -681,6 +681,66 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     var(--app-scrollbar-width) 100%;
 }
 
+/* The chat's title bar floats over the conversation: the page's color at its top edge, fading to
+   nothing 24px below it, over a blur that halves at each step down from 16px to 1px. Each band
+   overlaps its neighbours, so the radius never steps. */
+@utility topbar-scrim {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: -1;
+  height: calc(100% + var(--workspace-titlebar-scroll-fade-height));
+  pointer-events: none;
+
+  & > *,
+  &::after {
+    position: absolute;
+    inset: 0;
+  }
+  &::after {
+    content: "";
+    background: linear-gradient(to bottom, var(--background), transparent);
+  }
+  & > :nth-child(1) {
+    backdrop-filter: blur(1px);
+    mask-image: linear-gradient(
+      to top,
+      transparent 0%,
+      black 16.667%,
+      black 33.333%,
+      transparent 50%
+    );
+  }
+  & > :nth-child(2) {
+    backdrop-filter: blur(2px);
+    mask-image: linear-gradient(
+      to top,
+      transparent 16.667%,
+      black 33.333%,
+      black 50%,
+      transparent 66.667%
+    );
+  }
+  & > :nth-child(3) {
+    backdrop-filter: blur(4px);
+    mask-image: linear-gradient(
+      to top,
+      transparent 33.333%,
+      black 50%,
+      black 66.667%,
+      transparent 83.333%
+    );
+  }
+  & > :nth-child(4) {
+    backdrop-filter: blur(8px);
+    mask-image: linear-gradient(to top, transparent 50%, black 66.667%, black 83.333%, transparent);
+  }
+  & > :nth-child(5) {
+    backdrop-filter: blur(16px);
+    mask-image: linear-gradient(to top, transparent 66.667%, black 83.333%);
+  }
+}
+
 /* The same cut at the bottom, for a scroller without the top fade. */
 @utility scroll-clip-bottom {
   mask-image: linear-gradient(black, black), linear-gradient(black, black);
@@ -3288,6 +3348,10 @@ code {
     padding-inline-end: calc(
       env(safe-area-inset-right) + 0.75rem + var(--chat-lane-inset-end, 0px)
     );
+  }
+  /* Under a floating title bar the thumb travels only the part of the track that shows. */
+  .messages-timeline-scroll::-webkit-scrollbar-track {
+    margin-top: var(--timeline-top-inset, 0px);
   }
   .messages-timeline-scroll {
     --chat-content-max-width: var(--chat-conversation-max-width);
