@@ -760,8 +760,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 }
 
-/* T3 Code's starry night in Relay's blue. Two sheets of stars twinkle over the drawn ones, in steps:
-   an endless smooth animation redraws at the display's full rate and cost a third of a core at rest. */
+/* T3 Code's starry night in Relay's blue. Two sheets of stars twinkle over the drawn ones for a few
+   seconds whenever Relay comes forward, then rest: any running animation keeps the app drawing, and an
+   endless twinkle cost 4% of a core and 2% of the GPU for as long as Relay was in front. */
 @utility night-sky {
   --night-star: rgb(255 255 255 / 85%);
   --stage-night-bottom: #060b24;
@@ -812,18 +813,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --stage-night-glow-secondary: #c9daff;
   }
 
-  &[data-resting]::before,
-  &[data-resting]::after,
   &[data-resting] > * {
     animation-play-state: paused !important;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &::before,
-    &::after {
-      animation: none;
-      opacity: 0.6;
-    }
   }
 
   &::before,
@@ -833,7 +824,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     inset: 0;
     background-repeat: no-repeat;
     background-size: 20rem 6rem;
-    animation: night-sky-twinkle 5s steps(8, jump-none) infinite alternate both;
+    opacity: 0.6;
+    /* Starting and ending half way, near 0.6 where the stars rest, so neither end jumps. */
+    animation: night-sky-twinkle 5s steps(8, jump-none) -2.5s 1.5 alternate backwards;
   }
 
   &::before {
@@ -851,7 +844,20 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       radial-gradient(circle at 224px 44px, var(--night-star) 0.5px, transparent 1.1px),
       radial-gradient(circle at 301px 12px, var(--night-star) 0.6px, transparent 1.2px);
     animation-duration: 7s;
-    animation-delay: -3s;
+    animation-delay: -3.5s;
+  }
+
+  /* Behind another app they rest; coming back starts the twinkle again. */
+  &[data-resting]::before,
+  &[data-resting]::after {
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before,
+    &::after {
+      animation: none;
+    }
   }
 }
 

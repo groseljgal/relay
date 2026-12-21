@@ -1979,6 +1979,150 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       variantAction === "unsnooze"
         ? props.snoozeSupported
         : props.settlementSupported || (variantAction !== "unsettle" && showSnoozeButton);
+    // A lead row's first line is its mark, so the time and the hover controls stand there, top right.
+    const trailingSlot = sortable?.isDragging ? (
+      dragDestination
+    ) : (
+      <span
+        className={cn(
+          "relative ml-auto flex h-6 shrink-0 items-center justify-end",
+          !outline && "min-w-8",
+          props.sweepAction !== null && "hidden",
+          jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
+        )}
+      >
+        <span
+          className={cn(
+            "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
+            hoverControlRenders && "group-any-hover/sidebar-row:opacity-0",
+            // Snooze and Settle are wider than the time, so they take its place instead of
+            // covering the title. Hidden, it must not take their clicks.
+            hoverControlRenders &&
+              ((variantAction === "settle" && showSnoozeButton) || outline) &&
+              "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0",
+            // The open menu takes the row's hover, so it holds the label where hover put it.
+            snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
+          )}
+        >
+          {pendingSync && variant !== "folder-multiline" ? (
+            <span className="text-xs">
+              <PendingSyncLabel />
+            </span>
+          ) : variantAction === "unsnooze" && props.snoozedUntil !== null ? (
+            <span className="inline-flex items-center gap-1 text-xs text-info-foreground tabular-nums">
+              {/* The clock tells a wake time from an age at a glance. */}
+              <AlarmClockIcon aria-hidden className="size-3" />
+              <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
+            </span>
+          ) : variant !== "folder-multiline" && (inFolder || isWokeStatus) && topStatus ? (
+            // Folder rows have no status line, so the status takes the time slot.
+            // Outline rows keep the room for the title and show the icon alone.
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 text-xs font-medium",
+                topStatus.className,
+              )}
+            >
+              <TopStatusIcon icon={topStatus.icon} />
+              {outline ? null : topStatus.label}
+            </span>
+          ) : outline ? null : (
+            <span className="text-xs">
+              <RelativeTimeLabel
+                timestamp={
+                  variantAction === "unsettle"
+                    ? resolveSettledThreadTimestamp(thread)
+                    : resolveThreadActivityTimestamp(thread)
+                }
+              />
+            </span>
+          )}
+        </span>
+        {!hoverControlRenders ? null : variantAction === "unsnooze" ? (
+          <button
+            type="button"
+            aria-label={gt`Wake thread now`}
+            onClick={handleUnsnoozeClick}
+            onPointerDown={handleActionPointerDown}
+            className={cn(
+              "pointer-events-none absolute inset-y-0 right-0 -mr-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-1.5 text-xs text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
+              controlsTakeRoom,
+            )}
+          >
+            <AlarmClockOffIcon className="mb-px size-3" />
+          </button>
+        ) : variantAction === "unsettle" ? (
+          <SharedTooltipTrigger
+            side="right"
+            render={
+              <button
+                type="button"
+                aria-label={gt`Un-settle thread`}
+                onClick={handleUnsettleClick}
+                onPointerDown={handleActionPointerDown}
+                className={cn(
+                  "pointer-events-none absolute inset-y-0 right-0 -mr-1 my-auto inline-flex size-6 cursor-pointer items-center justify-center rounded-md bg-transparent text-xs text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
+                  controlsTakeRoom,
+                )}
+              />
+            }
+            label={
+              <>
+                <T>Un-settle thread</T>
+              </>
+            }
+          >
+            <Undo2Icon className="mb-px size-3.5" />
+          </SharedTooltipTrigger>
+        ) : (
+          <span
+            className={cn(
+              "pointer-events-none absolute inset-y-0 right-0 -mr-1 flex items-stretch self-stretch opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
+              showSnoozeButton && "group-any-hover/sidebar-row:static",
+              controlsTakeRoom,
+              showSnoozeButton && "has-[:focus-visible]:static",
+              snoozeMenuOpen && "pointer-events-auto static opacity-100",
+              // 4px from the row's top and end, so its corner and theirs share a center.
+              variant === "folder-multiline" &&
+                (leadAboveTitle ? "-mr-1.5 -translate-y-0.5" : "-mr-1.5 -translate-y-1"),
+            )}
+          >
+            {showSnoozeButton ? (
+              <SnoozeMenuButton
+                open={snoozeMenuOpen}
+                onOpenChange={setSnoozeMenuOpen}
+                onSnooze={handleSnoozePreset}
+                timestampFormat={props.timestampFormat}
+                environmentId={thread.environmentId}
+                onDismissWoke={handleDismissWoke}
+              />
+            ) : null}
+            {props.settlementSupported ? (
+              <SharedTooltipTrigger
+                side="right"
+                render={
+                  <button
+                    type="button"
+                    aria-label={gt`Settle thread`}
+                    onClick={handleSettleClick}
+                    onPointerDown={handleActionPointerDown}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-1 text-xs text-muted-foreground hover:text-foreground"
+                  />
+                }
+                label={
+                  <>
+                    <T>Settle thread</T>
+                  </>
+                }
+              >
+                <CheckIcon className="size-3" />
+              </SharedTooltipTrigger>
+            ) : null}
+          </span>
+        )}
+        {jumpHintLabel ? <JumpHintBadge label={jumpHintLabel} /> : null}
+      </span>
+    );
     return (
       <li
         data-thread-item={threadKey}
@@ -2071,6 +2215,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           {leadAboveTitle ? (
             <div className="mb-0.5 flex h-4 items-center">
               <LeadBadge />
+              {trailingSlot}
             </div>
           ) : null}
           {/* `contents` keeps one-line rows a single flex row. */}
@@ -2117,148 +2262,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 <T>Regenerating title</T>
               </span>
             ) : null}
-            {sortable?.isDragging ? (
-              dragDestination
-            ) : (
-              <span
-                className={cn(
-                  "relative ml-auto flex h-6 shrink-0 items-center justify-end",
-                  !outline && "min-w-8",
-                  props.sweepAction !== null && "hidden",
-                  jumpHintLabel && JUMP_HINT_SLOT_CLASS_NAME,
-                )}
-              >
-                <span
-                  className={cn(
-                    "inline-flex justify-end tabular-nums text-secondary-label transition-opacity",
-                    hoverControlRenders && "group-any-hover/sidebar-row:opacity-0",
-                    // Snooze and Settle are wider than the time, so they take its place instead of
-                    // covering the title. Hidden, it must not take their clicks.
-                    hoverControlRenders &&
-                      ((variantAction === "settle" && showSnoozeButton) || outline) &&
-                      "group-any-hover/sidebar-row:pointer-events-none group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0",
-                    // The open menu takes the row's hover, so it holds the label where hover put it.
-                    snoozeMenuOpen && "pointer-events-none absolute right-0 opacity-0",
-                  )}
-                >
-                  {pendingSync && variant !== "folder-multiline" ? (
-                    <span className="text-xs">
-                      <PendingSyncLabel />
-                    </span>
-                  ) : variantAction === "unsnooze" && props.snoozedUntil !== null ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-info-foreground tabular-nums">
-                      {/* The clock tells a wake time from an age at a glance. */}
-                      <AlarmClockIcon aria-hidden className="size-3" />
-                      <SnoozeWakeLabel snoozedUntil={props.snoozedUntil} />
-                    </span>
-                  ) : variant !== "folder-multiline" && (inFolder || isWokeStatus) && topStatus ? (
-                    // Folder rows have no status line, so the status takes the time slot.
-                    // Outline rows keep the room for the title and show the icon alone.
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 text-xs font-medium",
-                        topStatus.className,
-                      )}
-                    >
-                      <TopStatusIcon icon={topStatus.icon} />
-                      {outline ? null : topStatus.label}
-                    </span>
-                  ) : outline ? null : (
-                    <span className="text-xs">
-                      <RelativeTimeLabel
-                        timestamp={
-                          variantAction === "unsettle"
-                            ? resolveSettledThreadTimestamp(thread)
-                            : resolveThreadActivityTimestamp(thread)
-                        }
-                      />
-                    </span>
-                  )}
-                </span>
-                {!hoverControlRenders ? null : variantAction === "unsnooze" ? (
-                  <button
-                    type="button"
-                    aria-label={gt`Wake thread now`}
-                    onClick={handleUnsnoozeClick}
-                    onPointerDown={handleActionPointerDown}
-                    className={cn(
-                      "pointer-events-none absolute inset-y-0 right-0 -mr-1 inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-1.5 text-xs text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
-                      controlsTakeRoom,
-                    )}
-                  >
-                    <AlarmClockOffIcon className="mb-px size-3" />
-                  </button>
-                ) : variantAction === "unsettle" ? (
-                  <SharedTooltipTrigger
-                    side="right"
-                    render={
-                      <button
-                        type="button"
-                        aria-label={gt`Un-settle thread`}
-                        onClick={handleUnsettleClick}
-                        onPointerDown={handleActionPointerDown}
-                        className={cn(
-                          "pointer-events-none absolute inset-y-0 right-0 -mr-1 my-auto inline-flex size-6 cursor-pointer items-center justify-center rounded-md bg-transparent text-xs text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
-                          controlsTakeRoom,
-                        )}
-                      />
-                    }
-                    label={
-                      <>
-                        <T>Un-settle thread</T>
-                      </>
-                    }
-                  >
-                    <Undo2Icon className="mb-px size-3.5" />
-                  </SharedTooltipTrigger>
-                ) : (
-                  <span
-                    className={cn(
-                      "pointer-events-none absolute inset-y-0 right-0 -mr-1 flex items-stretch self-stretch opacity-0 transition-opacity has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:opacity-100",
-                      showSnoozeButton && "group-any-hover/sidebar-row:static",
-                      controlsTakeRoom,
-                      showSnoozeButton && "has-[:focus-visible]:static",
-                      snoozeMenuOpen && "pointer-events-auto static opacity-100",
-                      // 4px from the row's top and end, so its corner and theirs share a center.
-                      variant === "folder-multiline" && "-mr-1.5 -translate-y-1",
-                    )}
-                  >
-                    {showSnoozeButton ? (
-                      <SnoozeMenuButton
-                        open={snoozeMenuOpen}
-                        onOpenChange={setSnoozeMenuOpen}
-                        onSnooze={handleSnoozePreset}
-                        timestampFormat={props.timestampFormat}
-                        environmentId={thread.environmentId}
-                        onDismissWoke={handleDismissWoke}
-                      />
-                    ) : null}
-                    {props.settlementSupported ? (
-                      <SharedTooltipTrigger
-                        side="right"
-                        render={
-                          <button
-                            type="button"
-                            aria-label={gt`Settle thread`}
-                            onClick={handleSettleClick}
-                            onPointerDown={handleActionPointerDown}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-1 text-xs text-muted-foreground hover:text-foreground"
-                          />
-                        }
-                        label={
-                          <>
-                            <T>Settle thread</T>
-                          </>
-                        }
-                      >
-                        <CheckIcon className="size-3" />
-                      </SharedTooltipTrigger>
-                    ) : null}
-                  </span>
-                )}
-                {jumpHintLabel ? <JumpHintBadge label={jumpHintLabel} /> : null}
-              </span>
-            )}
+            {leadAboveTitle ? null : trailingSlot}
             {props.sweepAction !== null ? dragDestination : null}
           </div>
           {multiline ? metaLine : null}

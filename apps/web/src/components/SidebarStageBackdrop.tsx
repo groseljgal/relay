@@ -66,11 +66,11 @@ export function SidebarStageBackdrop({ variant }: { variant: SidebarStageBackdro
 }
 
 /**
- * T3 Code's starry night in Relay's blue, along the window's top left. The stars twinkle; it ends
- * above the list and runs out past the sidebar, behind the page.
+ * T3 Code's starry night in Relay's blue, along the window's top left. The stars twinkle for a few
+ * seconds when Relay comes forward; it ends above the list and runs out past the sidebar, behind the page.
  */
 export function NightSky() {
-  // Even a twinkle keeps the display drawing, so it rests whenever another app is in front.
+  // Resting while another app is in front lets the twinkle start again on return.
   const inFront = useSyncExternalStore(
     subscribeDocumentActivity,
     () => getDocumentActivity().focused,
