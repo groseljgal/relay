@@ -1412,7 +1412,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     (["top", "middle", "bottom"] as const).some((line) =>
       props.layout[line].some((token) => token.id === "title" && token.form === "wrap"),
     );
-  const leadBadge = isLeadThread(thread) ? <LeadBadge /> : null;
+  const isLead = isLeadThread(thread);
+  // Rows of two or more lines carry the mark on a line above the title; one-line rows after it.
+  const leadAboveTitle = isLead && (variant === "folder-multiline" || variant === "outline");
+  const leadBadge = isLead && !leadAboveTitle ? <LeadBadge /> : null;
   const title = isRenaming ? (
     <ThreadRenameInput
       title={renamingTitle}
@@ -1951,12 +1954,19 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     // sizes the content box, so the surface's hint leaves out its own block padding.
     const skipOffscreenClassName = cn(
       "[content-visibility:auto]",
+      // The lead's line above the title adds 18px.
       metaLine !== null && multiline
         ? outline
-          ? "[contain-intrinsic-size:auto_--spacing(10.5)]"
+          ? leadAboveTitle
+            ? "[contain-intrinsic-size:auto_--spacing(15)]"
+            : "[contain-intrinsic-size:auto_--spacing(10.5)]"
           : grouped
-            ? "[contain-intrinsic-size:auto_--spacing(10)]"
-            : "[contain-intrinsic-size:auto_--spacing(15)]"
+            ? leadAboveTitle
+              ? "[contain-intrinsic-size:auto_--spacing(14.5)]"
+              : "[contain-intrinsic-size:auto_--spacing(10)]"
+            : leadAboveTitle
+              ? "[contain-intrinsic-size:auto_--spacing(19.5)]"
+              : "[contain-intrinsic-size:auto_--spacing(15)]"
         : outline
           ? "[contain-intrinsic-size:auto_--spacing(6)]"
           : "[contain-intrinsic-size:auto_--spacing(9)]",
@@ -2058,6 +2068,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             />
           }
         >
+          {leadAboveTitle ? (
+            <div className="mb-0.5 flex h-4 items-center">
+              <LeadBadge />
+            </div>
+          ) : null}
           {/* `contents` keeps one-line rows a single flex row. */}
           <div
             className={cn(

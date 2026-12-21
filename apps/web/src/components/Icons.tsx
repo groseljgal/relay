@@ -669,6 +669,17 @@ export const UserFilledIcon: Icon = (props) => (
   />
 );
 
+/** Relay's own crown (`icons/crown.svg`), filled like the thread state icons. */
+export const CrownFilledIcon: Icon = (props) => (
+  <FilledGlyphIcon
+    shape={
+      <path d="M12.58 4.33L15.07 8.35Q15.6 9.2 16.45 8.67L19.98 6.44Q21 5.8 20.77 6.98L19.01 15.92Q18.8 17 17.7 17L6.3 17Q5.2 17 4.99 15.92L3.23 6.98Q3 5.8 4.02 6.44L7.55 8.67Q8.4 9.2 8.93 8.35L11.42 4.33Q12 3.4 12.58 4.33Z" />
+    }
+    accent="M5.5 20.75H18.5"
+    {...props}
+  />
+);
+
 export const AlarmClockFilledIcon: Icon = (props) => (
   <FilledGlyphIcon
     shape={<circle cx="12" cy="13" r="8" />}
