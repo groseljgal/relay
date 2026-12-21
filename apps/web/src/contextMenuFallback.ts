@@ -1,3 +1,4 @@
+import { keycapKeys } from "./components/ui/kbd";
 import { isShortcutText } from "./components/ui/tooltip-keys";
 import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts";
 import { type M, mSource, msg } from "gt-react";
@@ -393,14 +394,27 @@ export function showContextMenuFallback<T extends string>(
           button.setAttribute("aria-label", `${item.label}, ${item.detail}`);
           const detail = document.createElement("span");
           if (isShortcutText(item.detail)) {
+            // Drawn as `Kbd` draws it: the keys centred in the cap, each with its trim.
             detail.dataset.slot = "kbd";
-            detail.style.cssText = "margin-inline-start:auto;flex-shrink:0;";
+            detail.style.cssText =
+              "display:inline-flex;align-items:center;justify-content:center;margin-inline-start:auto;flex-shrink:0;";
+            const keys = keycapKeys(item.detail);
+            if (keys) {
+              for (const { key, margin } of keys) {
+                const keySpan = document.createElement("span");
+                if (margin) keySpan.style.marginInline = margin;
+                keySpan.textContent = key;
+                detail.appendChild(keySpan);
+              }
+            } else {
+              detail.textContent = item.detail;
+            }
           } else {
             detail.className = "ms-auto shrink-0 ps-4 text-muted-foreground text-xs";
             detail.style.cssText =
               "margin-inline-start:auto;flex-shrink:0;padding-inline-start:1rem;color:var(--contrast-muted-foreground);font-size:0.75rem;";
+            detail.textContent = item.detail;
           }
-          detail.textContent = item.detail;
           button.appendChild(detail);
         }
 
@@ -411,7 +425,8 @@ export function showContextMenuFallback<T extends string>(
           if (chevron) {
             chevron.setAttribute(
               "class",
-              "-me-0.5 ms-auto size-4.5 shrink-0 text-muted-foreground opacity-80 sm:size-4",
+              // The drawing leaves air on its right; this lines its stroke up with the shortcuts.
+              "-me-1.5 ms-auto size-4.5 shrink-0 text-muted-foreground opacity-80 sm:size-4",
             );
             chevron.setAttribute("aria-hidden", "true");
             chevron.dataset.contextMenuChevron = "true";

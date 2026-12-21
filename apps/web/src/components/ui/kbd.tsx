@@ -10,6 +10,12 @@ const TRIM: Readonly<Record<string, string>> = {
   "⌥": "-0.4px",
 };
 
+/** The keys of a shortcut such as "⇧⌘P", each with its trim; null for text that is not one. */
+export function keycapKeys(text: string) {
+  if (!/[⌘⇧⌥⌃]/.test(text) || text.includes("+")) return null;
+  return Array.from(text, (key) => ({ key, margin: TRIM[key] }));
+}
+
 /**
  * A key, or a whole shortcut, as one round cap. Every shortcut in the app is drawn with it: in a
  * tooltip, in a menu, in the search window and in Settings.
@@ -23,6 +29,7 @@ function Kbd({
   /** Kept for T3 Code's call sites. Both draw the same cap. */
   variant?: "default" | "outline";
 }) {
+  const keys = typeof children === "string" ? keycapKeys(children) : null;
   return (
     <kbd
       className={cn(
@@ -32,9 +39,9 @@ function Kbd({
       data-slot="kbd"
       {...props}
     >
-      {typeof children === "string" && /[⌘⇧⌥⌃]/.test(children) && !children.includes("+")
-        ? Array.from(children, (key, index) => (
-            <span key={index} style={{ marginInline: TRIM[key] }}>
+      {keys
+        ? Array.from(keys, ({ key, margin }, index) => (
+            <span key={index} style={{ marginInline: margin }}>
               {key}
             </span>
           ))

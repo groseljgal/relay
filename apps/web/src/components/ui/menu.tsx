@@ -383,7 +383,8 @@ function MenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="-me-0.5 ms-auto opacity-80" />
+      {/* The drawing leaves air on its right; this lines its stroke up with the shortcuts. */}
+      <ChevronRightIcon className="-me-1.5 ms-auto opacity-80" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }
