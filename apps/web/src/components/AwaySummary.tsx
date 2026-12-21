@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { plural, part, useGT, useMessages } from "gt-react";
 import { useEffect, useEffectEvent } from "react";
 
+import { getDocumentActivity, subscribeDocumentActivity } from "../lib/documentActivity";
 import { cn } from "../lib/utils";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentThreadShells } from "../state/threads";
@@ -94,15 +95,21 @@ export function AwaySummary() {
         { immediate: true },
       );
     };
-    if (document.hasFocus()) comeBack();
-    window.addEventListener("blur", leave);
+    // The window's own blur also fires when focus moves into a page in the browser panel, which is not leaving.
+    let focused = getDocumentActivity().focused;
+    if (focused) comeBack();
+    const stopFollowing = subscribeDocumentActivity(() => {
+      const next = getDocumentActivity().focused;
+      if (next === focused) return;
+      focused = next;
+      if (next) comeBack();
+      else leave();
+    });
     window.addEventListener("pagehide", leave);
-    window.addEventListener("focus", comeBack);
     return () => {
       stopWaiting();
-      window.removeEventListener("blur", leave);
+      stopFollowing();
       window.removeEventListener("pagehide", leave);
-      window.removeEventListener("focus", comeBack);
     };
   }, []);
   return null;

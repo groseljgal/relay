@@ -14,7 +14,7 @@ import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import type { MessageResolver } from "~/i18n/messages";
-import { getDocumentActivity } from "~/lib/documentActivity";
+import { getDocumentActivity, subscribeDocumentActivity } from "~/lib/documentActivity";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { useFilesystemReadAccess } from "~/state/filesystem";
 import { projectEnvironment } from "~/state/projects";
@@ -234,8 +234,9 @@ export function followProjectFile(
   const query = getProjectFileQueryAtom(environmentId, cwd, relativePath);
   let check: ReturnType<typeof getProjectFileQueryAtom> | undefined;
   let checking = false;
-  const timer = setInterval(() => {
-    if (checking || !getDocumentActivity().visible) return;
+  // Each check reads and hashes the whole file on the server, so it waits while another app is in front.
+  const checkNow = () => {
+    if (checking || !getDocumentActivity().focused) return;
     checking = true;
     check ??=
       contents === null
@@ -259,9 +260,12 @@ export function followProjectFile(
           : isProjectReadFileError(squashAtomCommandFailure(result));
       if (changed) appAtomRegistry.refresh(query);
     });
-  }, OPEN_FILE_CHECK_INTERVAL_MS);
+  };
+  const timer = setInterval(checkNow, OPEN_FILE_CHECK_INTERVAL_MS);
+  const stopFollowingFocus = subscribeDocumentActivity(checkNow);
   return () => {
     clearInterval(timer);
+    stopFollowingFocus();
     stop.abort();
   };
 }

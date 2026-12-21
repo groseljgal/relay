@@ -708,6 +708,23 @@ const make = Effect.fn("makeHostResources")(function* () {
 
   const readFile = (path: string) => fs.readFileString(path).pipe(Effect.orElseSucceed(() => ""));
 
+  // Listing every process costs a `ps` of 40-60 ms CPU; the shelf asks every 15 s, dev servers change rarely.
+  const darwinDevServers = yield* Effect.cachedWithTTL(
+    Effect.suspend(() =>
+      spawner.string(
+        ChildProcess.make("/bin/ps", ["-axo", "pid=,ppid=,command="], {
+          stdin: "ignore",
+          stderr: "ignore",
+        }),
+      ),
+    ).pipe(
+      Effect.timeout("2 seconds"),
+      Effect.map(devServersFrom),
+      Effect.orElseSucceed(() => undefined),
+    ),
+    Duration.minutes(1),
+  );
+
   const cgroupRoot = yield* Effect.cached(
     readFile("/proc/self/mountinfo").pipe(Effect.map(cgroup2MountPoint)),
   );
@@ -1305,18 +1322,7 @@ const make = Effect.fn("makeHostResources")(function* () {
           Effect.orElseSucceed(() => ""),
         );
       availableMemoryBytes = darwinAvailableMemory(output) ?? availableMemoryBytes;
-      const processes = yield* spawner
-        .string(
-          ChildProcess.make("/bin/ps", ["-axo", "pid=,ppid=,command="], {
-            stdin: "ignore",
-            stderr: "ignore",
-          }),
-        )
-        .pipe(
-          Effect.timeout("2 seconds"),
-          Effect.orElseSucceed(() => null),
-        );
-      if (processes !== null) devServers = devServersFrom(processes);
+      devServers = yield* darwinDevServers;
     }
     // Agents in a slice outside the server's cgroup use host memory, not the server's memory.max.
     const agents = cgroup ? yield* agentScope.controlGroups : undefined;

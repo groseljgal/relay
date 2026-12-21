@@ -258,6 +258,7 @@ export function SitesPage({
               page={page}
               environmentId={threadRef.environmentId}
               shown={page.id === lastId}
+              onScreen={open && page.id === lastId}
               onVisit={onVisit}
             />
           ))}
@@ -320,11 +321,14 @@ function SitePage({
   page,
   environmentId,
   shown,
+  onScreen,
   onVisit,
 }: {
   readonly page: Page;
   readonly environmentId: ScopedThreadRef["environmentId"];
   readonly shown: boolean;
+  /** Shown and the Sites page open; the desktop routes input to a page by this. */
+  readonly onScreen: boolean;
   readonly onVisit: (page: Page, url: string) => void;
 }) {
   const gt = useGT();
@@ -334,6 +338,7 @@ function SitePage({
   const visited = useStableCallback((event: Event) =>
     onVisit(page, (event as Event & { readonly url: string }).url),
   );
+  const onScreenNow = useStableCallback(() => onScreen);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- registers this page with the desktop, which then handles its pop-ups, sign-in windows and history
   useEffect(() => {
@@ -346,7 +351,7 @@ function SitePage({
       void lease.ready.then(() => {
         if (disposed) return;
         void bridge.registerWebview(id, webview.getWebContentsId());
-        withDesktopTab(id, () => bridge.setShown(id, true));
+        withDesktopTab(id, () => bridge.setShown(id, onScreenNow()));
       });
     webview.addEventListener("did-attach", register);
     webview.addEventListener("did-navigate", visited);
@@ -363,7 +368,15 @@ function SitePage({
       webview.removeEventListener("did-navigate-in-page", visited);
       lease.release();
     };
-  }, [config, id, visited]);
+  }, [config, id, onScreenNow, visited]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the desktop whether this page is on screen, which decides where input meant for it goes
+  useEffect(() => {
+    const bridge = previewBridge;
+    if (!config || !bridge) return;
+    withDesktopTab(id, () => bridge.setShown(id, onScreen));
+    return () => withDesktopTab(id, () => bridge.setShown(id, false));
+  }, [config, id, onScreen]);
 
   if (!config) return null;
   return (
@@ -379,8 +392,9 @@ function SitePage({
       aria-label={gt`Project site`}
       aria-hidden={shown ? undefined : true}
       className={cn(
-        "absolute inset-0 flex bg-background transition-opacity duration-quick",
-        !shown && "pointer-events-none opacity-0",
+        // Hidden rather than transparent: a transparent page keeps drawing behind the one on show.
+        "absolute inset-0 flex bg-background transition-[opacity,visibility] duration-quick",
+        !shown && "pointer-events-none invisible opacity-0",
       )}
     />
   );
