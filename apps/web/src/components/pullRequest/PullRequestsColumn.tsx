@@ -274,7 +274,7 @@ export function PullRequestsColumn({
             <div
               ref={markerRef}
               aria-hidden
-              className="relative -top-(--under-topbar) -mt-3 h-px w-full"
+              className="pointer-events-none relative -top-(--under-topbar) -mt-3 h-px w-full"
             />
           </div>
 
