@@ -1982,8 +1982,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
               // LegendList defaults this to true and writes inline overflowX: "auto", overriding overflow-x-hidden.
               showsHorizontalScrollIndicator={false}
               className={cn(
-                "messages-timeline-scroll scrollbar-gutter-both h-full min-h-0 overflow-x-hidden overscroll-y-contain [overflow-anchor:none]",
-                topFadeEnabled && topInset === 0 ? "topbar-scroll-fade" : "scroll-clip-bottom",
+                "messages-timeline-scroll scroll-clip-bottom scrollbar-gutter-both h-full min-h-0 overflow-x-hidden overscroll-y-contain [overflow-anchor:none]",
                 // Runs on beneath the floating title bar; scroll-padding tells scrolling what it covers.
                 topInset > 0 &&
                   "-mt-(--timeline-top-inset) h-[calc(100%+var(--timeline-top-inset))] scroll-pt-(--timeline-top-inset)",

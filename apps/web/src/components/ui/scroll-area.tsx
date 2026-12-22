@@ -28,6 +28,7 @@ function ScrollArea({
   hideScrollbars = false,
   chainVerticalScroll = false,
   observeContent = false,
+  underTopbar = false,
   radius = "inherit",
   viewportTabIndex,
   focusRing = true,
@@ -39,6 +40,8 @@ function ScrollArea({
   hideScrollbars?: boolean;
   chainVerticalScroll?: boolean;
   observeContent?: boolean;
+  /** Scrolls on beneath a floating title bar above it, `--topbar-height` tall. */
+  underTopbar?: boolean;
   radius?: "inherit" | "none";
   viewportTabIndex?: number;
   /**
@@ -53,6 +56,7 @@ function ScrollArea({
       className={cn(
         "relative size-full min-h-0 overflow-hidden",
         radius === "none" ? "rounded-none" : "rounded-[inherit]",
+        underTopbar && "-mt-(--topbar-height)",
         className,
       )}
       {...props}
@@ -68,6 +72,7 @@ function ScrollArea({
           focusRing &&
             "transition-shadow focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
           chainVerticalScroll && "overscroll-y-auto",
+          underTopbar && "scroll-pt-(--topbar-height) pt-(--topbar-height)",
           scrollFade &&
             "mask-t-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-start)))] mask-b-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-end)))] mask-l-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-x-start)))] mask-r-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-x-end)))] focus-visible:mask-none [--fade-size:1.5rem]",
           scrollFade && scrollFadePadding && "scroll-p-[var(--fade-size)]",
@@ -89,7 +94,14 @@ function ScrollArea({
       </ScrollAreaPrimitive.Viewport>
       {!hideScrollbars && (
         <>
-          <ScrollBar orientation="vertical" />
+          <ScrollBar
+            orientation="vertical"
+            className={
+              underTopbar
+                ? "data-[orientation=vertical]:mt-[calc(var(--topbar-height)+--spacing(1))]"
+                : undefined
+            }
+          />
           <ScrollBar orientation="horizontal" />
           <ScrollAreaPrimitive.Corner data-slot="scroll-area-corner" />
         </>

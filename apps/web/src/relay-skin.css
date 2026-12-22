@@ -691,8 +691,9 @@
     outline: 1px solid var(--skin-card-ring);
     outline-offset: -1px;
   }
-  /* The thread's rim runs around its bar too, and ends above an open terminal. */
-  main[data-cards] [data-chat-body]::after {
+  /* The thread's rim runs around its bar too, and ends above an open terminal. A chat in a panel
+     has the panel's. */
+  main[data-cards] [data-chat-body]:not([data-side-chat-pane] *)::after {
     content: "";
     position: absolute;
     z-index: 50;

@@ -42,6 +42,8 @@ export function ReadOnlyThreadTimeline(props: {
   /** Keys the list. It holds no ":" so the timeline finds no environment thread behind it. */
   readonly threadKey: string;
   readonly projection: OrchestrationV2ThreadProjection;
+  /** Height of the title bar floating over the timeline's top, when one does. */
+  readonly topInset?: number;
   readonly historyControls: MessagesTimelineHistoryControls | undefined;
   /** Where expanded rows read an item's detail. */
   readonly turnItemSource: TurnItemSource;
@@ -100,6 +102,7 @@ export function ReadOnlyThreadTimeline(props: {
         <SideThreadsOpenContext value={false}>
           <MessagesTimeline
             listRef={listRef}
+            {...(props.topInset ? { topInset: props.topInset, topFadeEnabled: true } : {})}
             timelineEntries={entries}
             isWorking={isWorking}
             activeTurnStartedAt={workStartedAt}

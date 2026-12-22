@@ -258,6 +258,8 @@ import { backgroundVoiceInput, hasPresentedActiveVoiceInput } from "../speech/vo
 import { DEFAULT_RESOLVED_KEYBINDINGS, isMacPlatform } from "@t3tools/shared/keybindings";
 import { effectiveShortcutsForCommand, shortcutLabelForCommand } from "../keybindings";
 import { cn } from "~/lib/utils";
+import { useElementHeight } from "~/hooks/useElementHeight";
+import { TopbarScrim } from "./WorkspacePageHeader";
 import { COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS } from "~/workspaceTitlebar";
 import { toastManager } from "./ui/toast";
 import { projectScriptIdFromCommand } from "~/projectScripts";
@@ -610,16 +612,6 @@ const selectShellTitle = (shell: EnvironmentThreadShell | null) => shell?.title 
 const selectShellWorktreePath = (shell: EnvironmentThreadShell | null) =>
   shell?.worktreePath ?? null;
 
-const TOPBAR_SCRIM = (
-  <div aria-hidden className="topbar-scrim">
-    <span />
-    <span />
-    <span />
-    <span />
-    <span />
-  </div>
-);
-
 export default function ChatView(props: ChatViewProps) {
   const gt = useGT();
   const messages = useMessages();
@@ -955,15 +947,7 @@ export default function ChatView(props: ChatViewProps) {
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
   const [workspaceLayoutElement, setWorkspaceLayoutElement] = useState<HTMLDivElement | null>(null);
   const threadPanelPopoverAnchorRef = useRef<HTMLElement | null>(null);
-  const [chatHeaderHeight, setChatHeaderHeight] = useState(0);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the floating title bar before paint, so the timeline runs on beneath it from the first frame
-  useLayoutEffect(() => {
-    const header = threadPanelPopoverAnchorRef.current;
-    if (!header) return;
-    const update = () => setChatHeaderHeight(header.getBoundingClientRect().height);
-    update();
-    return observeResize(header, update);
-  }, []);
+  const [chatHeaderHeight, attachChatHeader] = useElementHeight(threadPanelPopoverAnchorRef);
   const [terminalUiLaunchContext, setTerminalUiLaunchContext] =
     useState<TerminalLaunchContext | null>(null);
   // Overrides chosen before a server thread's first turn; they belong to that thread only.
@@ -4186,7 +4170,10 @@ export default function ChatView(props: ChatViewProps) {
       ref={setWorkspaceLayoutElement}
       data-workspace-columns
       data-site={siteLayout}
-      className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
+      className={cn(
+        "relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background",
+        embedded && "-mt-(--topbar-height)",
+      )}
     >
       {embedded ? null : (
         <DeviceSetupDialogHost threadKey={activeThreadKey} threadRef={activeThreadRef} />
@@ -4208,9 +4195,12 @@ export default function ChatView(props: ChatViewProps) {
         inert={threadCovered}
         onMouseUp={preventMiddleClickPasteOutsideEditable}
       >
-        {embedded ? null : (
+        {embedded ? (
+          // The pane's own bar floats here, over the top of this chat.
+          <div ref={attachChatHeader} aria-hidden className="h-(--topbar-height) shrink-0" />
+        ) : (
           <header
-            ref={threadPanelPopoverAnchorRef}
+            ref={attachChatHeader}
             data-chat-header
             className={cn(
               "relative z-10 [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left] [[data-panel-animations=true]_&]:motion-safe:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:motion-safe:ease-out",
@@ -4225,7 +4215,7 @@ export default function ChatView(props: ChatViewProps) {
               COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
             )}
           >
-            {TOPBAR_SCRIM}
+            <TopbarScrim />
             {isElectron && rightPanelControlsAtRoot ? (
               <span
                 aria-hidden

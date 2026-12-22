@@ -70,7 +70,7 @@ function ConnectedWorkflowThreadPane({ threadRef }: { readonly threadRef: Scoped
   };
   if (poppedOut) return <PoppedOutThreadState threadRef={threadRef} />;
   return shell === null ? (
-    <p className="p-3 text-xs text-muted-foreground" role="status">
+    <p className="px-3 pt-6 text-xs text-muted-foreground" role="status">
       {snapshotLoaded ? gt`This thread is no longer there.` : gt`Loading the thread…`}
     </p>
   ) : (

@@ -5,6 +5,7 @@ import { EyeIcon, PlugIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { SubagentPaneHeader } from "./SideThreadPane";
 
+import { useElementHeight } from "../../hooks/useElementHeight";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { type LinkedThreadSurface, linkedThreadTitle } from "../../linkedThreadSurface";
 import { useEnvironment } from "../../state/environments";
@@ -97,6 +98,7 @@ export function LinkedThread(props: {
   const via = useEnvironment(surface.viaEnvironmentId)?.label ?? gt`this environment`;
   const { view, error, retry } = useLinkedThreadView(panelRef, surface, props.visible);
   const [turnItemSource] = useState(() => linkedThreadItemSource(surface));
+  const [headerHeight, attachHeader] = useElementHeight();
   const label = surface.label;
   const projection = view?.thread.projection ?? null;
   const connection = useConnectLinkedEnvironment(panelRef, surface);
@@ -191,15 +193,19 @@ export function LinkedThread(props: {
       data-chat-canvas
       className="flex h-full min-h-0 flex-col [--chat-lane-inset-end:0px] [--chat-lane-inset-start:0px] [--chat-timeline-gutter:0px]"
     >
-      {props.renderHeader?.(
-        linkedThreadTitle(
-          { title: projection?.thread.title || surface.title },
-          gt`Thread on ${{ label }}`,
-        ),
-      )}
+      {props.renderHeader ? (
+        <div ref={attachHeader} className="relative z-10 shrink-0">
+          {props.renderHeader(
+            linkedThreadTitle(
+              { title: projection?.thread.title || surface.title },
+              gt`Thread on ${{ label }}`,
+            ),
+          )}
+        </div>
+      ) : null}
       {projection === null ? (
         <>
-          <div className="chat-composer-lane min-h-0 flex-1 overflow-y-auto py-3">
+          <div className="chat-composer-lane min-h-0 flex-1 overflow-y-auto pt-6 pb-3">
             <div className="chat-content-lane">
               {failure === null ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -230,6 +236,7 @@ export function LinkedThread(props: {
           // No ":" so the timeline finds no environment thread behind the key.
           threadKey={`linked-${encodeURIComponent(surface.id)}`}
           projection={projection}
+          topInset={headerHeight}
           historyControls={historyControls}
           turnItemSource={turnItemSource}
           attachmentUrls={noAttachmentUrls}

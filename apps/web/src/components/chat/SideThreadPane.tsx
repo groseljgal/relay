@@ -52,6 +52,7 @@ import { useThreadPopout } from "../../threadPopoutStore";
 import { textDirection } from "../../textDirection";
 import ChatView from "../ChatView";
 import { PoppedOutThreadState } from "../ThreadPopoutHost";
+import { TopbarScrim } from "../WorkspacePageHeader";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { toastManager } from "../ui/toast";
@@ -76,7 +77,8 @@ export function SubagentPaneHeader(props: {
 }) {
   const gt = useGT();
   return (
-    <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-border/60 pr-1.5 pl-2">
+    <div className="relative z-10 flex h-9 shrink-0 items-center gap-1.5 pr-1.5 pl-2">
+      <TopbarScrim />
       {props.onBackToSubagents ? (
         <SharedTooltipTrigger
           render={
@@ -344,10 +346,11 @@ export default function SideThreadPane(props: {
     <div
       data-side-chat-pane={threadId}
       data-testid="side-thread-pane"
-      className="flex h-full min-h-0 flex-col"
+      className="flex h-full min-h-0 flex-col [--topbar-height:--spacing(9)]"
     >
       {isSideChat ? (
-        <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border pr-1 pl-3">
+        <div className="relative z-10 flex h-9 shrink-0 items-center gap-1 pr-1 pl-3">
+          <TopbarScrim />
           <h2 className="min-w-0 flex-1 truncate text-xs font-medium" dir={textDirection(title)}>
             {title}
           </h2>
@@ -459,7 +462,7 @@ export default function SideThreadPane(props: {
         />
       )}
       {renderState === "missing" ? (
-        <p className="p-3 text-xs text-muted-foreground">
+        <p className="px-3 pt-6 text-xs text-muted-foreground">
           {isSideChat ? (
             <T>This side chat was deleted.</T>
           ) : (
@@ -467,7 +470,7 @@ export default function SideThreadPane(props: {
           )}
         </p>
       ) : loadFailure !== null && thread === null ? (
-        <p className="p-3 text-xs text-muted-foreground">
+        <p className="px-3 pt-6 text-xs text-muted-foreground">
           <T>Could not load this thread</T>
         </p>
       ) : (renderState === "loading" || renderState === "failed") &&

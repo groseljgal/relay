@@ -636,54 +636,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 }
 
-@utility topbar-scroll-fade {
-  -webkit-mask-image:
-    linear-gradient(
-      to bottom,
-      transparent 0%,
-      rgb(0 0 0 / 10%) 10%,
-      rgb(0 0 0 / 30%) 24%,
-      rgb(0 0 0 / 58%) 42%,
-      rgb(0 0 0 / 82%) 62%,
-      rgb(0 0 0 / 96%) 82%,
-      black 100%
-    ),
-    linear-gradient(black, black), linear-gradient(black, black);
-  -webkit-mask-position:
-    top,
-    0 var(--workspace-titlebar-scroll-fade-height),
-    right;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-size:
-    100% calc(var(--workspace-titlebar-scroll-fade-height) + 1px),
-    100% calc(100% - var(--workspace-titlebar-scroll-fade-height) - var(--scroll-clip-bottom, 0px)),
-    var(--app-scrollbar-width) 100%;
-  mask-image:
-    linear-gradient(
-      to bottom,
-      transparent 0%,
-      rgb(0 0 0 / 10%) 10%,
-      rgb(0 0 0 / 30%) 24%,
-      rgb(0 0 0 / 58%) 42%,
-      rgb(0 0 0 / 82%) 62%,
-      rgb(0 0 0 / 96%) 82%,
-      black 100%
-    ),
-    linear-gradient(black, black), linear-gradient(black, black);
-  mask-position:
-    top,
-    0 var(--workspace-titlebar-scroll-fade-height),
-    right;
-  mask-repeat: no-repeat;
-  mask-size:
-    100% calc(var(--workspace-titlebar-scroll-fade-height) + 1px),
-    100% calc(100% - var(--workspace-titlebar-scroll-fade-height) - var(--scroll-clip-bottom, 0px)),
-    var(--app-scrollbar-width) 100%;
-}
-
-/* The chat's title bar floats over the conversation: the page's color at its top edge, fading to
-   nothing 24px below it, over a blur that halves at each step down from 16px to 1px. Each band
-   overlaps its neighbours, so the radius never steps. */
+/* A title bar floats over the page it heads: the page's color at its top edge, fading to nothing
+   24px below it, over a blur that halves at each step down from 16px to 1px. Each band overlaps its
+   neighbours, so the radius never steps. The scroller beneath it takes `under-topbar`. */
 @utility topbar-scrim {
   position: absolute;
   inset-inline: 0;
@@ -741,7 +696,20 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 }
 
-/* The same cut at the bottom, for a scroller without the top fade. */
+/* A scroller that runs on beneath the floating title bar above it. The bar's height is
+   `--topbar-height`; without one it is the workspace's. */
+@utility under-topbar {
+  --under-topbar: var(--topbar-height, var(--workspace-topbar-height));
+  margin-top: calc(-1 * var(--under-topbar));
+  padding-top: var(--under-topbar);
+  scroll-padding-top: var(--under-topbar);
+
+  &::-webkit-scrollbar-track {
+    margin-top: var(--under-topbar);
+  }
+}
+
+/* Ends a scroller early at the bottom, its scrollbar excepted. */
 @utility scroll-clip-bottom {
   mask-image: linear-gradient(black, black), linear-gradient(black, black);
   mask-position: top, right;

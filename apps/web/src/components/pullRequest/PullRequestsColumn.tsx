@@ -128,10 +128,12 @@ export function PullRequestsColumn({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- IntersectionObserver on the scroll marker condenses the topbar
   useEffect(() => {
     const marker = markerRef.current;
-    if (!marker) return;
+    const scroller = scrollRef.current;
+    if (!marker || !scroller) return;
+    // The page scrolls on beneath the topbar, so its scroll padding is where the page is out of view.
     const observer = new IntersectionObserver(
       ([entry]) => setCondensed(entry ? !entry.isIntersecting : false),
-      { root: scrollRef.current },
+      { root: scroller, rootMargin: `-${getComputedStyle(scroller).scrollPaddingTop} 0px 0px 0px` },
     );
     observer.observe(marker);
     return () => observer.disconnect();
@@ -182,11 +184,7 @@ export function PullRequestsColumn({
         maximizedAway ? "w-0 flex-none" : "flex-1",
       )}
     >
-      <WorkspacePageHeader
-        electron={isElectron}
-        reserveNativeControls={!rightPanelOpen}
-        className="relative bg-background"
-      >
+      <WorkspacePageHeader electron={isElectron} reserveNativeControls={!rightPanelOpen} floating>
         {titlebarControls}
         {condensed ? (
           <WorkspaceBreadcrumb ariaLabel={gt`Pull request scope`} className="overflow-hidden">
@@ -249,7 +247,7 @@ export function PullRequestsColumn({
 
       <div
         ref={scrollRef}
-        className="topbar-scroll-fade scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto"
+        className="under-topbar scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto"
       >
         <WorkspacePageContainer width="expanded" className="min-h-full gap-4">
           <div className="flex flex-col gap-3">

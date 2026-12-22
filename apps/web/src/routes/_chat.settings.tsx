@@ -7,6 +7,7 @@ import { Button } from "../components/ui/button";
 import { useSettingsRestore } from "../components/settings/SettingsPanels";
 
 import { AppRouteModal, AppRouteModalClose } from "../components/AppRouteModal";
+import { TopbarScrim } from "../components/WorkspacePageHeader";
 import { SettingsBreadcrumb } from "../components/settings/SettingsBreadcrumb";
 import { SettingsSidebarNav } from "../components/settings/SettingsSidebarNav";
 import {
@@ -159,8 +160,12 @@ function SettingsContentLayout() {
     <AppRouteModal label={gt`Settings`}>
       <div className="relative flex min-h-0 flex-1">
         <SettingsSidebarNav pathname={navPathname} />
-        <div {...contentArea} className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <header className="flex h-11 shrink-0 items-center gap-3 ps-4 pe-2">
+        <div
+          {...contentArea}
+          className="flex min-h-0 min-w-0 flex-1 flex-col [--topbar-height:--spacing(11)]"
+        >
+          <header className="relative z-10 flex h-(--topbar-height) shrink-0 items-center gap-3 ps-4 pe-2">
+            <TopbarScrim />
             <SettingsBreadcrumb pathname={pathname} />
             <div className="ms-auto flex shrink-0 items-center gap-1">
               {pathname === "/settings/general" ? (

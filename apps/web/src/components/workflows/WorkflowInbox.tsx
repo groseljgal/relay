@@ -57,6 +57,7 @@ import { ScrollArea } from "../ui/scroll-area";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Spinner } from "../ui/spinner";
 import { Textarea } from "../ui/textarea";
+import { TopbarScrim } from "../WorkspacePageHeader";
 import type { WorkflowPaneTab } from "./workflowPane.logic";
 import {
   useOpenReferencePage,
@@ -2009,9 +2010,19 @@ function LinkedViewer({
   const full: WorkflowRunReference | null =
     reference === null ? null : { state: null, steps: [], origin: "step", ...reference };
   const openPage = full === null ? null : openReferencePage(full);
+  const chatShown = "thread" in tab && runProblem === null;
   return (
-    <div ref={boxRef} className="absolute inset-0 isolate z-20 flex flex-col bg-background">
-      <div className="flex h-9 shrink-0 items-center gap-1 border-b px-2">
+    <div
+      ref={boxRef}
+      className="absolute inset-0 isolate z-20 flex flex-col bg-background [--topbar-height:--spacing(9)]"
+    >
+      <div
+        className={cn(
+          "flex h-(--topbar-height) shrink-0 items-center gap-1 px-2",
+          chatShown ? "relative z-10" : "border-b",
+        )}
+      >
+        {chatShown ? <TopbarScrim /> : null}
         <Button size="compact" variant="ghost" onClick={onBack}>
           <ArrowLeftIcon aria-hidden />
           {backTo === "run" ? <T>Back to run</T> : <T>Back to question</T>}
@@ -2044,9 +2055,12 @@ function LinkedViewer({
         role="region"
         tabIndex={-1}
         aria-label={gt`Linked item`}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto outline-none"
+        className={cn(
+          "flex min-h-0 flex-1 flex-col overflow-y-auto outline-none",
+          chatShown && "under-topbar",
+        )}
       >
-        {"thread" in tab && runProblem === null ? (
+        {chatShown ? (
           <WorkflowThreadPane
             key={tab.thread}
             viaEnvironmentId={environmentId}

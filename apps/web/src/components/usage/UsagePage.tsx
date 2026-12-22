@@ -85,6 +85,7 @@ import {
   WorkspaceBreadcrumbText,
 } from "../WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
+import { TopbarScrim } from "../WorkspacePageHeader";
 import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog";
 import { UsageLimitsSection } from "./UsageLimits";
 import { UsagePriceOverrides } from "./UsagePriceOverrides";
@@ -535,13 +536,14 @@ export function UsagePage() {
 
   return (
     <AppRouteModal label={gt`Usage`} actionsRef={modalActionsRef}>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="@container/usage-header flex min-h-11 shrink-0 items-center gap-1 ps-4 pe-2">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col [--topbar-height:--spacing(12)] sm:[--topbar-height:--spacing(11)]">
+        <header className="@container/usage-header relative z-10 flex h-(--topbar-height) shrink-0 items-center gap-1 ps-4 pe-2">
+          <TopbarScrim />
           {topbarContent}
           <AppRouteModalClose />
         </header>
 
-        <ScrollArea className="min-h-0 flex-1" observeContent>
+        <ScrollArea className="min-h-0 flex-1" observeContent underTopbar>
           <WorkspacePageContainer width="wide">
             {accessPrompts.length > 0 ? (
               <UsageAccessQuestion prompts={accessPrompts} />
