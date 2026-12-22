@@ -128,12 +128,10 @@ export function PullRequestsColumn({
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- IntersectionObserver on the scroll marker condenses the topbar
   useEffect(() => {
     const marker = markerRef.current;
-    const scroller = scrollRef.current;
-    if (!marker || !scroller) return;
-    // The page scrolls on beneath the topbar, so its scroll padding is where the page is out of view.
+    if (!marker) return;
     const observer = new IntersectionObserver(
       ([entry]) => setCondensed(entry ? !entry.isIntersecting : false),
-      { root: scroller, rootMargin: `-${getComputedStyle(scroller).scrollPaddingTop} 0px 0px 0px` },
+      { root: scrollRef.current },
     );
     observer.observe(marker);
     return () => observer.disconnect();
@@ -272,7 +270,12 @@ export function PullRequestsColumn({
                 <PullRequestRefreshControl refreshing={refreshing} onRefresh={onRefresh} />
               ) : null}
             </div>
-            <div ref={markerRef} aria-hidden className="-mt-3 h-px w-full" />
+            {/* Raised by the topbar's height: it leaves the scroller as the search goes under the bar. */}
+            <div
+              ref={markerRef}
+              aria-hidden
+              className="relative -top-(--under-topbar) -mt-3 h-px w-full"
+            />
           </div>
 
           {listBody}

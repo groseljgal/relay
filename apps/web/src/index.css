@@ -697,8 +697,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 }
 
 /* A scroller that runs on beneath the floating title bar above it. The bar's height is
-   `--topbar-height`; without one it is the workspace's. */
+   `--topbar-height`; without one it is the workspace's. Isolated, so nothing on the page stacks
+   over the bar. */
 @utility under-topbar {
+  isolation: isolate;
   --under-topbar: var(--topbar-height, var(--workspace-topbar-height));
   margin-top: calc(-1 * var(--under-topbar));
   padding-top: var(--under-topbar);

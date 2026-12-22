@@ -50,7 +50,18 @@ export default function WorkflowThreadPane({
       label: threadOpen.label,
       title: null,
     });
-    return <LinkedThread key={surface.id} panelRef={null} surface={surface} visible />;
+    return (
+      <div className="-mt-(--topbar-height) flex min-h-0 flex-1 flex-col">
+        <LinkedThread
+          key={surface.id}
+          panelRef={null}
+          surface={surface}
+          visible
+          // The pane's own bar floats here, over the top of the thread.
+          renderHeader={() => <div aria-hidden className="h-(--topbar-height)" />}
+        />
+      </div>
+    );
   }
   return <ConnectedWorkflowThreadPane threadRef={threadRef} />;
 }

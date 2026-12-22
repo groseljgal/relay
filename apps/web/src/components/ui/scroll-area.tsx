@@ -56,7 +56,7 @@ function ScrollArea({
       className={cn(
         "relative size-full min-h-0 overflow-hidden",
         radius === "none" ? "rounded-none" : "rounded-[inherit]",
-        underTopbar && "-mt-(--topbar-height)",
+        underTopbar && "isolate -mt-(--topbar-height)",
         className,
       )}
       {...props}
